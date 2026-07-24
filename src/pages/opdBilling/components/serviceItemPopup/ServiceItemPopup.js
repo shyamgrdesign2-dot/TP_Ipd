@@ -1,8 +1,13 @@
-import { Input, Radio } from "antd";
-import CommonModal from "../../../../common/CommonModal";
-import { Button } from "react-bootstrap";
-import { useState } from "react";
-import { upsertBillItem } from "../../service";
+import { Input, Radio, AutoComplete } from "antd";
+import { DeleteOutlined } from "@ant-design/icons";
+import { useEffect, useMemo, useState } from "react";
+import {
+  upsertBillItem,
+  getBillItemTypes,
+  createBillItemType,
+  deleteBillItemType,
+} from "../../service";
+import { Button } from "antd";
 import { useSelector } from "react-redux";
 import { calculateTotalAmount } from "../../utils/helper";
 import {
@@ -10,6 +15,7 @@ import {
   onlyDecimalFormat,
   trackEvent,
 } from "../../../../utils/utils";
+import CommonModal from "../../../../common/CommonModal";
 
 const ServiceItemPopup = ({
   onCancel,
@@ -29,8 +35,43 @@ const ServiceItemPopup = ({
     discountType: item?.discountType || advancedSettings?.defaultDiscountType,
     gst: item?.gst,
   });
+  const [billItemTypes, setBillItemTypes] = useState([]);
+  const [typeSearch, setTypeSearch] = useState("");
+  const [typesLoading, setTypesLoading] = useState(false);
+  const [creatingType, setCreatingType] = useState(false);
+  const [deletingTypeId, setDeletingTypeId] = useState(null);
+
   const { profile } = useSelector((state) => state.doctors);
   const { planDetails } = useSelector((state) => state.subscription);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadTypes = async () => {
+      setTypesLoading(true);
+      const types = await getBillItemTypes();
+      if (cancelled) return;
+      const nextTypes = Array.isArray(types) ? types : [];
+      setBillItemTypes(nextTypes);
+      setServiceItem((prev) => {
+        if (nextTypes.length === 0 && editIndex === -1) {
+          setTypeSearch("");
+          return { ...prev, type: undefined };
+        }
+        if (prev.type) {
+          const selected = nextTypes.find((t) => t?.name === prev.type);
+          if (selected) {
+            setTypeSearch(selected.displayName || selected.name);
+          }
+        }
+        return prev;
+      });
+      setTypesLoading(false);
+    };
+    loadTypes();
+    return () => {
+      cancelled = true;
+    };
+  }, [editIndex]);
 
   const handleServiceItem = (key, value) => {
     setServiceItem((prev) => {
@@ -41,6 +82,139 @@ const ServiceItemPopup = ({
       };
     });
   };
+
+  const trimmedTypeSearch = typeSearch.trim();
+  const canAddCustomType =
+    !!trimmedTypeSearch &&
+    !(billItemTypes || []).some((type) => {
+      const displayName = String(type?.displayName || "").toLowerCase();
+      const name = String(type?.name || "").toLowerCase();
+      const query = trimmedTypeSearch.toLowerCase();
+      return displayName === query || name === query;
+    });
+
+  const typeAutoCompleteOptions = useMemo(() => {
+    const query = trimmedTypeSearch.toLowerCase();
+    const options = (billItemTypes || [])
+      .filter((type) => {
+        if (!query) return true;
+        const displayName = String(type?.displayName || "").toLowerCase();
+        const name = String(type?.name || "").toLowerCase();
+        return displayName.includes(query) || name.includes(query);
+      })
+      .map((type) => ({
+        value: type?.name,
+        label: type?.displayName || type?.name,
+        id: type?.id,
+        clinicId: type?.clinicId,
+      }));
+
+    if (canAddCustomType) {
+      options.push({
+        value: `__add_custom__:${trimmedTypeSearch}`,
+        label: `Add custom "${trimmedTypeSearch}"`,
+        isCustom: true,
+      });
+    }
+
+    return options;
+  }, [billItemTypes, trimmedTypeSearch, canAddCustomType]);
+
+  const handleTypeSearch = (value) => {
+    setTypeSearch(value);
+    setServiceItem((prev) => {
+      const matched = (billItemTypes || []).find(
+        (type) =>
+          type?.name === prev.type &&
+          (String(type?.displayName || type?.name).toLowerCase() ===
+            value.trim().toLowerCase() ||
+            type?.name?.toLowerCase() === value.trim().toLowerCase())
+      );
+      if (matched) return prev;
+      return { ...prev, type: undefined };
+    });
+  };
+
+  const handleAddCustomType = async (customName) => {
+    const nameToCreate = String(customName || trimmedTypeSearch).trim();
+    if (!nameToCreate || creatingType) return;
+    const alreadyExists = (billItemTypes || []).some((type) => {
+      const displayName = String(type?.displayName || "").toLowerCase();
+      const name = String(type?.name || "").toLowerCase();
+      const query = nameToCreate.toLowerCase();
+      return displayName === query || name === query;
+    });
+    if (alreadyExists) return;
+
+    setCreatingType(true);
+    const created = await createBillItemType({ name: nameToCreate });
+    const createdName = created?.name || nameToCreate;
+    const createdDisplayName = created?.displayName || createdName;
+    const refreshed = await getBillItemTypes();
+    const nextTypes = Array.isArray(refreshed) ? refreshed : [];
+    if (created?.id || created?.name) {
+      const exists = nextTypes.some(
+        (type) => type?.name === createdName || type?.id === created?.id
+      );
+      if (!exists) {
+        nextTypes.push({
+          ...created,
+          name: createdName,
+          displayName: createdDisplayName,
+        });
+      }
+    }
+    setBillItemTypes(nextTypes);
+    handleServiceItem("type", createdName);
+    setTypeSearch(createdDisplayName);
+    setCreatingType(false);
+  };
+
+  const handleTypeSelect = (value, option) => {
+    if (option?.isCustom) {
+      const customName = String(value).replace(/^__add_custom__:/, "");
+      handleAddCustomType(customName);
+      return;
+    }
+    handleServiceItem("type", value);
+    setTypeSearch(option?.label || value);
+  };
+
+  const handleDeleteBillItemType = async (typeId, typeName) => {
+    if (!typeId || deletingTypeId) return;
+    setDeletingTypeId(typeId);
+    try {
+      await deleteBillItemType(typeId);
+      setBillItemTypes((prev) => prev.filter((type) => type?.id !== typeId));
+      setServiceItem((prev) => {
+        if (prev.type === typeName) {
+          setTypeSearch("");
+          return { ...prev, type: undefined };
+        }
+        return prev;
+      });
+    } finally {
+      setDeletingTypeId(null);
+    }
+  };
+
+  const isTypeSelected =
+    !!serviceItem.type &&
+    (billItemTypes || []).some((type) => type?.name === serviceItem.type);
+
+  const showTypeError =
+    !typesLoading &&
+    !creatingType &&
+    !!trimmedTypeSearch &&
+    !isTypeSelected;
+
+  const canSave =
+    isTypeSelected &&
+    !!String(serviceItem.name || "").trim() &&
+    !!serviceItem.price &&
+    !creatingType &&
+    !typesLoading &&
+    !deletingTypeId;
 
   const addOrEditServieItem = async () => {
     if (editIndex === -1) {
@@ -140,6 +314,92 @@ const ServiceItemPopup = ({
                   style={{ height: 38 }}
                   onChange={(e) => handleServiceItem("name", e.target.value)}
                 />
+              </div>
+
+              <div className="d-flex gap-5 align-items-start">
+                <label
+                  className="d-flex"
+                  style={{ fontWeight: 500, width: 78, paddingTop: 8 }}
+                >
+                  Type <span className="bdg-danger">*</span>
+                </label>
+                <div className="d-flex flex-column" style={{ flex: 1 }}>
+                  <AutoComplete
+                    value={typeSearch}
+                    options={typeAutoCompleteOptions}
+                    onSearch={handleTypeSearch}
+                    onSelect={handleTypeSelect}
+                    defaultActiveFirstOption={false}
+                    className="w-100"
+                    notFoundContent={null}
+                    dropdownMatchSelectWidth
+                    optionRender={(option) => {
+                      if (option.data?.isCustom) {
+                        return (
+                          <span style={{ color: "#5452F6", fontWeight: 600 }}>
+                            {option.label}
+                          </span>
+                        );
+                      }
+
+                      const isDeletable = Number(option.data?.clinicId) !== 0;
+
+                      return (
+                        <div
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "space-between",
+                            width: "100%",
+                            gap: 8,
+                          }}
+                        >
+                          <span>{option.label}</span>
+                          {isDeletable && (
+                            <DeleteOutlined
+                              style={{
+                                color:
+                                  deletingTypeId === option.data?.id
+                                    ? "#98A2B3"
+                                    : "#667085",
+                                fontSize: 14,
+                                flexShrink: 0,
+                              }}
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                              }}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                handleDeleteBillItemType(
+                                  option.data?.id,
+                                  option.value
+                                );
+                              }}
+                            />
+                          )}
+                        </div>
+                      );
+                    }}
+                  >
+                    <Input
+                      placeholder="Search type"
+                      status={showTypeError ? "error" : undefined}
+                      style={{ height: 38 }}
+                      disabled={
+                        typesLoading || creatingType || !!deletingTypeId
+                      }
+                    />
+                  </AutoComplete>
+                  {showTypeError && (
+                    <span
+                      style={{ color: "#ff4d4f", fontSize: 12, marginTop: 4 }}
+                    >
+                      Please select a type from the list or add a custom type
+                    </span>
+                  )}
+                </div>
               </div>
 
               <div className="d-flex gap-5 align-items-center">
@@ -246,43 +506,6 @@ const ServiceItemPopup = ({
                   }
                 />
               </div>
-
-              <div className="d-flex gap-5 align-items-center">
-                <label
-                  className="d-flex"
-                  style={{ fontWeight: 500, width: 110 }}
-                >
-                  Type <span className="bdg-danger">*</span>
-                </label>
-                <Radio.Group
-                  value={serviceItem.type}
-                  style={{ display: "flex", width: "100%" }}
-                  onChange={(e) => handleServiceItem("type", e.target.value)}
-                >
-                  <Radio.Button
-                    value={"Service"}
-                    style={{
-                      width: "50%",
-                      height: "41px",
-                      padding: "5px 0 0 20px",
-                    }}
-                    className="custom-radio-button"
-                  >
-                    Service
-                  </Radio.Button>
-                  <Radio.Button
-                    value={"Consumables"}
-                    style={{
-                      width: "50%",
-                      height: "41px",
-                      padding: "5px 0 0 20px",
-                    }}
-                    className="custom-radio-button"
-                  >
-                    Consumables
-                  </Radio.Button>
-                </Radio.Group>
-              </div>
             </div>
 
             <div className="mt-4">
@@ -296,9 +519,7 @@ const ServiceItemPopup = ({
                 <Button
                   onClick={addOrEditServieItem}
                   className="lh-lg btn btn-primary3 btn-41 px-4"
-                  disabled={
-                    !serviceItem.type || !serviceItem.name || !serviceItem.price
-                  }
+                  disabled={!canSave}
                 >
                   <span>{editIndex === -1 ? "Add" : "Save"}</span>
                 </Button>
