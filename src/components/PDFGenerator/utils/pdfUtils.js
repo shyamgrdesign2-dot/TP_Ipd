@@ -237,7 +237,9 @@ const getFieldValue = (key, patientData) => {
     patientId: () => patientData.patientId || "",
     ageGender: () =>
       `${patientData.age || ""} Years, ${patientData.gender || ""}`,
-    admissionId: () => patientData.admissionId || "",
+    admissionId: () =>
+      (isZydus() ? patientData.admissionId : patientData.displayAdmissionId) ||
+      "",
     mobileNo: () => patientData.contactNumber || "",
     admissionDate: () =>
       formatWithKnownPatterns(
@@ -261,7 +263,7 @@ const getFieldValue = (key, patientData) => {
     dob: () => formatDate(patientData.dob),
     mrnNo: () => patientData.mrnNo || "",
     primaryConsultant: () => patientData.doctorName || "",
-    admissionNo: () => (isZydus() ? patientData?.admissionNo : patientData?.admissionId) || "",
+    admissionNo: () => (isZydus() ? patientData?.admissionNo : patientData?.displayAdmissionId) || "",
     payer: () => patientData.payer || "",
     payerType: () => patientData.payerType || "",
     abhaId: () => patientData.abhaId || "",

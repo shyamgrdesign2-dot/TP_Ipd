@@ -523,6 +523,7 @@ export const formatPatientsForTable = (patients) => {
       mrno: patient.mrno,
       admissionNo: patient.admissionNo,
       admissionId: patient.admissionId,
+      displayAdmissionId: patient.displayAdmissionId,
       dischargeNo: patient.dischargeNo,
       dateOfDischarge: patient.dateOfDischarge,
       timeOfDischarge: patient.timeOfDischarge,

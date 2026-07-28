@@ -1086,7 +1086,7 @@ export default function CreateAdmission() {
       },
       {
         label: "Admission ID",
-        value: patientDetails?.admissionId || "-",
+        value: patientDetails?.displayAdmissionId || "-",
       },
     ],
     [gender, metaAge, patientDetails]

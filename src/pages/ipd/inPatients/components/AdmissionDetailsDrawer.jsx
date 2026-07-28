@@ -77,7 +77,7 @@ const AdmissionDetailsDrawer = ({ open, onClose, patientData }) => {
             }
           : {
               // For Non-Zydus show only AdmissionId
-              admissionId: patientData?.admissionId || "",
+              admissionId: patientData?.displayAdmissionId || "",
             }),
       },
       careTakerDetails: {

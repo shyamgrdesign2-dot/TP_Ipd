@@ -2337,6 +2337,7 @@ export const getPatientInformation = (patientDetails) => {
     contactNumber: details?.contact || "",
     gender: details?.gender || "",
     admissionId: patientDetails?.admissionId || "",
+    displayAdmissionId: patientDetails?.displayAdmissionId || "",
     admissionDate: patientDetails?.admittedOn || "",
     wardBedNo:
       patientDetails?.ward?.title && patientDetails?.room?.title

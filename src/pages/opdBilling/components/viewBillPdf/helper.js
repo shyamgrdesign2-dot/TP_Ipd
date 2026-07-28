@@ -1,6 +1,7 @@
 import moment from "moment";
 import { PX_TO_PT } from "./constants";
 import { NEO_NATOLOGISTS_DP_ID } from "../../../../utils/constants";
+import { isZydus } from "../../../../utils/utils";
 
 export const getMarginByFormat = (
   letterHeadFormat,
@@ -96,7 +97,11 @@ export const patientIpdDataShow = (id, patient_data, billData, profile) => {
         : "-"
     }`;
   } else if (id == 7) {
-    value = billData?.admissionId ?? "-";
+    value = isZydus()
+      ? billData?.admissionId ?? "-"
+      : billData?.displayAdmissionId ??
+        billData?.admission?.displayAdmissionId ??
+        "-";
   } else if (id == 8) {
     value = billData?.admission?.admittedOn
       ? moment(billData?.admission?.admittedOn).format("DD/MM/YYYY")

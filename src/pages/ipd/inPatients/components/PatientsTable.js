@@ -592,7 +592,7 @@ const PatientsTable = ({
               </div>
             ) : (
               <div style={{ display: "flex", flexDirection: "row", alignItems: "center", flexWrap: "nowrap", gap: 8 }}>
-                <div>{record?.admissionId || ""}</div>
+                <div>{record?.displayAdmissionId || ""}</div>
                 {/* <div style={{ flexShrink: 0 }}>{renderBillingTag()}</div> */}
               </div>
             )}
