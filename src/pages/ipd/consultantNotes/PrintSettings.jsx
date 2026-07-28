@@ -6,7 +6,7 @@ import IPDConfigurePrintSetting from "../../../components/IPD/IPDConfigurePrintS
 function PrintSettings() {
   const { state } = useLocation();
 
-  const { moduleType, data } = state;
+  const { moduleType, data } = state || {};
 
   return <IPDConfigurePrintSetting moduleType={moduleType} data={data} />;
 }

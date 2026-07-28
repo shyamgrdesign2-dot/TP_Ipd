@@ -22,6 +22,7 @@ import { EVENTS } from "../utils/events";
 import { printBlobInNewTab } from "./opdBilling/utils/helper";
 import { pdfjs, Document, Page } from "react-pdf";
 import { useCertificatePayloadPdf } from "../hooks/useCertificatePayloadPdf";
+import { resolveCertificatePatientDetails } from "../utils/certificatePatientInfo";
 const worker = require('pdfjs-dist/build/pdf.worker.min.js')
 pdfjs.GlobalWorkerOptions.workerSrc = worker
 // pdfjs.GlobalWorkerOptions.workerSrc = new URL(
@@ -44,7 +45,7 @@ function CertificatePrintView() {
     const navigate = useNavigate();
 
     const { state } = useLocation();
-    const { patient_data, tcu_content_id, pms_default, tcu_title, tcu_content, viewable } = state
+    const { patient_data, patientDetails, tcu_content_id, pms_default, tcu_title, tcu_content, viewable } = state
 
     const isFirstMountAfterLoad = cpvMountCount === 0;
     useEffect(() => {
@@ -82,6 +83,8 @@ function CertificatePrintView() {
         error: certificatePayloadError,
     } = useCertificatePayloadPdf({
         printUrl,
+        patient_data,
+        patientDetails,
         skipFetch: Boolean(currentSessionRx) && fromConfigurePrintSetting,
     });
 
@@ -220,11 +223,22 @@ function CertificatePrintView() {
                 setCertificateErrorBanner("Unable to create certificate for this patient, Please contact support");
                 return;
             }
-            navigate('/configure_print_setting', {
+            navigate('/certificate/configure-print-settings', {
                 state: {
                     ...state,
+                    moduleType: 'medicalCertificate',
+                    data: action.payload,
+                    returnPath: '/certificate_print_view',
+                    patientDetails: resolveCertificatePatientDetails({
+                        patientDetails: state?.patientDetails,
+                        patient_data,
+                    }),
+                    patient_data,
+                    certificateReturnState: {
+                        ...state,
+                        certificateData: action.payload,
+                    },
                     certificateData: action.payload,
-                    from: "/certificate_print_view",
                     currentSessionRx: currentSessionRx || printBlob || null,
                 }
             })

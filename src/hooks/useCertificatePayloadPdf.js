@@ -5,6 +5,8 @@ import { renderCertificatePayloadToBlob } from "../utils/certificatePrintPayload
 export const useCertificatePayloadPdf = ({
   printUrl,
   payloadOverride,
+  patient_data,
+  patientDetails,
   skipFetch = false,
 }) => {
   const [payload, setPayload] = useState(null);
@@ -88,7 +90,10 @@ export const useCertificatePayloadPdf = ({
       setIsGenerating(true);
       setError(null);
       try {
-        const blob = await renderCertificatePayloadToBlob(payload);
+        const blob = await renderCertificatePayloadToBlob(payload, {
+          patient_data,
+          patientDetails,
+        });
         if (!blob) {
           throw new Error("Failed to generate certificate PDF blob.");
         }
@@ -118,7 +123,7 @@ export const useCertificatePayloadPdf = ({
     return () => {
       isCancelled = true;
     };
-  }, [payload, skipFetch]);
+  }, [payload, patient_data, patientDetails, skipFetch]);
 
   return { payload, printBlob, isGenerating, error };
 };

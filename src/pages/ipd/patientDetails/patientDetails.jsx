@@ -1191,6 +1191,7 @@ const IPDPatientDetails = () => {
           <div className="ipd-adm-assess-container-readable">
             <CertificateDetails
               patient_data={certificatePatientData}
+              patientDetails={patientDetails}
               openCreateDrawer={shouldOpenCertificateCreate}
               onCreateDrawerOpened={() => setShouldOpenCertificateCreate(false)}
             />

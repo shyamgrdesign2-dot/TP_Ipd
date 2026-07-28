@@ -19,6 +19,7 @@ import { renderAdmissionAssessment } from "./sections/discharge/AdmissionAssessm
 import { renderOTNotes } from "./sections/discharge/OTNotesRenderer";
 import { renderCrossReferral } from "./sections/discharge/CrossReferralRenderer";
 import { renderAdmissionDetails } from "./sections/admission/AdmissionDetailsRenderer";
+import { renderMedicalCertificate } from "./sections/medicalCertificate/MedicalCertificateRenderer";
 
 // Register fonts once
 let fontsRegistered = false;
@@ -108,6 +109,10 @@ const PDFGenerator = ({
 
     case "admissionDetails":
       contentSections = renderAdmissionDetails(data, formatSettings, fontSize);
+      break;
+
+    case "medicalCertificate":
+      contentSections = renderMedicalCertificate(data, fontSize);
       break;
 
     default:

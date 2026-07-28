@@ -611,6 +611,10 @@ function App() {
                   element={<CertificatePrintView />}
                 />
                 <Route
+                  path="certificate/configure-print-settings"
+                  element={<PrintSettings />}
+                />
+                <Route
                   path="smart-prescription"
                   element={<SmartPrescription />}
                 />

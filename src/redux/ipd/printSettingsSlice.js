@@ -56,9 +56,12 @@ export const getPrintSettings = createAsyncThunk(
     try {
       const {
         ipd: { patientDetails },
+        doctors: { userId, profile },
       } = getState();
+      const doctorId =
+        patientDetails?.doctor?.id || userId || profile?.doctor_unique_id;
       const result = await ApiPrintSettings.getPrintSettings({
-        doctorId: patientDetails?.doctor?.id,
+        doctorId,
       });
 
       if (result?._id) {

@@ -15,7 +15,8 @@ import { getFooterImageHeight } from "../utils/utils";
 const usePrintPreviewSetup = () => {
   const dispatch = useDispatch();
   const { state } = useLocation();
-  const { patientDetails } = state || {};
+  const { patientDetails: statePatientDetails, moduleType } = state || {};
+  const patientDetails = statePatientDetails;
   const patientDetailsFromStore = useSelector(
     (state) => state.ipd.patientDetails
   );
@@ -37,10 +38,14 @@ const usePrintPreviewSetup = () => {
 
   // Fetch print settings if not already loaded
   useEffect(() => {
+    if (moduleType === "medicalCertificate") {
+      dispatch(getPrintSettings());
+      return;
+    }
     if (Object.keys(patientDetailsFromStore)?.length && !hasPrintSettings) {
       dispatch(getPrintSettings());
     }
-  }, [patientDetailsFromStore, hasPrintSettings, dispatch]);
+  }, [moduleType, patientDetailsFromStore, hasPrintSettings, dispatch]);
 
   // Pre-compute footer heights for all modules as soon as settings are available
   useEffect(() => {

@@ -13,6 +13,7 @@ import {
   getDefaultPrintsettings,
   updatePrintSettings,
 } from "../../redux/ipd/printSettingsSlice";
+import { setCurrentSessionRx } from "../../redux/obstetricSlice";
 
 import CommonModal from "../../common/CommonModal";
 import alertIcon from "../../assets/images/alertIcon.svg";
@@ -33,10 +34,67 @@ function IPDHeaderPrintSetting({ moduleType, moduleTitle, returnPath }) {
   const dispatch = useDispatch();
 
   const { state } = useLocation();
-  const { patientDetails = {} } = state || {};
+  const {
+    certificateReturnState,
+    currentSessionRx: routeCurrentSessionRx,
+  } = state || {};
 
   const { draftSettings, printSettings } = useSelector(
     (state) => state.printSettings
+  );
+  const { currentSessionRx } = useSelector((state) => state.obstetric);
+
+  const hydrateSessionRx = async (sessionRx) => {
+    if (typeof sessionRx === "string" && sessionRx.startsWith("blob:")) {
+      try {
+        const res = await fetch(sessionRx);
+        return await res.blob();
+      } catch (error) {
+        console.error("Failed to hydrate session Rx blob before navigation", error);
+      }
+    }
+    return sessionRx;
+  };
+
+  const navigateToReturn = useCallback(
+    async (options = {}) => {
+      if (!returnPath) {
+        navigate(-1);
+        return;
+      }
+
+      if (moduleType === "medicalCertificate") {
+        const baseState = certificateReturnState || state || {};
+        let sessionRxToPass =
+          options.currentSessionRx ??
+          currentSessionRx ??
+          routeCurrentSessionRx ??
+          baseState?.currentSessionRx;
+        sessionRxToPass = await hydrateSessionRx(sessionRxToPass);
+        dispatch(setCurrentSessionRx(null));
+        navigate(returnPath, {
+          replace: true,
+          state: {
+            ...baseState,
+            currentSessionRx: sessionRxToPass,
+            fromConfigurePrintSetting: true,
+          },
+        });
+        return;
+      }
+
+      navigate(returnPath, options);
+    },
+    [
+      certificateReturnState,
+      currentSessionRx,
+      dispatch,
+      moduleType,
+      navigate,
+      returnPath,
+      routeCurrentSessionRx,
+      state,
+    ]
   );
 
   const [isBackModalOpen, setIsBackModalOpen] = useState(false);
@@ -71,17 +129,13 @@ function IPDHeaderPrintSetting({ moduleType, moduleTitle, returnPath }) {
       const action = await dispatch(
         updatePrintSettings({
           printSettings: { ...settingsPayload },
-          doctorId: patientDetails?.doctor?.id,
+          doctorId,
         })
       );
 
       if (action.meta.requestStatus === "fulfilled") {
         dispatch(saveDraftSettings({ moduleType }));
-        if (returnPath) {
-          navigate(returnPath);
-        } else {
-          navigate(-1);
-        }
+        await navigateToReturn();
       } else {
         showHideBackModal();
         errorMessage("Failed to save print settings");
@@ -93,11 +147,7 @@ function IPDHeaderPrintSetting({ moduleType, moduleTitle, returnPath }) {
 
   const checkDataFillOrNot = () => {
     if (!draftSettings) {
-      if (returnPath) {
-        navigate(returnPath);
-      } else {
-        navigate(-1);
-      }
+      navigateToReturn();
       return;
     }
 
@@ -107,11 +157,7 @@ function IPDHeaderPrintSetting({ moduleType, moduleTitle, returnPath }) {
     const hasChanges = true;
 
     if (!hasChanges) {
-      if (returnPath) {
-        navigate(returnPath);
-      } else {
-        navigate(-1);
-      }
+      navigateToReturn();
     } else {
       setFlag(1);
       showHideBackModal();
@@ -125,20 +171,9 @@ function IPDHeaderPrintSetting({ moduleType, moduleTitle, returnPath }) {
   const onYesLeaveClick = async () => {
     if (flag === 1) {
       dispatch(revertDraftSettings({ moduleType }));
-
-      if (returnPath) {
-        navigate(returnPath);
-      } else {
-        navigate(-1);
-      }
+      await navigateToReturn({ currentSessionRx: null });
     } else if (flag === 3) {
-      dispatch(saveDraftSettings({ moduleType }));
-
-      if (returnPath) {
-        navigate(returnPath);
-      } else {
-        navigate(-1);
-      }
+      await navigateToReturn();
     } else {
       try {
         const action = await dispatch(getDefaultPrintsettings());
@@ -146,17 +181,17 @@ function IPDHeaderPrintSetting({ moduleType, moduleTitle, returnPath }) {
         if (action.meta.requestStatus === "fulfilled") {
           const defaultSettings = action.payload;
           if (defaultSettings && defaultSettings[moduleType]) {
-            const defaultFormatStyleWithCustomModules = [
-              ...defaultSettings[moduleType].formatStyle,
-              ...defaultCustomModulesForPrintSettings,
-            ];
+            const moduleDefaults = { ...defaultSettings[moduleType] };
+            if (Array.isArray(moduleDefaults.formatStyle)) {
+              moduleDefaults.formatStyle = [
+                ...moduleDefaults.formatStyle,
+                ...defaultCustomModulesForPrintSettings,
+              ];
+            }
             dispatch(
               setDraftSettings({
                 moduleType,
-                settings: {
-                  ...defaultSettings[moduleType],
-                  formatStyle: defaultFormatStyleWithCustomModules,
-                },
+                settings: moduleDefaults,
               })
             );
 
@@ -169,12 +204,9 @@ function IPDHeaderPrintSetting({ moduleType, moduleTitle, returnPath }) {
               updatePrintSettings({
                 printSettings: {
                   ...settingsPayload,
-                  [moduleType]: {
-                    ...defaultSettings[moduleType],
-                    formatStyle: defaultFormatStyleWithCustomModules,
-                  },
+                  [moduleType]: moduleDefaults,
                 },
-                doctorId: patientDetails?.doctor?.id,
+                doctorId,
               })
             );
           } else {
