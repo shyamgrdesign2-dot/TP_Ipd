@@ -29,14 +29,16 @@ const ServiceItemPopup = ({
   const [serviceItem, setServiceItem] = useState({
     id: item?.id || item?.masterId,
     name: item?.name,
-    type: item?.type || "Service",
+    type: item?.type,
     price: item?.price || item?.amount,
     discount: item?.discount,
     discountType: item?.discountType || advancedSettings?.defaultDiscountType,
     gst: item?.gst,
   });
   const [billItemTypes, setBillItemTypes] = useState([]);
-  const [typeSearch, setTypeSearch] = useState("");
+  const [typeSearch, setTypeSearch] = useState(() =>
+    item?.type ? String(item.type) : ""
+  );
   const [typesLoading, setTypesLoading] = useState(false);
   const [creatingType, setCreatingType] = useState(false);
   const [deletingTypeId, setDeletingTypeId] = useState(null);
@@ -50,28 +52,34 @@ const ServiceItemPopup = ({
       setTypesLoading(true);
       const types = await getBillItemTypes();
       if (cancelled) return;
+
       const nextTypes = Array.isArray(types) ? types : [];
       setBillItemTypes(nextTypes);
-      setServiceItem((prev) => {
-        if (nextTypes.length === 0 && editIndex === -1) {
-          setTypeSearch("");
-          return { ...prev, type: undefined };
+
+      const currentType = item?.type;
+      if (!currentType) {
+        setTypeSearch("");
+        setServiceItem((prev) => ({ ...prev, type: undefined }));
+      } else {
+        const selected = nextTypes.find(
+          (t) => t?.name === currentType || t?.displayName === currentType
+        );
+        if (selected) {
+          setTypeSearch(selected.displayName || selected.name);
+          setServiceItem((prev) => ({ ...prev, type: selected.name }));
+        } else {
+          // Keep the item's own type visible even if not in the fetched list
+          setTypeSearch(String(currentType));
+          setServiceItem((prev) => ({ ...prev, type: currentType }));
         }
-        if (prev.type) {
-          const selected = nextTypes.find((t) => t?.name === prev.type);
-          if (selected) {
-            setTypeSearch(selected.displayName || selected.name);
-          }
-        }
-        return prev;
-      });
+      }
       setTypesLoading(false);
     };
     loadTypes();
     return () => {
       cancelled = true;
     };
-  }, [editIndex]);
+  }, [editIndex, item?.type]);
 
   const handleServiceItem = (key, value) => {
     setServiceItem((prev) => {
@@ -200,7 +208,13 @@ const ServiceItemPopup = ({
 
   const isTypeSelected =
     !!serviceItem.type &&
-    (billItemTypes || []).some((type) => type?.name === serviceItem.type);
+    ((billItemTypes || []).some(
+      (type) =>
+        type?.name === serviceItem.type ||
+        type?.displayName === serviceItem.type
+    ) ||
+      // Allow saving edited items whose type string is already set
+      (editIndex > -1 && !!item?.type && item.type === serviceItem.type));
 
   const showTypeError =
     !typesLoading &&
