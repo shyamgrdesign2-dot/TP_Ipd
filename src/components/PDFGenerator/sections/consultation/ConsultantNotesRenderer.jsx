@@ -9,6 +9,16 @@ import { isValidMongoId } from "../../../../utils/utils";
 import CustomModuleRenderer from "../../components/CustomModuleRenderer";
 import { Text } from "../../components/MultilingualText";
 
+// The note carries the doctor-entered date/time inside consultationNotes.
+// createdAt is only the server write timestamp, so it must not drive the
+// printed header - use the same source the read-only timeline uses.
+const getFilledOn = (consultationData, note) => {
+  const date = consultationData?.date;
+  if (!date) return note?.createdAt;
+  const time = consultationData?.time || "00:00:00";
+  return `${date}T${time}`;
+};
+
 export const renderConsultantNotes = (
   data,
   formatSettings,
@@ -87,7 +97,10 @@ export const renderConsultantNotes = (
 
     return (
       <View key={note._id || noteIndex}>
-        <FilledByCard filledBy={note.createdByName} filledOn={note.createdAt} />
+        <FilledByCard
+          filledBy={note.createdByName}
+          filledOn={getFilledOn(consultationData, note)}
+        />
         {/* Content */}
         {noteSections}
       </View>
