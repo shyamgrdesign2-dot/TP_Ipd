@@ -2436,7 +2436,7 @@ export const transformAdmissionToPatient = (source = {}) => {
 
   return {
     pam_id: source?.pam_id ?? null,
-    pm_salutation: "", // not available in source
+    pm_salutation: details.prefix || "",
     pm_fullname: details.name
       ? details.name.charAt(0).toUpperCase() +
         details.name.slice(1).toLowerCase()
