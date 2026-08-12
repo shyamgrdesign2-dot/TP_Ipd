@@ -629,6 +629,8 @@ export const HTMLTransformer = (htmlString) => {
       replaceContent(label, "{Procedure}");
     } else if (label.classList.contains("number_of_months")) {
       replaceContent(label, "{Number of Months}");
+    } else if (label.classList.contains("mrn_no")) {
+      replaceContent(label, "{MRN No.}");
     }
   });
 
@@ -2452,7 +2454,7 @@ export const transformAdmissionToPatient = (source = {}) => {
     ageMonths: 0, // not available, fallback
     ageYears: Number(details.age) || null,
     pm_dob: null, // not in source (needs DOB if available)
-    tpml_refrence_id: source.mrno || "",
+    tpml_refrence_id: source.mrno || details.mrno || "",
     pm_address: details.address || "",
     pm_area: "",
     pm_city: "",
