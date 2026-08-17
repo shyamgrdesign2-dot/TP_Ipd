@@ -148,14 +148,15 @@ const IPDPatientDetails = () => {
   const dispatch = useDispatch();
 
   const certificatePatientData = useMemo(() => {
-    if (patient_data?.patient_unique_id) {
-      return patient_data;
-    }
-    return transformAdmissionToPatient({
+    const transformed = transformAdmissionToPatient({
       ...patientDetails,
       patient_unique_id:
         patientDetails?.patient_unique_id || patientDetails?.details?.id,
     });
+    if (patient_data?.patient_unique_id) {
+      return { ...transformed, ...patient_data };
+    }
+    return transformed;
   }, [patient_data, patientDetails]);
 
   useEffect(() => {
