@@ -6,8 +6,20 @@
     <script>
       const urlParams = new URLSearchParams(window.location.search);
       const isReceptionist = urlParams.has("receptionist");
+      // Mirrors isReceptionistDashboard() in src/utils/receptionistDashboard.js —
+      // the key is RECEPTIONIST_DASHBOARD_MODE. The param is only on the entry URL,
+      // so the latch covers reloads that happen after in-app navigation.
+      const isReceptionistDashboard =
+        isReceptionist ||
+        (function () {
+          try {
+            return sessionStorage.getItem("receptionist_dashboard_mode") === "1";
+          } catch (e) {
+            return false;
+          }
+        })();
       const isPatientViewBill = urlParams.has("patientViewBill");
-      !isReceptionist && (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+      !isReceptionistDashboard && (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
             new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
         j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
@@ -15,8 +27,10 @@
     <!-- End Google Tag Manager -->
     <script type="text/javascript">
 
-        // Only load Clarity & Moengage if NOT a receptionist
-        if (!isPatientViewBill) {
+        // Only load Clarity & Moengage if NOT a receptionist. The receptionist check
+        // was described here but missing from the condition, which let MoEngage
+        // in-app campaigns render inside the Kea receptionist iframe.
+        if (!isPatientViewBill && !isReceptionistDashboard) {
           var moeDataCenter = "dc_3"; // Replace "{DC}" with the actual Data center value from the above table 
           var moeAppID = "DVIY0IUVG5KDW20CQ08VIWWM"; // Replace "{AppID}" available in the settings page of MoEngage Dashboard. 
 

@@ -198,7 +198,7 @@ function App() {
   useEffect(() => {
     const checkUserStatus = async () => {
       const token = getToken();
-      if (token && !isLoginPage && !isReceptionist) {
+      if (token && !isLoginPage && !isReceptionist && !isReceptionistIframe) {
         try {
           const decoded = jwtDecode(token);
           const phoneNumber = decoded?.result?.mobile_no;
@@ -253,7 +253,7 @@ function App() {
       }
     };
 
-    authToken && !isReceptionist && isUserLocked();
+    authToken && !isReceptionist && !isReceptionistIframe && isUserLocked();
   }, [location.pathname, navigate, authToken, isReceptionist]);
 
   useEffect(() => {

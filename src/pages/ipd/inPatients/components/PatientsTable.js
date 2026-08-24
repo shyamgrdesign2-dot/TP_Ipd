@@ -711,11 +711,11 @@ const PatientsTable = ({
         ]
       : []),
     {
-      title: "Action",
+      // Without the View Details button the column only holds the overflow menu,
+      // which needs no column heading and very little width.
+      title: isReceptionistIframe ? "" : "Action",
       key: "action",
       fixed: "right",
-      // Without the View Details button the column only holds the overflow
-      // menu, so it does not need the full width.
       className: isReceptionistIframe ? "col-action col-action-compact" : "col-action",
       render: (_, record, index) => {
         const isAdmittingDoctor = record?.doctorId === userId;
