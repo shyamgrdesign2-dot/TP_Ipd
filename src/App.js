@@ -15,6 +15,7 @@ import { jwtDecode } from "jwt-decode";
 import axios from "axios";
 import config from "./config";
 
+import { isReceptionistDashboard } from "./utils/receptionistDashboard";
 import PatientDetails from "./pages/PatientDetails";
 import Prescription from "./pages/Prescription";
 import SmartPrescription from "./pages/SmartPrescription";
@@ -144,6 +145,7 @@ function App() {
 
   const urlParams = new URLSearchParams(window.location.search);
   const isReceptionist = urlParams.has("receptionist");
+  const isReceptionistIframe = isReceptionistDashboard();
 
   const openUrlsSilently = async (urls) => {
     return Promise.all(
@@ -490,7 +492,9 @@ function App() {
         />
         <Provider store={store}>
           <PersistGate loading={null} persistor={persistor}>
-            {!isLoginPage && (
+            {/* Plan/demo/session banners and the upsell modals are doctor-account
+                chrome — none of it belongs inside the Kea receptionist iframe. */}
+            {!isLoginPage && !isReceptionistIframe && (
               <div
                 style={{
                   position: "sticky",

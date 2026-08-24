@@ -205,6 +205,17 @@
         .col-discharged-on { width: 145px !important; min-width: 145px !important; }
 
         // Button label short on tablet devices
+        // Receptionist iframe: no View Details button, so only the overflow menu remains.
+        .col-action.col-action-compact {
+          width: 76px !important;
+          min-width: 76px !important;
+          // "ACTION" must not wrap in the narrow column; trimming the
+          // default cell padding is what buys the room to keep it at 76px.
+          padding-left: 8px !important;
+          padding-right: 8px !important;
+          white-space: nowrap;
+        }
+
         .col-action {
           width: 120px !important; 
           min-width: 120px !important;
@@ -225,6 +236,17 @@
       }
 
       // Action column button as per design
+      // Receptionist iframe: no View Details button, so only the overflow menu remains.
+      .col-action.col-action-compact {
+        width: 76px !important;
+        min-width: 76px !important;
+        // "ACTION" must not wrap in the narrow column; trimming the
+        // default cell padding is what buys the room to keep it at 76px.
+        padding-left: 8px !important;
+        padding-right: 8px !important;
+        white-space: nowrap;
+      }
+
       .col-action {
         width: 180px;
         min-width: 180px;
