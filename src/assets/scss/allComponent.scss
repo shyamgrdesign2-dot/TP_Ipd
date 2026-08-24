@@ -3371,6 +3371,11 @@ nav.portal-header-ipd {
   min-height: 0;
   max-height: calc(100dvh - 75px);
 }
+// Receptionist dashboard iframe: the IPD header is hidden, so reclaim its 75px.
+.home-page-layout-height-full {
+  min-height: 0;
+  max-height: 100dvh;
+}
 .relative-medication-box {
   position: relative;
   .relative-medication-box-auto-fill {

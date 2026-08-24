@@ -441,3 +441,8 @@ export const ZYDUS_WHATSAPP_ENABLED_DOCTORS = [
 export const CUSTOM_CANVAS_DOCTORS_USER_ID = [
   524,25734
 ];
+
+// Set when the portal is embedded in the Kea receptionist dashboard iframe
+// (entry URL carries `receptionist=dashboard`). Latched in sessionStorage
+// because the query string does not survive in-app navigation.
+export const RECEPTIONIST_DASHBOARD_MODE = "receptionist_dashboard_mode";

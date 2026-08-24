@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 
 import App from './App';
 import reportWebVitals from './reportWebVitals';
+import { initReceptionistDashboardMode } from './utils/receptionistDashboard';
 
 import './index.css';
 import './assets/scss/app.scss';
@@ -43,6 +44,10 @@ Sentry.init({
     return event;
   },
 });
+
+// Latch the Kea receptionist iframe mode before the first render, so the IPD
+// header/nav never flash in before the flag is read.
+initReceptionistDashboardMode();
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
