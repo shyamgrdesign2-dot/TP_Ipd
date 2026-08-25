@@ -50,6 +50,23 @@
                 t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
                 y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
             })(window, document, "clarity", "script", clarityId);
+        } else {
+          // The SDK is not loaded here, but ~300 call sites across the app invoke
+          // window.Moengage.* directly and unguarded. Without a stub the first
+          // track_event throws "Cannot read properties of undefined". Same method
+          // surface the SDK snippet above declares, so any call is a safe no-op.
+          window.Moengage = window.Moengage || (function () {
+            var noop = function () {};
+            var api = {};
+            [
+              "track_event", "add_user_attribute", "add_first_name", "add_last_name",
+              "add_email", "add_mobile", "add_user_name", "add_gender", "add_birthday",
+              "destroy_session", "add_unique_user_id", "update_unique_user_id",
+              "moe_events", "call_web_push", "track", "location_type_attribute"
+            ].forEach(function (fn) { api[fn] = noop; });
+            api.onsite = { getData: noop, registerCallback: noop };
+            return api;
+          })();
         }
     </script>
     <meta charset="utf-8" />

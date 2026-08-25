@@ -82,6 +82,7 @@ import VideoModal from "../../../../common/VideoModal";
 import { Popover } from "antd";
 import BillTemplate from "./BillTemplate";
 import dayjs from "dayjs";
+import { isReceptionistDashboard } from "../../../../utils/receptionistDashboard";
 
 const CreateBill = ({
   handleCreateBillDrawer,
@@ -104,6 +105,8 @@ const CreateBill = ({
   const decodedToken = getDecodedToken();
   const urlParams = new URLSearchParams(window.location.search);
   const isReceptionist = urlParams.has("receptionist");
+  // Form 3C is out of scope inside the Kea receptionist iframe.
+  const isReceptionistIframe = isReceptionistDashboard();
   const umIds = urlParams.get("um_id")?.split(",") || [];
   const umNames = urlParams.get("um_name")?.split(",") || [];
   const [isEditBillNotUpdated, setIsEditBillNotUpdated] = useState(() => {
@@ -1559,6 +1562,7 @@ const CreateBill = ({
                   isMobile ? "gap-3" : "gap-4"
                 }`}
               >
+                {!isReceptionistIframe && (
                 <div>
                   <Tooltip
                     title={
@@ -1595,6 +1599,7 @@ const CreateBill = ({
                   </Tooltip>
                   Add bill for Form 3C
                 </div>
+                )}
                 {!isDashboard &&
                   (editBillData?.appointmentId ||
                     pam_id ||
