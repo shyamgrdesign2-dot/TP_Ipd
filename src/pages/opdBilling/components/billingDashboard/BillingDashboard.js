@@ -40,6 +40,7 @@ import { fetchAdvanceSetting, fetchPatientWalletBalance } from "../../service";
 import { setAdvancedSettings } from "../../../../redux/billingSlice";
 import moment from "moment";
 import SubHeader from "../../../ipd/inPatients/components/SubHeader";
+import { isReceptionistDashboard } from "../../../../utils/receptionistDashboard";
 import { defaultIcons } from "../../../../assets/images/icons";
 
 function BillingDashboard({ patientData, fromPath, isIpd = false }) {
@@ -82,6 +83,8 @@ function BillingDashboard({ patientData, fromPath, isIpd = false }) {
   const { videoList } = useSelector((state) => state.doctors);
   const urlParams = new URLSearchParams(window.location.search);
   const isReceptionist = urlParams.has("receptionist");
+  // Form 3C management is out of scope inside the Kea receptionist iframe.
+  const isReceptionistIframe = isReceptionistDashboard();
   const receptionistId = urlParams.get("receptionistId");
   const receptionistName = urlParams.get("receptionistName");
 
@@ -306,7 +309,7 @@ function BillingDashboard({ patientData, fromPath, isIpd = false }) {
     setBillingDrawer((prev) => !prev);
   };
 
-  const ipdBillingHistoryHeaderActions = (
+  const ipdBillingHistoryHeaderActions = isReceptionistIframe ? null : (
     <div className="d-flex gap-4 align-items-center">
       <Button
         icon={

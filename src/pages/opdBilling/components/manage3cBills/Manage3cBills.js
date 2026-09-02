@@ -67,6 +67,7 @@ import config from "../../../../config.js";
 import { browserName } from "react-device-detect";
 import { EVENTS } from "../../../../utils/events.js";
 import { useLocalStorage } from "../../../../utils/localStorage.js";
+import { isReceptionistDashboard } from "../../../../utils/receptionistDashboard.js";
 
 const { RangePicker } = DatePicker;
 const dateFormat = "YYYY-MM-DD";
@@ -87,6 +88,8 @@ const GENDER = ["Male", "Female", "Other"];
 
 const Manage3cBills = forwardRef(
   ({ handleForm3cBill, handleAddForm3cDrawer, form3cData, handleEditBillDrawer, isIpd = false, setEditBillData }, ref) => {
+    // Form 3C stays view/print only inside the Kea receptionist iframe.
+    const isReceptionistIframe = isReceptionistDashboard();
     const [getBillToken, setBillToken] = useLocalStorage(
       PERSISTANT_STORAGE_KEY_BILL_TOKEN
     );
@@ -632,10 +635,15 @@ const Manage3cBills = forwardRef(
             <div className="w-100 px-20 fs-16 fw-semibold">Form 3C Bill</div>
           </div>
           <div className="align-items-center d-flex gap-4 me-4">
-            <Button className="btn-manage-bill" onClick={handleAddForm3cDrawer}>
-              <span>{"+"}</span>
-              <span>{"Add New Bills to 3C"}</span>
-            </Button>
+            {!isReceptionistIframe ? (
+              <Button
+                className="btn-manage-bill"
+                onClick={handleAddForm3cDrawer}
+              >
+                <span>{"+"}</span>
+                <span>{"Add New Bills to 3C"}</span>
+              </Button>
+            ) : null}
             <Button
               className={`btn-create-bill ${
                 selectedRows?.length === 0 ? "disabled" : ""

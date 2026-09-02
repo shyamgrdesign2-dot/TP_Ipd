@@ -2,6 +2,7 @@ import axios from 'axios';
 import { notification } from 'antd';
 import main_config from '../../config';
 import { PERSISTANT_STORAGE_KEY_AUTH_TOKEN, PERSISTANT_STORAGE_KEY_ZYDUS_TOKEN } from '../../utils/constants';
+import { isReceptionistDashboard } from '../../utils/receptionistDashboard';
 
 const instance = axios.create({
     // baseURL: config.appointment_api_url, // Replace with your API base URL
@@ -77,7 +78,15 @@ instance.interceptors.response.use(
         }
 
         if (error.response.status === 401) {
-            if (!error?.request?.responseURL.startsWith(main_config.zydus_proxy_url) && !error?.request?.responseURL.startsWith(main_config.snap_rx_api_url)) {
+            // Inside the Kea receptionist iframe there is no login to fall back to:
+            // the token is minted by Kea and handed in on the entry URL. Dropping it
+            // would strand the receptionist on our login screen inside their
+            // dashboard, so a 401 is surfaced to the caller and nothing else.
+            if (
+                !error?.request?.responseURL.startsWith(main_config.zydus_proxy_url) &&
+                !error?.request?.responseURL.startsWith(main_config.snap_rx_api_url) &&
+                !isReceptionistDashboard()
+            ) {
                 notificationParam.message = 'Authentication Fail'
                 notificationParam.description = 'Please login again'
                 // Clear localStorage before redirecting

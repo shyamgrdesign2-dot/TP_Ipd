@@ -6,8 +6,20 @@
     <script>
       const urlParams = new URLSearchParams(window.location.search);
       const isReceptionist = urlParams.has("receptionist");
+      // Mirrors isReceptionistDashboard() in src/utils/receptionistDashboard.js —
+      // the key is RECEPTIONIST_DASHBOARD_MODE. The param is only on the entry URL,
+      // so the latch covers reloads that happen after in-app navigation.
+      const isReceptionistDashboard =
+        isReceptionist ||
+        (function () {
+          try {
+            return sessionStorage.getItem("receptionist_dashboard_mode") === "1";
+          } catch (e) {
+            return false;
+          }
+        })();
       const isPatientViewBill = urlParams.has("patientViewBill");
-      !isReceptionist && (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+      !isReceptionistDashboard && (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
             new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
         j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
@@ -15,8 +27,10 @@
     <!-- End Google Tag Manager -->
     <script type="text/javascript">
 
-        // Only load Clarity & Moengage if NOT a receptionist
-        if (!isPatientViewBill) {
+        // Only load Clarity & Moengage if NOT a receptionist. The receptionist check
+        // was described here but missing from the condition, which let MoEngage
+        // in-app campaigns render inside the Kea receptionist iframe.
+        if (!isPatientViewBill && !isReceptionistDashboard) {
           var moeDataCenter = "dc_3"; // Replace "{DC}" with the actual Data center value from the above table 
           var moeAppID = "DVIY0IUVG5KDW20CQ08VIWWM"; // Replace "{AppID}" available in the settings page of MoEngage Dashboard. 
 
@@ -36,6 +50,23 @@
                 t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
                 y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
             })(window, document, "clarity", "script", clarityId);
+        } else {
+          // The SDK is not loaded here, but ~300 call sites across the app invoke
+          // window.Moengage.* directly and unguarded. Without a stub the first
+          // track_event throws "Cannot read properties of undefined". Same method
+          // surface the SDK snippet above declares, so any call is a safe no-op.
+          window.Moengage = window.Moengage || (function () {
+            var noop = function () {};
+            var api = {};
+            [
+              "track_event", "add_user_attribute", "add_first_name", "add_last_name",
+              "add_email", "add_mobile", "add_user_name", "add_gender", "add_birthday",
+              "destroy_session", "add_unique_user_id", "update_unique_user_id",
+              "moe_events", "call_web_push", "track", "location_type_attribute"
+            ].forEach(function (fn) { api[fn] = noop; });
+            api.onsite = { getData: noop, registerCallback: noop };
+            return api;
+          })();
         }
     </script>
     <meta charset="utf-8" />

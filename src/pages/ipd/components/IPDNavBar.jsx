@@ -7,6 +7,7 @@ import config from "../../../config";
 import { env } from "../../../EnvironmentConfig";
 import { GB_ZYDUS_USER, GB_NEW_IPD_ZYDUS } from "../../../utils/constants";
 import { useFeatureIsOn } from "@growthbook/growthbook-react";
+import { isReceptionistDashboard } from "../../../utils/receptionistDashboard";
 
 function IPDNavbar() {
   const isZydusUserAccessableFromGB = useFeatureIsOn(GB_ZYDUS_USER);
@@ -46,6 +47,9 @@ function IPDNavbar() {
     isZydusUserAccessableFromGB;
 
   const showIntimateDischargeNav = izZydusUser && isNewIpdZydusEnabled;
+
+  // Ward & bed management is not exposed to the receptionist inside the Kea iframe.
+  const isReceptionistIframe = isReceptionistDashboard();
 
   const handleWardBedManagementClick = async () => {
     SSO_TO_PM().then(async (data) => {
@@ -142,25 +146,27 @@ function IPDNavbar() {
         </NavLink>
       </div>
 
-      <NavLink to="/ipd/ward-bed-management" replace={true}>
-        {({ isActive }) => (
-          <>
-            <img
-              src={
-                isActive
-                  ? defaultIcons.wardBedNavPc
-                  : defaultIcons.wardBedNavOutline
-              }
-              alt="Ward/Bed Management"
-            />
-            <div className="mt-1 px-2">
-              <div className={isActive ? "text-primary" : ""}>
-                Ward & Bed Management
+      {!isReceptionistIframe ? (
+        <NavLink to="/ipd/ward-bed-management" replace={true}>
+          {({ isActive }) => (
+            <>
+              <img
+                src={
+                  isActive
+                    ? defaultIcons.wardBedNavPc
+                    : defaultIcons.wardBedNavOutline
+                }
+                alt="Ward/Bed Management"
+              />
+              <div className="mt-1 px-2">
+                <div className={isActive ? "text-primary" : ""}>
+                  Ward & Bed Management
+                </div>
               </div>
-            </div>
-          </>
-        )}
-      </NavLink>
+            </>
+          )}
+        </NavLink>
+      ) : null}
 
       {!izZydusUser ? <NavLink to="/ipd/billing-history" replace={true} end>
         {({ isActive }) => (

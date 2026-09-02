@@ -29,6 +29,7 @@ import AddAdvance from "../../../opdBilling/components/advanceDeposit/AddAdvance
 import abhaLogo from "../../../../assets/images/icons/abha.svg";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
+import { isReceptionistDashboard } from "../../../../utils/receptionistDashboard";
 
 dayjs.extend(customParseFormat);
 
@@ -209,6 +210,10 @@ const PatientsTable = ({
   const [patientForTransfer, setPatientForTransfer] = useState(null);
   const [doctorDeptDrawerOpen, setDoctorDeptDrawerOpen] = useState(false);
   const [patientForDoctorDept, setPatientForDoctorDept] = useState(null);
+
+  // Inside the Kea receptionist iframe the patient details page is out of scope,
+  // so every route into it is removed from this listing.
+  const isReceptionistIframe = isReceptionistDashboard();
 
   const izZydusUser =
     (getTokenData()?.hospital_business_id == env.zydus_business_id &&
@@ -521,8 +526,12 @@ const PatientsTable = ({
         return (
           <div>
             <span
-              className="text-primary cursor-pointer"
-              onClick={() => onViewDetails(record?.patientData)}
+              className={isReceptionistIframe ? "" : "text-primary cursor-pointer"}
+              onClick={
+                isReceptionistIframe
+                  ? undefined
+                  : () => onViewDetails(record?.patientData)
+              }
             >
               {record?.patientName}
               {showAbhaLogo && (
@@ -702,10 +711,12 @@ const PatientsTable = ({
         ]
       : []),
     {
-      title: "Action",
+      // Without the View Details button the column only holds the overflow menu,
+      // which needs no column heading and very little width.
+      title: isReceptionistIframe ? "" : "Action",
       key: "action",
       fixed: "right",
-      className: "col-action",
+      className: isReceptionistIframe ? "col-action col-action-compact" : "col-action",
       render: (_, record, index) => {
         const isAdmittingDoctor = record?.doctorId === userId;
         // const isAdmittingDoctor = true;
@@ -745,20 +756,21 @@ const PatientsTable = ({
         return (
           <div
             size="middle"
-            style={{ display: "flex", justifyContent: "space-between" }}
+            style={{
+              display: "flex",
+              justifyContent: isReceptionistIframe ? "flex-end" : "space-between",
+            }}
           >
-            <button
-              className="view-details-btn"
-              // onClick={() => {
-              //   setSelectedPatientForAdmissionDetails(record?.patientData);
-              //   setAdmissionDetailsDrawerOpen(true);
-              // }}
-              onClick={() => {
-                onViewDetails(record?.patientData);
-              }}
-            >
-              View Details
-            </button>
+            {!isReceptionistIframe ? (
+              <button
+                className="view-details-btn"
+                onClick={() => {
+                  onViewDetails(record?.patientData);
+                }}
+              >
+                View Details
+              </button>
+            ) : null}
             {(
               <Popover
                 open={openMoreActionsPopover === popoverKey}

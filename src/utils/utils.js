@@ -1039,7 +1039,12 @@ export const isValidMongoId = (id) => {
 };
 
 export const trackEvent = (eventName, attributes) => {
-  window.Moengage.track_event(eventName, attributes);
+  // window.Moengage is absent whenever the SDK is not loaded — receptionist
+  // iframe, patientViewBill, share-preview — or simply blocked by an ad
+  // blocker. Analytics must never take the surrounding UI down with it.
+  if (window.Moengage && typeof window.Moengage.track_event === "function") {
+    window.Moengage.track_event(eventName, attributes);
+  }
 };
 
 export const trackMoEngageEvent = (

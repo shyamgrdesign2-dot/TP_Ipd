@@ -12,6 +12,7 @@ import ConfigureBillSettings from "../../opdBilling/components/configureBillSett
 import RefundBill from "../../opdBilling/components/billingDashboard/RefundBill/RefundBill";
 import AddForm3cBills from "../../opdBilling/components/manage3cBills/AddForm3cBills";
 import AddAdvance from "../../opdBilling/components/advanceDeposit/AddAdvance";
+import { isReceptionistDashboard } from "../../../utils/receptionistDashboard";
 import {
   fetchBillsByAdmissionIds,
   fetchPrintSetting,
@@ -56,6 +57,9 @@ const AdmissionBilling = ({
 }) => {
   const dispatch = useDispatch();
   const divRef = useRef(null);
+
+  // Form 3C is out of scope inside the Kea receptionist iframe.
+  const isReceptionistIframe = isReceptionistDashboard();
 
   const admissionId = patientDetails?.admissionId;
 
@@ -542,7 +546,7 @@ const AdmissionBilling = ({
     }
 
     // Add Bill to Form 3C
-    if (!billData?.isForm3C) {
+    if (!billData?.isForm3C && !isReceptionistIframe) {
     items.push({
       key: "add-form3c",
         label: "Add Bill to Form 3C",
@@ -551,7 +555,7 @@ const AdmissionBilling = ({
     }
 
     return items;
-  }, [billData]);
+  }, [billData, isReceptionistIframe]);
 
   async function onDocumentLoadSuccess(successEvent) {
     setNumPages(successEvent?.numPages);
