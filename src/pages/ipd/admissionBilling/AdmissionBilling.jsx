@@ -615,6 +615,8 @@ const AdmissionBilling = ({
               patientData={transformedPatientData}
               admissionId={admissionId}
               admissionDate={patientDetails?.admittedOn || patientDetails?.admissionDate}
+              admittingDoctorId={patientDetails?.doctor?.id}
+              admittingDoctorName={patientDetails?.doctor?.name}
               onBillCreated={handleBillCreated}
             />
           </Drawer>
@@ -761,6 +763,8 @@ const AdmissionBilling = ({
               patientData={transformedPatientData}
               admissionId={admissionId}
               admissionDate={patientDetails?.admittedOn || patientDetails?.admissionDate}
+              admittingDoctorId={patientDetails?.doctor?.id}
+              admittingDoctorName={patientDetails?.doctor?.name}
               editBillData={billData && Object.keys(billData).length > 0 ? {...billData, patient: {...billData?.patient, patientId: billData?.patientId || billData?.patient?.patientId}} : null}
               onBillCreated={handleBillCreated}
             />
