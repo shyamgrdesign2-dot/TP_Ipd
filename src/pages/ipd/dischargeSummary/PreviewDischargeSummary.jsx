@@ -15,6 +15,7 @@ import {
 import { useDispatch, useSelector } from "react-redux";
 import { useLocation, useNavigate } from "react-router-dom";
 import { getDischargeSummaryData } from "../../../redux/ipd/dischargeSummarySlice";
+import { isReceptionistDashboard } from "../../../utils/receptionistDashboard";
 import { addDischargeDataToStore } from "../../../utils/dischargeDataMapper";
 import { getPrintSettings } from "../../../redux/ipd/printSettingsSlice";
 import PrintPreviewShimmer from "./components/PrintPreviewShimmer/PrintPreviewShimmer";
@@ -240,6 +241,7 @@ const PreviewDischargeSummary = () => {
         printSettings: currentSettings,
         returnPath: "/ipd/discharge-summary/preview",
         patientDetails,
+        returnTo: state?.returnTo,
       },
     });
   };
@@ -260,6 +262,15 @@ const PreviewDischargeSummary = () => {
   };
 
   const handleBackToSummary = () => {
+    // Patient details is hidden from the receptionist iframe, so back has to
+    // return to the listing the preview was opened from.
+    if (isReceptionistDashboard()) {
+      // Never fall through to patient-details here: returnTo can be lost across
+      // the configure-print-settings round trip.
+      navigate(state?.returnTo || "/ipd/inPatients", { replace: true });
+      return;
+    }
+
     navigate("/ipd/patient-details", {
       state: {
         ...state,
