@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Table, Spin, Popover, message, Drawer, Tag, Skeleton } from "antd";
 import moment from "moment";
 import { useDispatch } from "react-redux";
+import { useNavigate } from "react-router-dom";
 import noData from "../../../../assets/images/nodata-found.svg";
 import Referral from "./Referral";
 import "../InPatients.scss";
@@ -62,6 +63,8 @@ const MoreActionsContent = ({
   record,
   title,
   onViewAdmissionDetails,
+  onViewDischargeSummary,
+  isReceptionistIframe = false,
   onTransferWardBed,
   onTransferDoctorDepartment,
   onCreateBill,
@@ -80,6 +83,11 @@ const MoreActionsContent = ({
   const handleViewAdmissionDetails = (e) => {
     e.stopPropagation();
     onViewAdmissionDetails?.(record);
+  };
+
+  const handleViewDischargeSummaryClick = (e) => {
+    e.stopPropagation();
+    onViewDischargeSummary?.(record);
   };
 
   const handleDischargeClick = (e) => {
@@ -120,6 +128,17 @@ const MoreActionsContent = ({
       >
         <span className="more-actions-menu-text">View Admission Details</span>
       </div>
+      {/* The receptionist iframe hides View Details, which is the only route a
+          doctor has into the discharge summary. This restores read access to it
+          without exposing the rest of the patient details page. */}
+      {isReceptionistIframe && (
+        <div
+          onClick={handleViewDischargeSummaryClick}
+          className="more-actions-menu-item cursor-pointer"
+        >
+          <span className="more-actions-menu-text">View Discharge Summary</span>
+        </div>
+      )}
       {/* {isInPatients && !isDischargedPatients && !isDischarged && ( */}
         <div
           onClick={handleCreateBill}
@@ -214,6 +233,29 @@ const PatientsTable = ({
   // Inside the Kea receptionist iframe the patient details page is out of scope,
   // so every route into it is removed from this listing.
   const isReceptionistIframe = isReceptionistDashboard();
+  const navigate = useNavigate();
+
+  // Where the print-preview's back arrow should return to. Patient details is
+  // hidden from the receptionist, so it cannot be the fallback here.
+  const listReturnPath = isDischargedPatients
+    ? "/ipd/dischargedPatients"
+    : isDischargeQueue
+    ? "/ipd/approveToDischagePatients"
+    : isIntimateDischargeList
+    ? "/ipd/intimate-discharge"
+    : "/ipd/inPatients";
+
+  // MoreActionsContent is given record={record?.patientData}, so the callback
+  // already receives the patient object itself.
+  const handleViewDischargeSummary = (patientData) => {
+    setOpenMoreActionsPopover(null);
+    navigate("/ipd/discharge-summary/preview", {
+      state: {
+        patientDetails: patientData,
+        returnTo: listReturnPath,
+      },
+    });
+  };
 
   const izZydusUser =
     (getTokenData()?.hospital_business_id == env.zydus_business_id &&
@@ -789,6 +831,8 @@ const PatientsTable = ({
                       setSelectedPatientForAdmissionDetails(patientData);
                       setAdmissionDetailsDrawerOpen(true);
                     }}
+                    onViewDischargeSummary={handleViewDischargeSummary}
+                    isReceptionistIframe={isReceptionistIframe}
                     onTransferWardBed={handleTransferWardBed}
                     onTransferDoctorDepartment={handleTransferDoctorDepartment}
                     onCreateBill={handleCreateBill}
