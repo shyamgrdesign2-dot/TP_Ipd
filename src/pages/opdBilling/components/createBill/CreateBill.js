@@ -97,6 +97,8 @@ const CreateBill = ({
   admissionDate,
   onBillCreated,
   setEditedBillData,
+  admittingDoctorId,
+  admittingDoctorName,
 }) => {
   const isIpdBill = !!admissionId;
   const { state } = useLocation();
@@ -130,6 +132,13 @@ const CreateBill = ({
   const [selectedDoctor, setSelectedDoctor] = useState(null);
   const deviceUid = localStorage.getItem("app_device_unique_id");
   const { profile, userId } = useSelector((state) => state.doctors);
+  // An IPD bill belongs to an admission that already has an admitting doctor.
+  // The receptionist iframe carries no um_id params (and loses the query string
+  // on the first in-app navigation), so the doctor is taken from the admission
+  // rather than from the URL or from the logged-in user — which for a
+  // receptionist is their own user_id, not a doctor's.
+  const useAdmittingDoctor = isReceptionistIframe && !!admittingDoctorId;
+  const billingDoctorId = useAdmittingDoctor ? admittingDoctorId : userId;
   const { patients, error } = useSelector((state) => state.records);
   const { billPrintSettings, advancedSettings, ipdBillPrintSettings } =
     useSelector((state) => state.billing);
@@ -346,7 +355,11 @@ const CreateBill = ({
 
   const getBillPrintSettings = async () => {
     const printSettingsResponse = await fetchPrintSetting(
-      isReceptionist ? urlParams.get("um_id") : userId
+      useAdmittingDoctor
+        ? admittingDoctorId
+        : isReceptionist
+        ? urlParams.get("um_id")
+        : userId
     );
     if (printSettingsResponse) {
       dispatch(setBillPrintSettings(printSettingsResponse));
@@ -354,7 +367,7 @@ const CreateBill = ({
   };
 
   const getIpdBillPrintSettings = async () => {
-    const printSettingsResponse = await fetchPrintSetting(userId, "ipdBill");
+    const printSettingsResponse = await fetchPrintSetting(billingDoctorId, "ipdBill");
     if (printSettingsResponse) {
       dispatch(setIpdBillPrintSettings(printSettingsResponse));
     }
@@ -1050,7 +1063,9 @@ const CreateBill = ({
       editBillData?.patientId;
     const payload = {
       patientId: patientUniqueId,
-      doctorId: isReceptionist
+      doctorId: useAdmittingDoctor
+        ? admittingDoctorId
+        : isReceptionist
         ? doctorsList?.length === 1
           ? doctorsList[0].value
           : selectedDoctor?.value
@@ -1904,7 +1919,9 @@ const CreateBill = ({
                     <Input
                       className="input-create-bill"
                       value={
-                        doctorsList.length === 1
+                        useAdmittingDoctor
+                          ? admittingDoctorName || ""
+                          : doctorsList.length === 1
                           ? doctorsList[0].label
                           : editDoctorFromList?.label
                           ? editDoctorFromList?.label
