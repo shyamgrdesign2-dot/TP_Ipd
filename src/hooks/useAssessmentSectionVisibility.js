@@ -27,6 +27,7 @@ export const useAssessmentSectionVisibility = (isEditable) => {
     historyOfPresentIllness,
     labResults,
     gynecHistoryData,
+    vitalsData,
     physicalExaminationBasicData,
     physicalExaminationOthersData,
     physicalExaminationProvisionalDiagnosisData,
@@ -45,6 +46,15 @@ export const useAssessmentSectionVisibility = (isEditable) => {
 
   // Helper function to check if pregnancy history exists
   const pregnancyHistory = obstetricDetails?.examinationHistory || [];
+
+  // Vitals are stored separately from the examination data, so they need their
+  // own check - otherwise a vitals-only assessment reads as empty and the whole
+  // read-only form is hidden.
+  const hasAnyVitalValue =
+    !!vitalsData &&
+    Object.values(vitalsData).some(
+      (value) => value !== null && value !== undefined && value !== ""
+    );
 
   // BasicInfo section visibility condition
   const showBasicInfo =
@@ -66,7 +76,9 @@ export const useAssessmentSectionVisibility = (isEditable) => {
     isEditable ||
     !(
       !Object.keys(physicalExaminationBasicData || {})?.length &&
-      isEmptyRichText(physicalExaminationOthersData)
+      !hasAnyVitalValue &&
+      isEmptyRichText(physicalExaminationOthersData) &&
+      isEmptyRichText(physicalExaminationProvisionalDiagnosisData)
     );
 
   // FunctionalAssessment section visibility condition

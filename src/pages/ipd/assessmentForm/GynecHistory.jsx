@@ -12,6 +12,7 @@ import {
 } from "../../../redux/ipd/assessmentsFormSlice";
 import { formatDateToShortMonthYear } from "../../../utils/utils";
 import { useDischargeSummaryData } from "../dischargeSummary/utils/useDischargeSummaryData";
+import { useAccess } from "../../vaccination/useAccess";
 
 const RichTextEditWrapper = createRemoteComponent("RichTextEditWrapper");
 const GenericCard = createRemoteComponent("GenericCard");
@@ -31,6 +32,7 @@ const GynecHistory = (props) => {
     gyneacHistoryBackup,
   } = useSelector((state) => state.assessment);
   const { showLastUpdatedAt } = useDischargeSummaryData();
+  const { isGynaecHistoryAccessable } = useAccess();
   const { lastRxDate } = lastPrescriptionDate || {};
   const dispatch = useDispatch();
   const [addGynecHistoryDrawer, setAddGynecHistoryDrawer] = useState(false);
@@ -40,9 +42,10 @@ const GynecHistory = (props) => {
   };
 
   const renderAutoFillButton = useCallback(() => {
-    const { gyneacHistory: lastGyneacHistory = {} } =
+    const { gyneacHistory: lastGyneacHistory } =
       lastPrescriptionDataForAssessment || {};
-    if (!lastRxDate || !lastGyneacHistory) return null;
+    if (!lastRxDate || !Object.keys(lastGyneacHistory || {})?.length)
+      return null;
     return (
       <AutoFillButton
         refCallback={setAutoFillButtonRef}
@@ -53,7 +56,7 @@ const GynecHistory = (props) => {
             dispatch(setGynecHistoryData(gyneacHistoryBackup));
             return;
           }
-          if (lastGyneacHistory?.length && !gynecHistoryData?.length) {
+          if (!Object.keys(gynecHistoryData || {}).length) {
             dispatch(setGynecHistoryData(lastGyneacHistory));
           } else {
             dispatch(setGyneacHistoryBackup(gynecHistoryData));
@@ -113,6 +116,10 @@ const GynecHistory = (props) => {
     dispatch(setGynecHistoryData(data));
   };
 
+  // MedicalHistoryBox renders the gynec tab only when the doctor has access, so
+  // without it the section's drawer would open empty. Hide the whole section
+  // instead, the way the OPD screens gate it.
+  if (!isGynaecHistoryAccessable) return null;
   if (!isEditable && !isGynecHistoryDataExists) return null;
 
   return (
