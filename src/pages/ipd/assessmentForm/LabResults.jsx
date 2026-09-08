@@ -45,9 +45,9 @@ const LabResults = (props) => {
   };
 
   const renderAutoFillButton = useCallback(() => {
-    const { labResults: lastLabResults = {} } =
+    const { labResults: lastLabResults } =
       lastPrescriptionDataForAssessment || {};
-    const { modifiedAt, results, createdAt, date } = lastLabResults;
+    const { modifiedAt, results, createdAt, date } = lastLabResults || {};
     if (!(modifiedAt || createdAt || date)) return null;
     return (
       <AutoFillButton
@@ -59,7 +59,8 @@ const LabResults = (props) => {
             dispatch(setLabResults([]));
             return;
           }
-          if (results && !labResults?.length) {
+          if (!results?.length) return;
+          if (!labResults?.length) {
             dispatch(setLabResults(results));
           } else {
             dispatch(setLabResults([...labResults, ...results]));

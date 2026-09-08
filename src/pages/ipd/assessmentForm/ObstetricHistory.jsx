@@ -39,9 +39,10 @@ const ObstetricHistory = (props) => {
   };
 
   const renderAutoFillButton = () => {
-    const { obstetricHistoryEntry: lastObstetricDetails = {} } =
+    const { obstetricHistoryEntry: lastObstetricDetails } =
       lastPrescriptionDataForAssessment || {};
-    if (!lastRxDate || !Object.keys(lastObstetricDetails)?.length) return null;
+    if (!lastRxDate || !Object.keys(lastObstetricDetails || {})?.length)
+      return null;
     return (
       <AutoFillButton
         refCallback={setAutoFillButtonRef}
