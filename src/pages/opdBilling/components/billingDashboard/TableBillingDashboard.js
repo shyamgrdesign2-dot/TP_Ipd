@@ -41,6 +41,7 @@ import {
   GB_NEW_IPD,
   GB_NEW_IPD_HOS_BUSINESS_ID,
 } from "../../../../utils/constants";
+import { getDecodedToken } from "../../../../utils/localStorage.js";
 
 const dateFormat = "YYYY-MM-DD";
 const TableBillingDashboard = forwardRef(
@@ -66,8 +67,11 @@ const TableBillingDashboard = forwardRef(
     const billType = isIpdBillingHistory ? "ipd" : "opd";
     const navigate = useNavigate();
     const dispatch = useDispatch();
-    const { doctorList } = useSelector((state) => state.bulkMessages);
+    const { doctorList, doctorListSettled } = useSelector(
+      (state) => state.bulkMessages
+    );
     const { userId } = useSelector((state) => state.doctors);
+    const isAdmin = getDecodedToken()?.result?.admin;
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedTab, setSelectedTab] = useState(isIpdBillingHistory ? 2 : 1);
     const [isAdvanceDepositTab, setIsAdvanceDepositTab] = useState(false);
@@ -107,17 +111,60 @@ const TableBillingDashboard = forwardRef(
       GB_NEW_IPD_HOS_BUSINESS_ID
     );
 
+    // Which billing tabs the strip actually renders. The counts below drive
+    // those labels, so a tab that is not rendered must not cost a request.
+    const showOpdBillingTab = fromPath === "opdDashboard";
+    const showIpdBillingTab =
+      (isNewIPDAccessableFromGB ||
+        isNewIPDHosBusinessIdAccessableFromGB ||
+        isReceptionistIframe) &&
+      fromPath !== "opdDashboard";
+
+    // doctorIds falls back to [userId] until the doctor list arrives, so for an
+    // admin the first render would fire a full set of count requests with the
+    // wrong ids and repeat them a moment later with the real ones. Wait for the
+    // list to settle instead (it settles on failure too, so this cannot hang).
+    // A receptionist gets the doctor ids straight off the entry URL, so there
+    // is nothing to wait for in that case.
+    const isWaitingForDoctorList =
+      isAdmin && !isReceptionist && doctorList.length === 0 && !doctorListSettled;
+
+    // Identifies one set of count requests. Redux hands back a fresh doctorList
+    // array on every store update, which used to re-run this effect and refetch
+    // identical counts; comparing the values it produces stops that.
+    const countRequestKey = JSON.stringify({
+      startDate: dateRange.startDate,
+      endDate: dateRange.endDate,
+      selectedDoctors,
+      doctorIds,
+      patientId: patientData?.patient_unique_id ?? "",
+      showOpdBillingTab,
+      showIpdBillingTab,
+    });
+    const lastCountRequestKey = useRef(null);
+    const anyDrawerOpen = createBillDrawer || addAdvanceDrawer;
+    const wasAnyDrawerOpen = useRef(anyDrawerOpen);
+
     useEffect(() => {
-      if (!createBillDrawer || !addAdvanceDrawer) {
-        getBillAndAdvanceCount();
+      // A drawer closing means a bill or deposit may have been created, so the
+      // counts are refreshed even though the filters themselves are untouched.
+      // Opening one changes nothing, which is why only the closing edge counts.
+      const drawerJustClosed = wasAnyDrawerOpen.current && !anyDrawerOpen;
+      wasAnyDrawerOpen.current = anyDrawerOpen;
+
+      if (createBillDrawer && addAdvanceDrawer) return;
+      if (isWaitingForDoctorList) return;
+      if (lastCountRequestKey.current === countRequestKey && !drawerJustClosed) {
+        return;
       }
+      lastCountRequestKey.current = countRequestKey;
+      getBillAndAdvanceCount();
     }, [
-      dateRange,
+      countRequestKey,
       createBillDrawer,
       addAdvanceDrawer,
-      selectedDoctors,
-      doctorList,
-      fromPath,
+      anyDrawerOpen,
+      isWaitingForDoctorList,
     ]);
 
     useEffect(() => {
@@ -184,30 +231,29 @@ const TableBillingDashboard = forwardRef(
           : "",
       };   
       
-      // Fetch OPD billing count
-      const opdBillResponse = patientData
-        ? await fetchBillsByPatient(billParams, "opd")
-        : await fetchBillingDashboard(billParams, "opd");
-      
-      // Fetch IPD billing count (only if feature flags are enabled)
-      let ipdBillResponse = null;
-      if (
-        (isNewIPDAccessableFromGB ||
-          isNewIPDHosBusinessIdAccessableFromGB ||
-          isReceptionistIframe) &&
-        !(fromPath === "opdDashboard")
-      ) {
-        ipdBillResponse = patientData
-          ? await fetchBillsByPatient(billParams, "ipd")
-          : await fetchBillingDashboard(billParams, "ipd");
-      }
-      
-      const advanceResponse = patientData
-        ? await listAdvancedDepositByPatient(advanceParams)
-        : await fetchAdvancedDepositDashboard(advanceParams);
+      const fetchBillCount = (type) =>
+        patientData
+          ? fetchBillsByPatient(billParams, type)
+          : fetchBillingDashboard(billParams, type);
 
-      setBillingCount(opdBillResponse?.summary?.count || 0);
-      setIpdBillingCount(ipdBillResponse?.summary?.count || 0);
+      // These only feed the tab labels and are independent of each other, so
+      // they go out together rather than as a three-request waterfall. A count
+      // for a tab the strip does not render is not requested at all.
+      const [opdBillResponse, ipdBillResponse, advanceResponse] =
+        await Promise.all([
+          showOpdBillingTab ? fetchBillCount("opd") : null,
+          showIpdBillingTab ? fetchBillCount("ipd") : null,
+          patientData
+            ? listAdvancedDepositByPatient(advanceParams)
+            : fetchAdvancedDepositDashboard(advanceParams),
+        ]);
+
+      if (showOpdBillingTab) {
+        setBillingCount(opdBillResponse?.summary?.count || 0);
+      }
+      if (showIpdBillingTab) {
+        setIpdBillingCount(ipdBillResponse?.summary?.count || 0);
+      }
       setAdvanceCount(
         advanceResponse?.summary?.totalCount ||
           advanceResponse?.summary?.count ||
@@ -218,7 +264,7 @@ const TableBillingDashboard = forwardRef(
     // Move items into the component body and make them depend on selectedTab
     const items = useMemo(() => {
       const baseItems = [
-        ...(fromPath === "opdDashboard"
+        ...(showOpdBillingTab
           ? [
               {
                 key: 1,
@@ -234,12 +280,7 @@ const TableBillingDashboard = forwardRef(
       ];
 
       // Only show IPD Billing tab if either feature flag is true
-      if (
-        (isNewIPDAccessableFromGB ||
-          isNewIPDHosBusinessIdAccessableFromGB ||
-          isReceptionistIframe) &&
-        !(fromPath === "opdDashboard")
-      ) {
+      if (showIpdBillingTab) {
         baseItems.push({
           key: 2,
           label: (
@@ -285,10 +326,8 @@ const TableBillingDashboard = forwardRef(
       billingCount,
       ipdBillingCount,
       advanceCount,
-      isNewIPDAccessableFromGB,
-      isNewIPDHosBusinessIdAccessableFromGB,
-      isReceptionistIframe,
-      fromPath,
+      showOpdBillingTab,
+      showIpdBillingTab,
     ]); // Add feature flags as dependencies
 
     // selectedTab defaults to the IPD Billing tab on the IPD billing history

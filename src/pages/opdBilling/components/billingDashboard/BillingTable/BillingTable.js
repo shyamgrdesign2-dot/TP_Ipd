@@ -140,13 +140,21 @@ export default function BillingTable({
     um_id: parseInt(id),
     um_name: umNames[index],
   }));
-  const { doctorList } = useSelector((state) => state.bulkMessages);
+  const { doctorList, doctorListSettled } = useSelector(
+    (state) => state.bulkMessages
+  );
   const finalDoctorList = isReceptionist ? doctorsListFromKea : doctorList;
   const doctorIds = isReceptionist
     ? doctorsListFromKea?.map((doctor) => doctor.um_id)
     : doctorList.map((doctor) => doctor.um_id).length > 0
     ? doctorList.map((doctor) => doctor.um_id)
     : [userId];
+  // For an admin doctorIds is a placeholder until listDoctor() below resolves,
+  // so firing now would only produce a request that the real list immediately
+  // supersedes. doctorListSettled also flips on failure, so this cannot hang.
+  // A receptionist reads the ids off the entry URL and never waits.
+  const isWaitingForDoctorList =
+    isAdmin && !isReceptionist && doctorList.length === 0 && !doctorListSettled;
   const dispatch = useDispatch();
   const { profile } = useSelector((state) => state.doctors);
 
@@ -564,8 +572,57 @@ export default function BillingTable({
     setForm3cTriggered((prev) => !prev); // Toggle state to trigger useEffect
   };
 
+  // Every summary card asks the API for a different set of statuses, and the
+  // list is paginated 25 rows at a time, so one card's page cannot be derived
+  // from another's. Remember what each card has already loaded instead: going
+  // back to a card is then instant and costs no request. Anything that changes
+  // the underlying query throws the whole cache away.
+  const cardCacheSignature = JSON.stringify({
+    billType,
+    startDate: dateRange.startDate,
+    endDate: dateRange.endDate,
+    searchQuery,
+    sortConfig,
+    doctorIds: selectedDoctors.length > 0 ? selectedDoctors : doctorIds,
+    patientId: patientData?.patient_unique_id ?? null,
+    ipdAdmissionId: ipdAdmissionId ?? null,
+    form3cTriggered,
+  });
+  const cardCacheRef = useRef({ signature: null, byCard: new Map() });
+  // Read by in-flight requests when they come back, to compare what the filters
+  // are *now* against what they were when the request went out.
+  const cardCacheSignatureRef = useRef(cardCacheSignature);
+  cardCacheSignatureRef.current = cardCacheSignature;
+  // Card clicks can outrun their responses; only the newest one may write.
+  const latestRequestIdRef = useRef(0);
+
+  const readCardCache = (cardId) =>
+    cardCacheRef.current.signature === cardCacheSignature
+      ? cardCacheRef.current.byCard.get(cardId)
+      : undefined;
+
+  // Creating, refunding or clearing a bill can move it between cards, so every
+  // cached card is stale, not just the one on screen.
+  const invalidateCardCache = () => {
+    cardCacheRef.current = { signature: null, byCard: new Map() };
+  };
+
+  // `signature` is the one captured when the request went out: a response that
+  // lands after the filters moved on describes a query nobody is asking for any
+  // more, and must not be filed under the new signature.
+  const writeCardCache = (signature, cardId, entry) => {
+    if (signature !== cardCacheSignatureRef.current) return;
+    if (cardCacheRef.current.signature !== signature) {
+      cardCacheRef.current = { signature, byCard: new Map() };
+    }
+    cardCacheRef.current.byCard.set(cardId, entry);
+  };
+
   const loadData = async (resetData = true) => {
     if (!hasMore && !resetData) return;
+    const requestId = ++latestRequestIdRef.current;
+    const requestedCard = selectedCard;
+    const requestedSignature = cardCacheSignature;
     setIsTableLoading(true);
     const params = {
       status:
@@ -589,17 +646,27 @@ export default function BillingTable({
 
     try {
       const response = await fetchBillingDashboard(params, billType);
-      setPage(resetData ? 2 : page + 1);
-      setHasMore(response.bills.length >= 25);
-      setData((prev) =>
-        resetData
-          ? response
-          : { ...response, bills: [...(prev?.bills || []), ...response.bills] }
-      );
+      const nextPage = resetData ? 2 : page + 1;
+      const nextHasMore = response.bills.length >= 25;
+      const bills = resetData
+        ? response.bills
+        : [...(data?.bills || []), ...response.bills];
+      const nextData = { ...response, bills };
+
+      writeCardCache(requestedSignature, requestedCard, {
+        data: nextData,
+        page: nextPage,
+        hasMore: nextHasMore,
+      });
+      if (requestId !== latestRequestIdRef.current) return;
+
+      setPage(nextPage);
+      setHasMore(nextHasMore);
+      setData(nextData);
     } catch (error) {
       console.error("Error loading dashboard data:", error);
     } finally {
-      setIsTableLoading(false);
+      if (requestId === latestRequestIdRef.current) setIsTableLoading(false);
     }
   };
 
@@ -637,6 +704,9 @@ export default function BillingTable({
 
   const patientBillingData = async (resetData = true) => {
     if (!hasMore && !resetData) return;
+    const requestId = ++latestRequestIdRef.current;
+    const requestedCard = selectedCard;
+    const requestedSignature = cardCacheSignature;
     setIsTableLoading(true);
 
     const params = {
@@ -666,45 +736,78 @@ export default function BillingTable({
     };
     try {
       const response = await fetchBillsByPatient(params, billType);
-      const bills = ipdAdmissionId
+      const pageBills = ipdAdmissionId
         ? response.bills.filter((bill) => bill.admissionId !== ipdAdmissionId)
         : response.bills;
+      const nextPage = resetData ? 2 : page + 1;
+      const nextHasMore = response.bills.length >= 25;
+      const bills = resetData
+        ? pageBills
+        : [...(data?.bills || []), ...pageBills];
+      const nextData = { ...response, bills };
 
-      setPage(resetData ? 2 : page + 1);
-      setHasMore(response.bills.length >= 25);
-      setData((prev) =>
-        resetData
-          ? { ...response, bills }
-          : { ...response, bills: [...(prev?.bills || []), ...bills] }
-      );
+      writeCardCache(requestedSignature, requestedCard, {
+        data: nextData,
+        page: nextPage,
+        hasMore: nextHasMore,
+      });
+      if (requestId !== latestRequestIdRef.current) return;
+
+      setPage(nextPage);
+      setHasMore(nextHasMore);
+      setData(nextData);
     } catch (error) {
       console.error("Error loading dashboard data:", error);
     } finally {
-      setIsTableLoading(false);
+      if (requestId === latestRequestIdRef.current) setIsTableLoading(false);
     }
   };
 
+  // Handed to the rows so a refund or a cleared due reloads from the API
+  // instead of restoring the cache it has just invalidated.
+  const refreshBills = () => {
+    invalidateCardCache();
+    setPage(1);
+    setHasMore(true);
+    (patientData ? patientBillingData : loadData)(true);
+  };
+
+  const wasCreateBillDrawerOpen = useRef(createBillDrawer);
+
   useEffect(() => {
-    if (!createBillDrawer) {
-      resetTableScroll();
-      if (finalDoctorList?.length > 0 || userId) {
-        // Reset data and pagination when billType changes
-        setPage(1);
-        setHasMore(true);
-        const fetchData = patientData ? patientBillingData : loadData;
-        fetchData(true); // Always reset data when fetching
-      }
+    const createBillDrawerJustClosed =
+      wasCreateBillDrawerOpen.current && !createBillDrawer;
+    wasCreateBillDrawerOpen.current = createBillDrawer;
+    if (createBillDrawerJustClosed) invalidateCardCache();
+
+    if (createBillDrawer) return;
+    if (isWaitingForDoctorList) return;
+    if (!(finalDoctorList?.length > 0 || userId)) return;
+
+    resetTableScroll();
+
+    // Switching back to a card that is already loaded: show it straight away
+    // rather than clearing the table, spinning, and asking for the same rows.
+    const cached = readCardCache(selectedCard);
+    if (cached) {
+      latestRequestIdRef.current += 1; // discard anything still in flight
+      setPage(cached.page);
+      setHasMore(cached.hasMore);
+      setData(cached.data);
+      setIsTableLoading(false);
+      return;
     }
+
+    // Reset data and pagination when billType changes
+    setPage(1);
+    setHasMore(true);
+    const fetchData = patientData ? patientBillingData : loadData;
+    fetchData(true); // Always reset data when fetching
   }, [
     selectedCard,
-    dateRange,
-    searchQuery,
-    selectedDoctors,
-    form3cTriggered,
-    sortConfig,
-    doctorList,
+    cardCacheSignature, // dateRange, search, doctors, sorting, billType, form3c
     createBillDrawer,
-    billType, // Add billType to dependencies - triggers refetch when switching between OPD/IPD,
+    isWaitingForDoctorList,
   ]);
 
   const handleRefundSuccess = () => {
@@ -1052,7 +1155,7 @@ export default function BillingTable({
             isLoading={isTableLoading}
             handleMessageForm3c={handleMessageForm3c}
             onSortChange={handleSortChange}
-            getPatientBills={patientData ? patientBillingData : loadData}
+            getPatientBills={refreshBills}
             loadData={loadData}
             hasMore={hasMore}
             tableRef={tableRef}
