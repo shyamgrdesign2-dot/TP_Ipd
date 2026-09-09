@@ -20,7 +20,7 @@ import {
   message,
   Drawer,
 } from "antd";
-import { PlusOutlined } from "@ant-design/icons";
+import { CloseOutlined, PlusOutlined } from "@ant-design/icons";
 import moment from "moment";
 import dayjs from "dayjs";
 import "./AddAdvance.scss";
@@ -56,7 +56,6 @@ import { useLocation } from "react-router-dom";
 import { isMobile } from "react-device-detect";
 import RefIdPopup from "../refIdPopup/RefIdPopup";
 import { throttle } from "lodash";
-import CloseIcon from "../../../../common/icons/CloseIcon";
 
 const dateFormat = "YYYY-MM-DD";
 const showDateFormat = "DD MMM, YY";
@@ -967,7 +966,7 @@ function AddAdvance({
                 className="btn px-3 focus-none h-100"
                 onClick={handleAddAdvanceDrawer}
               >
-                <CloseIcon size={22} />
+                <CloseOutlined className="fs-3" />
               </Button>
             )}
             <div
