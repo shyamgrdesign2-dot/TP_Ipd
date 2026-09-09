@@ -56,6 +56,7 @@ import { useLocation } from "react-router-dom";
 import { isMobile } from "react-device-detect";
 import RefIdPopup from "../refIdPopup/RefIdPopup";
 import { throttle } from "lodash";
+import CloseIcon from "../../../../common/icons/CloseIcon";
 
 const dateFormat = "YYYY-MM-DD";
 const showDateFormat = "DD MMM, YY";
@@ -966,7 +967,7 @@ function AddAdvance({
                 className="btn px-3 focus-none h-100"
                 onClick={handleAddAdvanceDrawer}
               >
-                <i className="icon-Cross fs-3" />
+                <CloseIcon size={22} />
               </Button>
             )}
             <div

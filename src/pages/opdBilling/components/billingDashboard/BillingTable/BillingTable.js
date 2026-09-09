@@ -111,6 +111,9 @@ export default function BillingTable({
   const [selectedSummaryType, setSelectedSummaryType] =
     useState("patient-level");
   const [downloadData, setDownloadData] = useState([]);
+  // The table previously rendered antd's "No data" empty state while the first
+  // fetch was still in flight, which reads as "there are no bills".
+  const [isTableLoading, setIsTableLoading] = useState(true);
   const [itemizedBillData, setItemizedBillData] = useState(null);
   const printableRef = useRef(null);
   const [tabLoader, setTabLoader] = useState(false);
@@ -562,8 +565,8 @@ export default function BillingTable({
   };
 
   const loadData = async (resetData = true) => {
-    // setLoading(true);
     if (!hasMore && !resetData) return;
+    setIsTableLoading(true);
     const params = {
       status:
         selectedCard === 1
@@ -596,7 +599,7 @@ export default function BillingTable({
     } catch (error) {
       console.error("Error loading dashboard data:", error);
     } finally {
-      // setLoading(false);
+      setIsTableLoading(false);
     }
   };
 
@@ -634,6 +637,7 @@ export default function BillingTable({
 
   const patientBillingData = async (resetData = true) => {
     if (!hasMore && !resetData) return;
+    setIsTableLoading(true);
 
     const params = {
       ...(!ipdAdmissionId && {
@@ -676,7 +680,7 @@ export default function BillingTable({
     } catch (error) {
       console.error("Error loading dashboard data:", error);
     } finally {
-      // setLoading(false);
+      setIsTableLoading(false);
     }
   };
 
@@ -1045,6 +1049,7 @@ export default function BillingTable({
               ) || []
             }
             isPatientScreen={patientData ? true : false}
+            isLoading={isTableLoading}
             handleMessageForm3c={handleMessageForm3c}
             onSortChange={handleSortChange}
             getPatientBills={patientData ? patientBillingData : loadData}

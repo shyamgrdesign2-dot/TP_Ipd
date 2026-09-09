@@ -8,6 +8,7 @@ import React, {
   forwardRef,
 } from "react";
 import moment from "moment";
+import { isReceptionistDashboard } from "../../../../utils/receptionistDashboard";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   isAndroid,
@@ -95,6 +96,12 @@ const TableBillingDashboard = forwardRef(
     //     endDate: moment().format(dateFormat),
     //   });
 
+    // The GrowthBook IPD flags whitelist doctor user_ids and two hospital
+    // business ids, so a receptionist token can never satisfy them. Inside the
+    // Kea receptionist iframe IPD is enabled by definition — Kea only renders
+    // the IPD touchpoint for clinics that have it — so the IPD Billing tab is
+    // shown unconditionally there.
+    const isReceptionistIframe = isReceptionistDashboard();
     const isNewIPDAccessableFromGB = useFeatureIsOn(GB_NEW_IPD);
     const isNewIPDHosBusinessIdAccessableFromGB = useFeatureIsOn(
       GB_NEW_IPD_HOS_BUSINESS_ID
@@ -184,7 +191,12 @@ const TableBillingDashboard = forwardRef(
       
       // Fetch IPD billing count (only if feature flags are enabled)
       let ipdBillResponse = null;
-      if ((isNewIPDAccessableFromGB || isNewIPDHosBusinessIdAccessableFromGB) && !(fromPath === "opdDashboard")) {
+      if (
+        (isNewIPDAccessableFromGB ||
+          isNewIPDHosBusinessIdAccessableFromGB ||
+          isReceptionistIframe) &&
+        !(fromPath === "opdDashboard")
+      ) {
         ipdBillResponse = patientData
           ? await fetchBillsByPatient(billParams, "ipd")
           : await fetchBillingDashboard(billParams, "ipd");
@@ -223,7 +235,9 @@ const TableBillingDashboard = forwardRef(
 
       // Only show IPD Billing tab if either feature flag is true
       if (
-        (isNewIPDAccessableFromGB || isNewIPDHosBusinessIdAccessableFromGB) &&
+        (isNewIPDAccessableFromGB ||
+          isNewIPDHosBusinessIdAccessableFromGB ||
+          isReceptionistIframe) &&
         !(fromPath === "opdDashboard")
       ) {
         baseItems.push({
@@ -273,8 +287,27 @@ const TableBillingDashboard = forwardRef(
       advanceCount,
       isNewIPDAccessableFromGB,
       isNewIPDHosBusinessIdAccessableFromGB,
+      isReceptionistIframe,
       fromPath,
     ]); // Add feature flags as dependencies
+
+    // selectedTab defaults to the IPD Billing tab on the IPD billing history
+    // screen, but that tab only exists when the IPD feature flags are on. If it
+    // is absent the strip renders with nothing selected and the wrong table
+    // below it, so fall back to the first tab that actually exists.
+    useEffect(() => {
+      if (!items.length) return;
+      if (items.some((item) => item.key === selectedTab)) return;
+      const fallbackKey = items[0].key;
+      setSelectedTab(fallbackKey);
+      onTabChange(
+        fallbackKey === 1
+          ? "billingtable"
+          : fallbackKey === 2
+          ? "ipdbillingtable"
+          : "advancetable"
+      );
+    }, [items, selectedTab]);
 
     // Create a ref for the AdvanceDepositTable
     const advanceTableRef = useRef(null);
