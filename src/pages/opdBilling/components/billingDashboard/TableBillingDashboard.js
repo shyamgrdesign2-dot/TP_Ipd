@@ -8,7 +8,10 @@ import React, {
   forwardRef,
 } from "react";
 import moment from "moment";
-import { isReceptionistDashboard } from "../../../../utils/receptionistDashboard";
+import {
+  getReceptionistDashboardDoctors,
+  isReceptionistDashboard,
+} from "../../../../utils/receptionistDashboard";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   isAndroid,
@@ -42,6 +45,7 @@ import {
   GB_NEW_IPD_HOS_BUSINESS_ID,
 } from "../../../../utils/constants";
 import { getDecodedToken } from "../../../../utils/localStorage.js";
+import { listDoctor } from "../../../../redux/bulkMessagesSlice.js";
 
 const dateFormat = "YYYY-MM-DD";
 const TableBillingDashboard = forwardRef(
@@ -88,13 +92,27 @@ const TableBillingDashboard = forwardRef(
       endDate: moment().format(dateFormat),
     });
     const [selectedDoctors, setSelectedDoctors] = useState([]);
-    const doctorIds =
-      doctorList.map((doctor) => doctor.um_id).length > 0
-        ? doctorList.map((doctor) => doctor.um_id)
-        : [userId];
     const deviceUid = localStorage.getItem("app_device_unique_id");
-    const urlParams = new URLSearchParams(window.location.search);
-    const isReceptionist = urlParams.has("receptionist");
+    // Latched, not read off the URL: IPD navigates with NavLink, which drops the
+    // query string, so a URL-derived flag silently flips back off mid-session.
+    const isReceptionist = isReceptionistDashboard();
+
+    // Kea's OPD billing iframe names the doctors on the entry URL; its IPD
+    // iframe does not. Where it stays silent the doctor list the API returns for
+    // this token is the correct scope — a receptionist must never fall back to
+    // [userId], because their own um_id owns no bills and every query would come
+    // back empty.
+    const keaDoctorList = getReceptionistDashboardDoctors();
+    const hasKeaDoctorList = keaDoctorList.length > 0;
+    const apiDoctorIds = doctorList.map((doctor) => doctor.um_id);
+    const doctorIds = hasKeaDoctorList
+      ? keaDoctorList.map((doctor) => doctor.um_id)
+      : apiDoctorIds.length > 0
+      ? apiDoctorIds
+      : isReceptionist || !userId
+      ? []
+      : [userId];
+    const needsApiDoctorList = isReceptionist && !hasKeaDoctorList;
     //   const [date, setDate] = useState({
     //     startDate: moment().format(dateFormat),
     //     endDate: moment().format(dateFormat),
@@ -105,7 +123,6 @@ const TableBillingDashboard = forwardRef(
     // Kea receptionist iframe IPD is enabled by definition — Kea only renders
     // the IPD touchpoint for clinics that have it — so the IPD Billing tab is
     // shown unconditionally there.
-    const isReceptionistIframe = isReceptionistDashboard();
     const isNewIPDAccessableFromGB = useFeatureIsOn(GB_NEW_IPD);
     const isNewIPDHosBusinessIdAccessableFromGB = useFeatureIsOn(
       GB_NEW_IPD_HOS_BUSINESS_ID
@@ -117,17 +134,24 @@ const TableBillingDashboard = forwardRef(
     const showIpdBillingTab =
       (isNewIPDAccessableFromGB ||
         isNewIPDHosBusinessIdAccessableFromGB ||
-        isReceptionistIframe) &&
+        isReceptionist) &&
       fromPath !== "opdDashboard";
 
     // doctorIds falls back to [userId] until the doctor list arrives, so for an
     // admin the first render would fire a full set of count requests with the
     // wrong ids and repeat them a moment later with the real ones. Wait for the
     // list to settle instead (it settles on failure too, so this cannot hang).
-    // A receptionist gets the doctor ids straight off the entry URL, so there
-    // is nothing to wait for in that case.
+    // A receptionist whose doctors Kea already named has nothing to wait for.
     const isWaitingForDoctorList =
-      isAdmin && !isReceptionist && doctorList.length === 0 && !doctorListSettled;
+      ((isAdmin && !isReceptionist) || needsApiDoctorList) &&
+      doctorList.length === 0 &&
+      !doctorListSettled;
+
+    // BillingTable asks for this list too, but only while a billing tab is
+    // mounted — a receptionist landing on Advance Deposit would never get one.
+    useEffect(() => {
+      if (needsApiDoctorList) dispatch(listDoctor());
+    }, []);
 
     // Identifies one set of count requests. Redux hands back a fresh doctorList
     // array on every store update, which used to re-run this effect and refetch
@@ -154,6 +178,9 @@ const TableBillingDashboard = forwardRef(
 
       if (createBillDrawer && addAdvanceDrawer) return;
       if (isWaitingForDoctorList) return;
+      // The API rejects a request with no doctorIds outright (400), so there is
+      // nothing to ask for until the scope resolves.
+      if (doctorIds.length === 0) return;
       if (lastCountRequestKey.current === countRequestKey && !drawerJustClosed) {
         return;
       }
@@ -207,11 +234,8 @@ const TableBillingDashboard = forwardRef(
         sortOrder: "desc",
         startDate: dateRange.startDate,
         endDate: dateRange.endDate,
-        doctorIds: isReceptionist
-          ? urlParams.get("um_id")?.split(",")
-          : selectedDoctors.length > 0
-          ? [...selectedDoctors]
-          : [...doctorIds],
+        doctorIds:
+          selectedDoctors.length > 0 ? [...selectedDoctors] : [...doctorIds],
         patientId: patientData?.patient_unique_id
           ? patientData?.patient_unique_id
           : "",
@@ -223,9 +247,7 @@ const TableBillingDashboard = forwardRef(
         sortOrder: "desc",
         startDate: dateRange.startDate,
         endDate: dateRange.endDate,
-        doctorIds: isReceptionist
-          ? urlParams.get("um_id")?.split(",")
-          : doctorList.map((doctor) => doctor.um_id),
+        doctorIds: [...doctorIds],
         patientId: patientData?.patient_unique_id
           ? patientData?.patient_unique_id
           : "",

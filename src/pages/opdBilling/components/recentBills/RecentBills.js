@@ -1,6 +1,7 @@
 import { Button } from "antd";
 import BillTable from "../billingDashboard/BillingTable/BillTable";
 import { useState, useCallback } from "react";
+import { isReceptionistDashboard } from "../../../../utils/receptionistDashboard";
 
 const RecentBills = ({
   handleRecentBillDrawer,
@@ -12,7 +13,9 @@ const RecentBills = ({
 }) => {
   const [sortConfig, setSortConfig] = useState({ field: null, order: null });
   const urlParams = new URLSearchParams(window.location.search);
-  const isReceptionist = urlParams.has("receptionist");
+  // Latched, not read off the URL: IPD navigates with NavLink, which drops
+  // the query string, so a URL-derived flag flips back off mid-session.
+  const isReceptionist = isReceptionistDashboard();
   const [createBillDrawer, setCreateBillDrawer] = useState(false);
   const [billData, setBillData] = useState(null);
   

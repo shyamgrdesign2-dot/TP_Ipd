@@ -23,6 +23,10 @@ import {
 import BillTable from "./BillTable.js";
 import ItemizedBillChart from "../ItemizedBillChart/ItemizedBillChart.js";
 import { listDoctor } from "../../../../../redux/bulkMessagesSlice.js";
+import {
+  getReceptionistDashboardDoctors,
+  isReceptionistDashboard,
+} from "../../../../../utils/receptionistDashboard";
 import { useDispatch } from "react-redux";
 import { useSelector } from "react-redux";
 import { getDecodedToken } from "../../../../../utils/localStorage.js";
@@ -131,35 +135,44 @@ export default function BillingTable({
   // Drawer states
   const [openDownloadModal, setOpenDownloadModal] = useState(false);
 
-  const urlParams = new URLSearchParams(window.location.search);
-  const umIds = urlParams.get("um_id")?.split(",") || [];
-  const umNames = urlParams.get("um_name")?.split(",") || [];
-  const isReceptionist = urlParams.has("receptionist");
+  // Latched, not read off the URL: IPD navigates with NavLink, which drops the
+  // query string, so a URL-derived flag silently flips back off mid-session.
+  const isReceptionist = isReceptionistDashboard();
 
-  const doctorsListFromKea = umIds?.map((id, index) => ({
-    um_id: parseInt(id),
-    um_name: umNames[index],
-  }));
+  // Kea's OPD billing iframe names the doctors on the entry URL; its IPD iframe
+  // does not. Where it stays silent the doctor list the API returns for this
+  // token is the correct scope — a receptionist must never fall back to
+  // [userId], because their own um_id owns no bills and every query for them
+  // would come back empty.
+  const doctorsListFromKea = getReceptionistDashboardDoctors();
+  const hasKeaDoctorList = doctorsListFromKea.length > 0;
   const { doctorList, doctorListSettled } = useSelector(
     (state) => state.bulkMessages
   );
-  const finalDoctorList = isReceptionist ? doctorsListFromKea : doctorList;
-  const doctorIds = isReceptionist
-    ? doctorsListFromKea?.map((doctor) => doctor.um_id)
-    : doctorList.map((doctor) => doctor.um_id).length > 0
-    ? doctorList.map((doctor) => doctor.um_id)
+  const finalDoctorList = hasKeaDoctorList ? doctorsListFromKea : doctorList;
+  const apiDoctorIds = doctorList.map((doctor) => doctor.um_id);
+  const doctorIds = hasKeaDoctorList
+    ? doctorsListFromKea.map((doctor) => doctor.um_id)
+    : apiDoctorIds.length > 0
+    ? apiDoctorIds
+    : isReceptionist || !userId
+    ? []
     : [userId];
+  const needsApiDoctorList = isReceptionist && !hasKeaDoctorList;
   // For an admin doctorIds is a placeholder until listDoctor() below resolves,
   // so firing now would only produce a request that the real list immediately
   // supersedes. doctorListSettled also flips on failure, so this cannot hang.
-  // A receptionist reads the ids off the entry URL and never waits.
   const isWaitingForDoctorList =
-    isAdmin && !isReceptionist && doctorList.length === 0 && !doctorListSettled;
+    ((isAdmin && !isReceptionist) || needsApiDoctorList) &&
+    doctorList.length === 0 &&
+    !doctorListSettled;
   const dispatch = useDispatch();
   const { profile } = useSelector((state) => state.doctors);
 
   useEffect(() => {
-    if (isAdmin) {
+    // TableBillingDashboard already asks for the receptionist's list, so this
+    // only covers the doctor-facing screens.
+    if (isAdmin && !isReceptionist) {
       dispatch(listDoctor());
     }
   }, []);
@@ -782,7 +795,9 @@ export default function BillingTable({
 
     if (createBillDrawer) return;
     if (isWaitingForDoctorList) return;
-    if (!(finalDoctorList?.length > 0 || userId)) return;
+    // The API rejects a request with no doctorIds outright (400), so there is
+    // nothing to ask for until the scope resolves.
+    if (doctorIds.length === 0) return;
 
     resetTableScroll();
 
