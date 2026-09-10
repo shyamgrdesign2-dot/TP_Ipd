@@ -20,6 +20,8 @@ import { Tabs, Select, Input } from "antd";
 import { useFeatureIsOn } from "@growthbook/growthbook-react";
 import { Row, Col, ButtonGroup } from "react-bootstrap";
 import BillingTable from "./BillingTable/BillingTable";
+import { useBillingDoctorIds } from "../../hooks/useBillingDoctorIds";
+import { isReceptionistDashboard } from "../../../../utils/receptionistDashboard";
 import AdvanceDeposit from "./AdvanceDepositTable/AdvanceDepositTable";
 import AdvanceDepositTable from "./AdvanceDepositTable/AdvanceDepositTable";
 import depositIcon from "./../../../../assets/images/deposit-icon.svg";
@@ -83,13 +85,11 @@ const TableBillingDashboard = forwardRef(
       endDate: moment().format(dateFormat),
     });
     const [selectedDoctors, setSelectedDoctors] = useState([]);
-    const doctorIds =
-      doctorList.map((doctor) => doctor.um_id).length > 0
-        ? doctorList.map((doctor) => doctor.um_id)
-        : [userId];
+    const { doctorIds, settled: doctorIdsSettled } = useBillingDoctorIds();
     const deviceUid = localStorage.getItem("app_device_unique_id");
     const urlParams = new URLSearchParams(window.location.search);
     const isReceptionist = urlParams.has("receptionist");
+    const isReceptionistIframe = isReceptionistDashboard();
     //   const [date, setDate] = useState({
     //     startDate: moment().format(dateFormat),
     //     endDate: moment().format(dateFormat),
@@ -100,7 +100,25 @@ const TableBillingDashboard = forwardRef(
       GB_NEW_IPD_HOS_BUSINESS_ID
     );
 
+    // See docs/receptionist-billing-iframe.md
+    const showOpdBillingTab = fromPath === "opdDashboard";
+    const showIpdBillingTab =
+      (isNewIPDAccessableFromGB ||
+        isNewIPDHosBusinessIdAccessableFromGB ||
+        isReceptionistIframe) &&
+      fromPath !== "opdDashboard";
+
     useEffect(() => {
+      const selectedTabExists =
+        (selectedTab === 1 && showOpdBillingTab) ||
+        (selectedTab === 2 && showIpdBillingTab) ||
+        selectedTab === 3;
+      if (selectedTabExists) return;
+      setSelectedTab(showIpdBillingTab ? 2 : showOpdBillingTab ? 1 : 3);
+    }, [selectedTab, showOpdBillingTab, showIpdBillingTab]);
+
+    useEffect(() => {
+      if (!doctorIdsSettled) return;
       if (!createBillDrawer || !addAdvanceDrawer) {
         getBillAndAdvanceCount();
       }
@@ -109,7 +127,8 @@ const TableBillingDashboard = forwardRef(
       createBillDrawer,
       addAdvanceDrawer,
       selectedDoctors,
-      doctorList,
+      doctorIds,
+      doctorIdsSettled,
       fromPath,
     ]);
 
@@ -153,11 +172,8 @@ const TableBillingDashboard = forwardRef(
         sortOrder: "desc",
         startDate: dateRange.startDate,
         endDate: dateRange.endDate,
-        doctorIds: isReceptionist
-          ? urlParams.get("um_id")?.split(",")
-          : selectedDoctors.length > 0
-          ? [...selectedDoctors]
-          : [...doctorIds],
+        doctorIds:
+          selectedDoctors.length > 0 ? [...selectedDoctors] : [...doctorIds],
         patientId: patientData?.patient_unique_id
           ? patientData?.patient_unique_id
           : "",
@@ -169,9 +185,8 @@ const TableBillingDashboard = forwardRef(
         sortOrder: "desc",
         startDate: dateRange.startDate,
         endDate: dateRange.endDate,
-        doctorIds: isReceptionist
-          ? urlParams.get("um_id")?.split(",")
-          : doctorList.map((doctor) => doctor.um_id),
+        doctorIds:
+          selectedDoctors.length > 0 ? [...selectedDoctors] : [...doctorIds],
         patientId: patientData?.patient_unique_id
           ? patientData?.patient_unique_id
           : "",
@@ -184,7 +199,7 @@ const TableBillingDashboard = forwardRef(
       
       // Fetch IPD billing count (only if feature flags are enabled)
       let ipdBillResponse = null;
-      if ((isNewIPDAccessableFromGB || isNewIPDHosBusinessIdAccessableFromGB) && !(fromPath === "opdDashboard")) {
+      if (showIpdBillingTab) {
         ipdBillResponse = patientData
           ? await fetchBillsByPatient(billParams, "ipd")
           : await fetchBillingDashboard(billParams, "ipd");
@@ -206,7 +221,7 @@ const TableBillingDashboard = forwardRef(
     // Move items into the component body and make them depend on selectedTab
     const items = useMemo(() => {
       const baseItems = [
-        ...(fromPath === "opdDashboard"
+        ...(showOpdBillingTab
           ? [
               {
                 key: 1,
@@ -221,11 +236,7 @@ const TableBillingDashboard = forwardRef(
           : []),
       ];
 
-      // Only show IPD Billing tab if either feature flag is true
-      if (
-        (isNewIPDAccessableFromGB || isNewIPDHosBusinessIdAccessableFromGB) &&
-        !(fromPath === "opdDashboard")
-      ) {
+      if (showIpdBillingTab) {
         baseItems.push({
           key: 2,
           label: (

@@ -31,6 +31,7 @@ import refundInactive from "./../../assets/images/Refund_inactive.svg";
 import { PERSISTANT_STORAGE_KEY_BILL_TOKEN } from "../../utils/constants";
 import { useLocalStorage } from "../../utils/localStorage";
 import config from "../../config";
+import { isReceptionistDashboard } from "../../utils/receptionistDashboard";
 import { WhatsAppOpdBillTemplateId } from "./utils/constants";
 
 const PreviewBill = ({
@@ -104,6 +105,7 @@ const PreviewBill = ({
   const { planDetails } = useSelector((state) => state.subscription);
   const urlParams = new URLSearchParams(window.location.search);
   const isReceptionist = urlParams.has("receptionist");
+  const isReceptionistIframe = isReceptionistDashboard();
   const receptionistId = urlParams.get("receptionistId");
   const receptionistName = urlParams.get("receptionistName");
   const clinicName = urlParams.get("clinicName");
@@ -170,9 +172,15 @@ const PreviewBill = ({
     }
   }, []);
 
+  // Print settings belong to the doctor on the bill, not the logged-in user.
+  const printSettingsDoctorId =
+    isReceptionistIframe || isReceptionist
+      ? billDetails?.doctorId || userId
+      : userId;
+
   const getBillPrintSettings = async () => {
     const printSettingsResponse = await fetchPrintSetting(
-      isReceptionist ? billDetails?.doctorId : userId
+      printSettingsDoctorId
     );
     if (printSettingsResponse) {
       dispatch(setBillPrintSettings(printSettingsResponse));
@@ -180,7 +188,10 @@ const PreviewBill = ({
   };
 
   const getIpdBillPrintSettings = async () => {
-    const printSettingsResponse = await fetchPrintSetting(userId, "ipdBill");
+    const printSettingsResponse = await fetchPrintSetting(
+      printSettingsDoctorId,
+      "ipdBill"
+    );
     if (printSettingsResponse) {
       dispatch(setIpdBillPrintSettings(printSettingsResponse));
     }
@@ -325,7 +336,10 @@ const PreviewBill = ({
       isIpdBill ? billDetails?.admissionId : null,
       isIpdBill ? "ipd" : "opd"
     );
-    setBillDetails(billDetailsRes);
+    // Never replace a good bill with {} -- see docs/receptionist-billing-iframe.md
+    if (billDetailsRes && Object.keys(billDetailsRes).length > 0) {
+      setBillDetails(billDetailsRes);
+    }
   };
 
   const handlePrintClick = () => {
@@ -509,7 +523,7 @@ const PreviewBill = ({
                       <div className="fw-normal fontroboto mb-2">
                         {"Send this bill to Patient's WhatsApp"}
                       </div>
-                      {patientData !== undefined
+                      {patientData?.pm_contact_no
                         ? ` +91 ${patientData.pm_contact_no}`
                         : "-"}
                     </div>
@@ -518,7 +532,10 @@ const PreviewBill = ({
                   <button
                     className="btn btn-send-to-wtsap btnicon20 align-items-center d-flex mb-1 mt-3 btn-41 w-100"
                     onClick={handleSendToWhatsapp}
-                    disabled={buttonText === "Successfully Sent"}
+                    disabled={
+                      buttonText === "Successfully Sent" ||
+                      !patientData?.pm_contact_no
+                    }
                   >
                     {isLoading ? (
                       <img

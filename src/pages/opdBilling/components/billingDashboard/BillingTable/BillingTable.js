@@ -23,6 +23,8 @@ import {
 import BillTable from "./BillTable.js";
 import ItemizedBillChart from "../ItemizedBillChart/ItemizedBillChart.js";
 import { listDoctor } from "../../../../../redux/bulkMessagesSlice.js";
+import { useBillingDoctorIds } from "../../../hooks/useBillingDoctorIds";
+import { isReceptionistDashboard } from "../../../../../utils/receptionistDashboard";
 import { useDispatch } from "react-redux";
 import { useSelector } from "react-redux";
 import { getDecodedToken } from "../../../../../utils/localStorage.js";
@@ -129,26 +131,22 @@ export default function BillingTable({
   const [openDownloadModal, setOpenDownloadModal] = useState(false);
 
   const urlParams = new URLSearchParams(window.location.search);
-  const umIds = urlParams.get("um_id")?.split(",") || [];
-  const umNames = urlParams.get("um_name")?.split(",") || [];
   const isReceptionist = urlParams.has("receptionist");
 
-  const doctorsListFromKea = umIds?.map((id, index) => ({
-    um_id: parseInt(id),
-    um_name: umNames[index],
-  }));
   const { doctorList } = useSelector((state) => state.bulkMessages);
-  const finalDoctorList = isReceptionist ? doctorsListFromKea : doctorList;
-  const doctorIds = isReceptionist
-    ? doctorsListFromKea?.map((doctor) => doctor.um_id)
-    : doctorList.map((doctor) => doctor.um_id).length > 0
-    ? doctorList.map((doctor) => doctor.um_id)
-    : [userId];
+  const {
+    doctorIds,
+    doctorList: resolvedDoctorList,
+    settled: doctorIdsSettled,
+  } = useBillingDoctorIds();
+  const finalDoctorList = resolvedDoctorList;
+  const [isTableLoading, setIsTableLoading] = useState(true);
   const dispatch = useDispatch();
   const { profile } = useSelector((state) => state.doctors);
 
   useEffect(() => {
-    if (isAdmin) {
+    // /api/v1/doctor is 404 for a receptionist token
+    if (isAdmin && !isReceptionistDashboard()) {
       dispatch(listDoctor());
     }
   }, []);
@@ -562,8 +560,8 @@ export default function BillingTable({
   };
 
   const loadData = async (resetData = true) => {
-    // setLoading(true);
     if (!hasMore && !resetData) return;
+    setIsTableLoading(true);
     const params = {
       status:
         selectedCard === 1
@@ -596,7 +594,7 @@ export default function BillingTable({
     } catch (error) {
       console.error("Error loading dashboard data:", error);
     } finally {
-      // setLoading(false);
+      setIsTableLoading(false);
     }
   };
 
@@ -681,6 +679,7 @@ export default function BillingTable({
   };
 
   useEffect(() => {
+    if (!doctorIdsSettled) return;
     if (!createBillDrawer) {
       resetTableScroll();
       if (finalDoctorList?.length > 0 || userId) {
@@ -698,6 +697,7 @@ export default function BillingTable({
     selectedDoctors,
     form3cTriggered,
     sortConfig,
+    doctorIdsSettled,
     doctorList,
     createBillDrawer,
     billType, // Add billType to dependencies - triggers refetch when switching between OPD/IPD,
@@ -1027,6 +1027,7 @@ export default function BillingTable({
           )}
 
           <BillTable
+            isLoading={isTableLoading || !doctorIdsSettled}
             billData={billData}
             setBillData={setBillData}
             selectedCard = {selectedCard}

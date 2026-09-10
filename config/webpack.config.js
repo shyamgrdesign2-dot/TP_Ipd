@@ -32,7 +32,7 @@ const createEnvironmentHash = require('./webpack/persistentCache/createEnvironme
 // Source maps are resource heavy and can cause out of memory issue for large source files.
 const shouldUseSourceMap = false;
 const prodSourceMapMode = process.env.PROD_SOURCEMAP_MODE;
-const isProdLikeReactAppEnv = ['prod', 'zy-prod', 'zy-preprod'].includes(
+const isProdLikeReactAppEnv = ['prod', 'zy-prod', 'zy-preprod', 'uat'].includes(
   process.env.REACT_APP_ENV
 );
 
