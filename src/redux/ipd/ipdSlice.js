@@ -10,6 +10,7 @@ const initialState = {
   loading: false,
   singleTemplate: null,
   doctorDepartmentRoles: null,
+  doctorDepartmentRolesSettled: false,
   wards: null, // <-- NEW
   patientsSearch: {
     loading: false,
@@ -313,10 +314,12 @@ const ipdSlice = createSlice({
       })
       .addCase(doctorDepartmentRoles.fulfilled, (state, action) => {
         state.loading = false;
+        state.doctorDepartmentRolesSettled = true;
         state.doctorDepartmentRoles = action.payload;
       })
       .addCase(doctorDepartmentRoles.rejected, (state) => {
         state.loading = false;
+        state.doctorDepartmentRolesSettled = true;
         state.doctorDepartmentRoles = null;
       })
       .addCase(fetchWards.pending, (state) => {

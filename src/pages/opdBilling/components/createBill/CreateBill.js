@@ -83,6 +83,7 @@ import { Popover } from "antd";
 import BillTemplate from "./BillTemplate";
 import dayjs from "dayjs";
 import { isReceptionistDashboard } from "../../../../utils/receptionistDashboard";
+import { useBillingDoctorIds } from "../../hooks/useBillingDoctorIds";
 
 const CreateBill = ({
   handleCreateBillDrawer,
@@ -109,8 +110,6 @@ const CreateBill = ({
   const isReceptionist = urlParams.has("receptionist");
   // Form 3C is out of scope inside the Kea receptionist iframe.
   const isReceptionistIframe = isReceptionistDashboard();
-  const umIds = urlParams.get("um_id")?.split(",") || [];
-  const umNames = urlParams.get("um_name")?.split(",") || [];
   const [isEditBillNotUpdated, setIsEditBillNotUpdated] = useState(() => {
     if (!editBillData) return false;
     const originalTotal = (editBillData.billItems || []).reduce(
@@ -120,15 +119,31 @@ const CreateBill = ({
     return originalTotal === Number(editBillData?.paidAmount || 0);
   });
 
-  const doctorsList = umIds.map((id, index) => ({
-    value: parseInt(id),
-    label: umNames[index],
+  const { doctorList: resolvedDoctorList } = useBillingDoctorIds();
+  const doctorsList = resolvedDoctorList.map((doctor) => ({
+    value: doctor.um_id,
+    label: doctor.um_name,
   }));
   const editDoctorFromList = editBillData?.doctorId
     ? doctorsList?.find(
         (d) => String(d?.value) === String(editBillData?.doctorId)
       )
     : null;
+  // See docs/receptionist-billing-iframe.md
+  const withKnownPatientDetails = (savedBill) => {
+    if (!savedBill) return savedBill;
+    const known = { ...(editBillData?.patient || {}) };
+    if (!known.phone && patientData?.pm_contact_no) {
+      known.phone = patientData.pm_contact_no;
+    }
+    Object.entries(savedBill.patient || {}).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== "") {
+        known[key] = value;
+      }
+    });
+    return { ...savedBill, patient: known };
+  };
+
   const [selectedDoctor, setSelectedDoctor] = useState(null);
   const deviceUid = localStorage.getItem("app_device_unique_id");
   const { profile, userId } = useSelector((state) => state.doctors);
@@ -1132,19 +1147,19 @@ const CreateBill = ({
         walletBalance = walletBalance?.advanceDepositBalance;
         setPatientWalletBalance(walletBalance);
       }
-      setBillData(createRes);
+      const savedBill = withKnownPatientDetails(createRes);
+      setBillData(savedBill);
       if (setEditedBillData) {
-        setEditedBillData(createRes);
+        setEditedBillData(savedBill);
       }
       if (type === "exit") {
         // For IPD billing, call onBillCreated callback if provided
         if (onBillCreated && isIpdBill) {
-          onBillCreated(createRes);
+          onBillCreated(savedBill);
         }
-        handleCreateBillDrawer(createRes, true);
+        handleCreateBillDrawer(savedBill, true);
       } else if (type === "preview") {
-        // Use createRes directly to ensure latest data is passed
-        setBillData(createRes);
+        setBillData(savedBill);
         handleDrawerPreviewBill();
       } else {
         const blob = await pdf(
@@ -1925,6 +1940,8 @@ const CreateBill = ({
                           ? doctorsList[0].label
                           : editDoctorFromList?.label
                           ? editDoctorFromList?.label
+                          : isReceptionistIframe
+                          ? ""
                           : profile?.um_name
                           ? profile?.um_name
                           : ""

@@ -44,6 +44,7 @@ import { setLoadingStatus } from "../../../../../redux/uploadDocSlice.js";
 import { useDispatch } from "react-redux";
 import html2pdf from "html2pdf.js";
 import { TRIAL, S_BILLING, S_TATVA_PRACTICE } from "../../../../../utils/constants.js";
+import { useBillingDoctorIds } from "../../../hooks/useBillingDoctorIds";
 const { RangePicker } = DatePicker;
 
 const cardsStaticData = [
@@ -109,6 +110,8 @@ const AdvanceDepositTable = React.forwardRef(({ patientData, dateRange, setDateR
   const [openDownloadModal, setOpenDownloadModal] = useState(false);
 
   const { doctorList } = useSelector((state) => state.bulkMessages);
+  const { doctorIds: resolvedDoctorIds, settled: doctorIdsSettled } =
+    useBillingDoctorIds();
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const tableRef = useRef(null);
@@ -595,7 +598,7 @@ const AdvanceDepositTable = React.forwardRef(({ patientData, dateRange, setDateR
           limit: 100,
           startDate: dateRange.startDate,
           endDate: dateRange.endDate,
-          doctorIds: doctorList.map((doctor) => doctor.um_id),
+          doctorIds: resolvedDoctorIds,
           search: searchQuery || "",
         };
 
@@ -802,7 +805,7 @@ const AdvanceDepositTable = React.forwardRef(({ patientData, dateRange, setDateR
       limit: 25,
       startDate: dateRange.startDate,
       endDate: dateRange.endDate,
-      doctorIds: doctorList.map((doctor) => doctor.um_id),
+      doctorIds: resolvedDoctorIds,
       search: searchQuery || "",
       patientId: patientData?.patient_unique_id ?? "",
     };
@@ -845,13 +848,21 @@ const AdvanceDepositTable = React.forwardRef(({ patientData, dateRange, setDateR
   }, [patientData]);
 
   useEffect(() => {
+    if (!doctorIdsSettled) return;
     resetTableScroll();
     if (patientData) {
       patientAdvanceData();
     } else {
       loadData();
     }
-  }, [selectedCard, dateRange, searchQuery, doctorList, sortConfig]);
+  }, [
+    selectedCard,
+    dateRange,
+    searchQuery,
+    resolvedDoctorIds,
+    doctorIdsSettled,
+    sortConfig,
+  ]);
 
   // Expose the refresh function via ref
   useImperativeHandle(ref, () => ({

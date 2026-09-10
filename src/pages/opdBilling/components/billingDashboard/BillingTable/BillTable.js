@@ -35,6 +35,7 @@ import { sendMessageToParent } from "../../../../../utils/utils";
 import { EditBillDeployedDate } from "../../../utils/constants";
 
 const BillTable = ({
+  isLoading = false,
   createBillDrawer,
   setCreateBillDrawer,
   data,
@@ -557,6 +558,7 @@ const BillTable = ({
         columns={columns}
         width="100%"
         dataSource={data}
+        loading={isLoading}
         pagination={false}
         scroll={{ y: 500 }}
         onChange={handleTableChange} // Send sorting data to parent
