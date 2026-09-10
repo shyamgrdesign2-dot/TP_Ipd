@@ -20,7 +20,7 @@ import {
   message,
   Drawer,
 } from "antd";
-import { PlusOutlined } from "@ant-design/icons";
+import { CloseOutlined, PlusOutlined } from "@ant-design/icons";
 import moment from "moment";
 import dayjs from "dayjs";
 import "./AddAdvance.scss";
@@ -966,7 +966,7 @@ function AddAdvance({
                 className="btn px-3 focus-none h-100"
                 onClick={handleAddAdvanceDrawer}
               >
-                <i className="icon-Cross fs-3" />
+                <CloseOutlined className="fs-3" />
               </Button>
             )}
             <div

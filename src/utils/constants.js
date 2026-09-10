@@ -446,3 +446,4 @@ export const CUSTOM_CANVAS_DOCTORS_USER_ID = [
 // (entry URL carries `receptionist=dashboard`). Latched in sessionStorage
 // because the query string does not survive in-app navigation.
 export const RECEPTIONIST_DASHBOARD_MODE = "receptionist_dashboard_mode";
+export const RECEPTIONIST_DASHBOARD_DOCTORS = "receptionist_dashboard_doctors";

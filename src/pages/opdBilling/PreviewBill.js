@@ -32,6 +32,7 @@ import { PERSISTANT_STORAGE_KEY_BILL_TOKEN } from "../../utils/constants";
 import { useLocalStorage } from "../../utils/localStorage";
 import config from "../../config";
 import { WhatsAppOpdBillTemplateId } from "./utils/constants";
+import { isReceptionistDashboard } from "../../utils/receptionistDashboard";
 
 const PreviewBill = ({
   handleCreateBillDrawer,
@@ -103,7 +104,9 @@ const PreviewBill = ({
   const isRefunded = billData?.paymentStatus === "Refunded";
   const { planDetails } = useSelector((state) => state.subscription);
   const urlParams = new URLSearchParams(window.location.search);
-  const isReceptionist = urlParams.has("receptionist");
+  // Latched, not read off the URL: IPD navigates with NavLink, which drops
+  // the query string, so a URL-derived flag flips back off mid-session.
+  const isReceptionist = isReceptionistDashboard();
   const receptionistId = urlParams.get("receptionistId");
   const receptionistName = urlParams.get("receptionistName");
   const clinicName = urlParams.get("clinicName");
