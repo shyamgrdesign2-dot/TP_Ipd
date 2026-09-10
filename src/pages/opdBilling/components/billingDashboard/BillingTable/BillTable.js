@@ -39,7 +39,6 @@ const BillTable = ({
   setCreateBillDrawer,
   data,
   isPatientScreen,
-  isLoading = false,
   handleMessageForm3c,
   onSortChange,
   getPatientBills,
@@ -553,9 +552,7 @@ const BillTable = ({
     <>
       <Table
         ref={tableRef}
-        loading={isLoading}
         className="billing-table px-0"
-        locale={{ emptyText: isLoading ? " " : undefined }}
         style={{ position: "relative", overflow: "hidden" }}
         columns={columns}
         width="100%"
