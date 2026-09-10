@@ -19,7 +19,6 @@ import {
   onlyDecimalFormat,
   trackEvent,
 } from "../../../../../utils/utils";
-import { isReceptionistDashboard } from "../../../../../utils/receptionistDashboard";
 
 const { TextArea } = Input;
 const MAX_REMARKS_LENGTH = 400;
@@ -50,9 +49,7 @@ function ClearDue({
     (option) => !usedPaymentModes.includes(option.value)
   );
   const urlParams = new URLSearchParams(window.location.search);
-  // Latched, not read off the URL: IPD navigates with NavLink, which drops
-  // the query string, so a URL-derived flag flips back off mid-session.
-  const isReceptionist = isReceptionistDashboard();
+  const isReceptionist = urlParams.has("receptionist");
 
   // Calculate total clear due amount whenever paymentModes change
   useEffect(() => {

@@ -95,9 +95,6 @@ const AdvanceDepositTable = React.forwardRef(({ patientData, dateRange, setDateR
   const [selectedCard, setSelectedCard] = useState(1);
   const printableRef = useRef(null);
   const [tabLoader, setTabLoader] = useState(false);
-  // Same as the billing table: antd's "No data" empty state was showing while
-  // the first fetch was still in flight.
-  const [isTableLoading, setIsTableLoading] = useState(true);
   const [selectedOptions, setSelectedOptions] = useState([]);
   const [sortConfig, setSortConfig] = useState({ field: null, order: null });
   const [data, setData] = useState(null);
@@ -748,7 +745,7 @@ const AdvanceDepositTable = React.forwardRef(({ patientData, dateRange, setDateR
   );
 
   const loadData = async (resetData = true) => {
-    setIsTableLoading(true);
+    // setLoading(true);
     const params = {
       status:
         selectedCard === 1
@@ -779,7 +776,7 @@ const AdvanceDepositTable = React.forwardRef(({ patientData, dateRange, setDateR
     } catch (error) {
       console.error("Error loading dashboard data:", error);
     } finally {
-      setIsTableLoading(false);
+      // setLoading(false);
     }
   };
 
@@ -1048,9 +1045,7 @@ const AdvanceDepositTable = React.forwardRef(({ patientData, dateRange, setDateR
 
           <Table
             ref={tableRef}
-            loading={isTableLoading}
             className="billing-table px-0"
-            locale={{ emptyText: isTableLoading ? " " : undefined }}
             columns={patientData ? patientColumns : columns}
             width="100%"
             dataSource={data?.receipts}

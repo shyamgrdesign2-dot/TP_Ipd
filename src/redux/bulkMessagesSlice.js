@@ -14,11 +14,6 @@ const initialState = {
     allTemplateList: [],
     templateLoading: false,
     doctorList: [],
-    // Consumers that build a request out of doctorList need to tell "not
-    // fetched yet" apart from "fetched and empty", otherwise they fire a
-    // throwaway request with the placeholder id and immediately fire it again
-    // once the real list lands.
-    doctorListSettled: false,
     patientCount: 0,
     statesList: [],
     userState: null
@@ -285,11 +280,9 @@ const bulkMessagesSlice = createSlice({
                 state.allTemplateList = [];
             })
             .addCase(listDoctor.fulfilled, (state, action) => {
-                state.doctorListSettled = true;
                 state.doctorList = action.payload;
             })
             .addCase(listDoctor.rejected, (state, action) => {
-                state.doctorListSettled = true;
                 state.errorObj = { visible: action.payload.visible, message: action.payload.message }
                 state.doctorList = [];
             })
