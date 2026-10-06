@@ -31,7 +31,14 @@ const IconButton = React.forwardRef(
         aria-pressed={active || undefined}
         disabled={disabled}
         className={`fs-icon-btn ${className}`}
-        icon={<TPLibraryIcon name={icon} variant={active ? "bulk" : "linear"} size={iconSize} />}
+        icon={
+          // The product's three-dot menu icon (as on the Write Form cards).
+          icon === "3-dots-more" ? (
+            <TPLibraryIcon name="3-dots-more" corner="straight" variant="bold" size={iconSize} />
+          ) : (
+            <TPLibraryIcon name={icon} variant={active ? "bulk" : "linear"} size={iconSize} />
+          )
+        }
         onClick={onClick}
         {...rest}
       />

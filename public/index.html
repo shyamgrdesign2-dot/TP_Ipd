@@ -19,7 +19,9 @@
           }
         })();
       const isPatientViewBill = urlParams.has("patientViewBill");
-      !isReceptionistDashboard && (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+      // Hosted demo build: no analytics, tag manager or marketing campaigns.
+      const isDemoBuild = "<%= process.env.REACT_APP_DEMO %>" === "true";
+      !isReceptionistDashboard && !isDemoBuild && (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
             new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
         j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
@@ -30,7 +32,7 @@
         // Only load Clarity & Moengage if NOT a receptionist. The receptionist check
         // was described here but missing from the condition, which let MoEngage
         // in-app campaigns render inside the Kea receptionist iframe.
-        if (!isPatientViewBill && !isReceptionistDashboard) {
+        if (!isPatientViewBill && !isReceptionistDashboard && !isDemoBuild) {
           var moeDataCenter = "dc_3"; // Replace "{DC}" with the actual Data center value from the above table 
           var moeAppID = "DVIY0IUVG5KDW20CQ08VIWWM"; // Replace "{AppID}" available in the settings page of MoEngage Dashboard. 
 

@@ -30,7 +30,16 @@ const toErrorMessage = (error) =>
 // or reads nothing, the local form AI proxy reads the pages against the discharge
 // FormSchema. Its answer is returned as { __formStudioValues } (read by
 // readDischargeData).
+// Hosted demo build (REACT_APP_DEMO): no backend. A short wait stands in for the
+// AI, and the empty result makes the review page fill the form with sample data.
+const IS_DEMO = process.env.REACT_APP_DEMO === "true";
+
 export const requestDigitization = async (args) => {
+  if (IS_DEMO) {
+    if (!(args?.pages || []).some(Boolean)) throw new Error("Nothing written yet to digitize");
+    await new Promise((resolve) => setTimeout(resolve, 2200));
+    return {};
+  }
   if (args?.formKey !== "dischargeSummary") return requestSmartRx(args);
   let backendError = null;
   try {

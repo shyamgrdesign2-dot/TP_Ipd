@@ -10,6 +10,44 @@
 // File64 = { name, mimeType, data }  (data = base64 without the data: prefix)
 // Errors: non 2xx with { error: string }.
 import { normalizeSchema, sanitizeValues } from "../engine/schema";
+import { DISCHARGE_SUMMARY } from "../samples";
+
+// Hosted demo build (REACT_APP_DEMO): there is no AI proxy. The calls answer from
+// sample data after a short wait, so the upload, generate and digitize flows run.
+const IS_DEMO = process.env.REACT_APP_DEMO === "true";
+const demoWait = (ms, signal) =>
+  new Promise((resolve, reject) => {
+    const t = setTimeout(resolve, ms);
+    signal?.addEventListener?.("abort", () => {
+      clearTimeout(t);
+      const e = new Error("Aborted");
+      e.name = "AbortError";
+      reject(e);
+    });
+  });
+const DEMO_TEXT = {
+  patient_name: "Ramesh Kumar",
+  uhid: "UH-204815",
+  age: 54,
+  ward: "General Ward A",
+  bed_no: "12",
+  consultant: "Dr. Rajesh Sharma",
+  provisional_diagnosis: "Community acquired pneumonia",
+  final_diagnosis: "Right lower lobe pneumonia, resolved",
+  icd_code: "J18.1",
+};
+// Demo fill: known fields get a written value, choice fields their first option.
+const demoValues = (schema) => {
+  const values = {};
+  (schema?.sections || []).forEach((section) =>
+    (section.fields || []).forEach((f) => {
+      if (DEMO_TEXT[f.id] !== undefined) values[f.id] = DEMO_TEXT[f.id];
+      else if ((f.type === "select" || f.type === "radio") && f.options?.length) values[f.id] = f.options[0];
+      else if (f.type === "toggle") values[f.id] = true;
+    })
+  );
+  return values;
+};
 
 export const FORM_AI_URL = process.env.REACT_APP_FORM_STUDIO_PROXY || "http://localhost:4310";
 
@@ -63,6 +101,7 @@ const call = async (path, { method = "POST", body, signal } = {}) => {
 };
 
 export const checkHealth = async () => {
+  if (IS_DEMO) return { ok: true, model: "demo", hasKey: true };
   try {
     return await call("/health", { method: "GET" });
   } catch (e) {
@@ -73,6 +112,17 @@ export const checkHealth = async () => {
 // Template file(s) -> FormSchema (validated and normalised).
 export const generateSchema = async ({ files, hint, signal }) => {
   const payload = await filesToPayload(files);
+  if (IS_DEMO) {
+    await demoWait(3000, signal);
+    const name = String(files?.[0]?.name || "").replace(/\.[a-z0-9]+$/i, "").replace(/^page-\d+-\d+$/, "");
+    const { schema } = normalizeSchema({
+      ...DISCHARGE_SUMMARY,
+      id: `frm_demo_${Date.now()}`,
+      title: name || "New form",
+      description: "",
+    });
+    return { schema, notes: ["Demo: a sample form is shown instead of reading the upload."] };
+  }
   const res = await call("/schema", { body: { files: payload, hint }, signal });
   const { schema, errors } = normalizeSchema(res?.schema);
   if (!schema) throw new Error(errors[0] || "The AI did not return a usable form.");
@@ -82,6 +132,10 @@ export const generateSchema = async ({ files, hint, signal }) => {
 // Handwritten / filled page(s) + schema -> values for the fields that were written.
 export const fillFromPages = async ({ schema, files, previousValues, signal }) => {
   const payload = await filesToPayload(files);
+  if (IS_DEMO) {
+    await demoWait(2500, signal);
+    return { values: sanitizeValues(schema, demoValues(schema)), confidence: {}, unmapped: [] };
+  }
   const res = await call("/fill", { body: { schema, files: payload, previousValues }, signal });
   return {
     values: sanitizeValues(schema, res?.values || {}),

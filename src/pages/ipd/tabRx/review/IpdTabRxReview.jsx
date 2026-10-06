@@ -60,7 +60,9 @@ const pickFilled = (schema, values = {}) =>
 // Prototype sample data (AI failed or read nothing) only in development or an
 // explicit demo build. Production never fills a patient's form with made-up data.
 const SAMPLE_FALLBACK =
-  process.env.NODE_ENV !== "production" || process.env.REACT_APP_TABRX_DEMO === "true";
+  process.env.NODE_ENV !== "production" ||
+  process.env.REACT_APP_TABRX_DEMO === "true" ||
+  process.env.REACT_APP_DEMO === "true";
 
 const SPLIT_MIN = 30;
 const SPLIT_MAX = 70;

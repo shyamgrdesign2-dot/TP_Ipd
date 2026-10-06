@@ -126,7 +126,7 @@ const Library = ({
               {!isRenaming && (
                 <Menu>
                   <MenuTrigger asChild>
-                    <IconButton icon="more" label={`More for ${schema.title}`} className="fs-lib-item__more" side="right" />
+                    <IconButton icon="3-dots-more" label={`More for ${schema.title}`} className="fs-lib-item__more" side="right" />
                   </MenuTrigger>
                   <MenuContent align="end" className="fs-menu">
                     <MenuItem onSelect={() => setRenaming({ id: schema.id, text: schema.title })}>
