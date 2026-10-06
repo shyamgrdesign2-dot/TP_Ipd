@@ -23,3 +23,6 @@ yarn-debug.log*
 yarn-error.log*
 # Sentry Config File
 .sentryclirc
+
+# Form Studio AI proxy secrets (Anthropic API key)
+.env.form-studio.local

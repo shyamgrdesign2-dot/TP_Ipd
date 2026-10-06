@@ -25,13 +25,22 @@ import { IPD } from "../../../utils/locale.js";
 import { message } from "antd";
 import CancelCrossReferralConfirmationPopup from "./CancelCrossReferralConfirmationPopup.jsx";
 import IpdCustomModule from "../components/IpdCustomModule.jsx";
+import CrossReferralReadable from "./CrossReferralReadable";
+import TabRxEntryCard from "../tabRx/components/TabRxEntryCard";
+import TypedEntryCard from "../tabRx/components/TypedEntryCard";
+import TabRxGroupHeader from "../tabRx/components/TabRxGroupHeader";
+import { mapTabRxTimelineItems } from "../tabRx/utils/timeline";
 // import { MetricsList } from "../otNotes/IntraOperativeNotes.jsx";
 
 const RichTextEditor = createRemoteComponent("RichTextEditor");
 const GenericCard = createRemoteComponent("GenericCard");
 const ReusableStepper = createRemoteComponent("ReusableStepper");
 
-const CrossReferralTimeline = () => {
+const CrossReferralTimeline = ({
+  tabRxEntries = [],
+  tabRxCardProps = {},
+  onFilterRangeChange,
+}) => {
   const dateFormat = "YYYY-MM-DD";
   const showDateFormat = "DD-MM-YYYY";
   const dispatch = useDispatch();
@@ -40,6 +49,11 @@ const CrossReferralTimeline = () => {
   const [dateStatus, setDateStatus] = useState(null);
   const [dateRange, setDateRange] = useState(null);
   const [pickerModal, setPickerModal] = useState(false);
+
+  // Reports the date filter so page-level output of written notes can follow it.
+  useEffect(() => {
+    onFilterRangeChange?.(dateRange);
+  }, [dateRange, onFilterRangeChange]);
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [
     selectedCrossReferralIdForCancel,
@@ -108,6 +122,9 @@ const CrossReferralTimeline = () => {
   }, []);
 
   const renderCustomGroupHeader = (groupKey, groupData, emit) => {
+    if (groupData?.[0]?.isTabRx) {
+      return <TabRxGroupHeader timestamp={groupData[0].timestamp} />;
+    }
     const data = groupData?.[0]?.originalEntry;
     const isCancelled = data?.cancel;
     const crossReferralData = data?.crossReferral;
@@ -281,142 +298,6 @@ const CrossReferralTimeline = () => {
     }
   };
 
-  const renderConsultantNotes = (
-    consultantNotes,
-    _id,
-    consultantNoteIndex,
-    fullData,
-    isCurrentDoctorReferee,
-    isCancelled
-  ) => {
-    return (
-      <div className="ipdcrt-section-container">
-        <div className="heading">
-          <div className="left-section">
-            <img src={newIcons.consultantNotesDataDark} alt="x" />
-            <span>Consultant Notes</span>
-          </div>
-          {isCurrentDoctorReferee && !isCancelled ? (
-            <div className="right-section">
-              <img
-                className="medical-progress__content-calendar-icon"
-                style={{ fill: "#581C87", cursor: "pointer" }}
-                src={defaultIcons.editDarkIcon}
-                alt="Edit"
-                onClick={() =>
-                  handleAddConsultantNotesClick(
-                    consultantNotes,
-                    _id,
-                    consultantNoteIndex,
-                    fullData
-                  )
-                }
-                title="Edit this date's cross referral"
-              />
-              <img
-                className="medical-progress__content-calendar-icon"
-                style={{ fill: "#581C87", cursor: "pointer" }}
-                src={defaultIcons.deleteIconBlue}
-                alt="Cancel"
-                onClick={() => handleCancelIconClick(_id)}
-                title="Cancel this cross referral"
-              />
-            </div>
-          ) : null}
-        </div>
-        <ul className="">
-          {IPD.DEFAULT_CROSS_REFERRAL_FORM_STRUCTURE_VIEW_DETAILS?.find(
-            (item) => item.id !== "referralInformation" && item.enabled
-          )?.children?.map((item) => {
-            if (
-              item.id !== "additionalRemarksAndFollowUp" &&
-              isEmptyRichText(consultantNotes[item.id]) &&
-              item.enabled
-            ) {
-              return null;
-            }
-            const value =
-              item.id === "additionalRemarksAndFollowUp"
-                ? consultantNotes["additionalRemarks"]
-                : consultantNotes[item.id];
-            if (item.id === "additionalRemarksAndFollowUp") {
-              return (
-                <>
-                  {item.children.map((child) => {
-                    if (child.id === "followUp" && consultantNotes[child.id]) {
-                      return (
-                        <div className="surgery-card__item__padding">
-                          <div className="d-flex align-items-center gap-1">
-                            <img src={newIcons[`${item.id}Pc`]} alt="notepad" />
-                            <div className="surgery-card__label">
-                              {child.title}
-                            </div>
-                          </div>
-                          {/* <img className src={defaultIcons.}> */}
-                          <div className="">
-                            <span className="surgery-card__label">
-                              {consultantNotes[child.id]}
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    }
-                    if (isEmptyRichText(consultantNotes[child.id])) return null;
-                    return (
-                      <div className="surgery-card__item__padding">
-                        <div>
-                          <div className="d-flex align-items-center gap-1">
-                            <img
-                              src={newIcons.additionalRemarksAndFollowUpPc}
-                              alt="notepad"
-                            />
-                            <div className="surgery-card__label">
-                              {child.title}
-                            </div>{" "}
-                          </div>
-                          <RichTextEditor
-                            showActionBtns={false}
-                            showAutoFill={false}
-                            showMagicPenGif={false}
-                            showMicrophone={false}
-                            showToolbar={false}
-                            readOnly={true}
-                            className={"rich-text-editor-container-readonly"}
-                            initialValue={consultantNotes[child.id]}
-                          />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </>
-              );
-            }
-            if (isEmptyRichText(value)) return null;
-            return (
-              <div className="surgery-card__item__padding">
-                <div>
-                  <div className="d-flex align-items-center gap-1">
-                    <img src={newIcons[`${item.id}Pc`]} alt="notepad" />
-                    <div className="surgery-card__label">{item.title}</div>{" "}
-                  </div>
-                  <RichTextEditor
-                    showActionBtns={false}
-                    showAutoFill={false}
-                    showMagicPenGif={false}
-                    showMicrophone={false}
-                    showToolbar={false}
-                    readOnly={true}
-                    className={"rich-text-editor-container-readonly"}
-                    initialValue={value}
-                  />
-                </div>
-              </div>
-            );
-          })}
-        </ul>
-      </div>
-    );
-  };
 
   const handleGroupHeaderAction = (action, groupKey, groupData) => {
     console.log("Action:", action, groupKey, groupData);
@@ -434,146 +315,48 @@ const CrossReferralTimeline = () => {
       return {
         date: dateIso?.toISOString(),
         originalEntry: entry,
-        renderStepItem: () => {
-          const CollapsibleContent = () => {
-            const [isExpanded, setIsExpanded] = useState(true);
-            const {
-              relativesInformed: { informedByDoctor } = {},
-              referringTo,
-            } = entry?.crossReferral["referralInformation"] || {};
-            const isCurrentDoctorReferee = user_id === referringTo?.id;
-            const isCancelled = entry?.cancel;
-            return (
-              <div className="collapsible-wrapper">
-                <div
-                  className={`cross-referral-content ${
-                    isExpanded ? "expanded" : "collapsed"
-                  }`}
-                >
-                  {Object.keys(entry?.crossReferral)?.map(
-                    (crossReferralEntry) => {
-                      switch (crossReferralEntry) {
-                        case "referralInformation":
-                          return (
-                            <ReferralInformationView
-                              isCurrentDoctorReferee={isCurrentDoctorReferee}
-                              data={entry?.crossReferral[crossReferralEntry]}
-                              uniqueId={entry?._id}
-                              isEditable={
-                                !entry?.crossReferral["consultantNotes"]
-                                  ?.length > 0 && !isCancelled
-                              }
-                              handleCancelIconClick={handleCancelIconClick}
-                              isCancelled={isCancelled}
-                            />
-                          );
-                        case "consultantNotes":
-                          return (
-                            <div className="ipdf-all-consultant-notes-container">
-                              {entry?.crossReferral[crossReferralEntry]?.map(
-                                (consultantNote, consultantNoteIndex) => {
-                                  return (
-                                    <div className="ipdf-consultant-note-container">
-                                      {renderConsultantNotes(
-                                        consultantNote,
-                                        entry?._id,
-                                        consultantNoteIndex,
-                                        entry?.crossReferral,
-                                        isCurrentDoctorReferee,
-                                        isCancelled
-                                      )}
-                                    </div>
-                                  );
-                                }
-                              )}
-                              {isCurrentDoctorReferee && !isCancelled && (
-                                // {true && (
-                                <div
-                                  onClick={() =>
-                                    handleAddConsultantNotesClick(
-                                      entry?.crossReferral[
-                                        "referralInformation"
-                                      ],
-                                      entry?._id,
-                                      entry?.crossReferral[crossReferralEntry]
-                                        ?.length,
-                                      entry?.crossReferral
-                                    )
-                                  }
-                                >
-                                  <GenericCard
-                                    icon={defaultIcons.plusIconColoured}
-                                    title={"Add Consultant Notes"}
-                                  ></GenericCard>
-                                </div>
-                              )}
-                            </div>
-                          );
-                        case "customModules":
-                          return groupIpdCustomModulesById(
-                            entry?.crossReferral[crossReferralEntry]
-                          )
-                            ?.filter(
-                              (module) => !isEmptyRichText(module.content)
-                            )
-                            ?.map((customModule) => {
-                              return (
-                                <IpdCustomModule
-                                  module={customModule}
-                                  value={customModule.content}
-                                  isEditable={false}
-                                  hideBorder
-                                />
-                              );
-                            });
-                        default:
-                          return null;
-                      }
-                    }
-                  )}
-                  {!isCurrentDoctorReferee && !isCancelled && (
-                    <div className="empty-consultant-notes-section">
-                      <div className="dot">
-                        <div></div>
-                      </div>
-                      <span>
-                        Referred Doctor's Consultation Notes yet to be filled
-                      </span>
-                    </div>
-                  )}
-                  {isCurrentDoctorReferee &&
-                    !entry?.crossReferral["consultantNotes"] &&
-                    !isCancelled && (
-                      <div
-                        onClick={() =>
-                          handleAddConsultantNotesClick(
-                            entry?.crossReferral["referralInformation"],
-                            entry?._id,
-                            0,
-                            entry?.crossReferral
-                          )
-                        }
-                      >
-                        <GenericCard
-                          icon={defaultIcons.plusIconColoured}
-                          title={"Add Consultant Notes"}
-                        ></GenericCard>
-                      </div>
-                    )}
-                </div>
-              </div>
-            );
-          };
-
-          return <CollapsibleContent key={index} />;
-        },
+        // Same card shell as written referrals. Its edit / cancel actions stay
+        // inside the referral itself (they belong to the referred doctor's notes).
+        renderStepItem: () => (
+          <TypedEntryCard
+            author={{
+              name: entry?.createdByName,
+              role: entry?.createdByRole,
+              at: entry?.createdAt,
+            }}
+          >
+            <CrossReferralReadable
+              key={index}
+              entry={entry}
+              onCancel={handleCancelIconClick}
+              onAddConsultantNotes={handleAddConsultantNotesClick}
+            />
+          </TypedEntryCard>
+        ),
       };
     });
   }, [crossReferralState.crossReferralData, crossReferral]);
 
+  // Handwritten (TabRx) referrals, one group per entry, filtered by the same range.
+  const tabRxItems = useMemo(
+    () =>
+      mapTabRxTimelineItems(tabRxEntries, dateRange).map((item) => ({
+        ...item,
+        date: new Date(item.timestamp).toISOString(),
+        renderStepItem: () => (
+          <TabRxEntryCard
+            entry={item.tabRxEntry}
+            {...tabRxCardProps}
+            showTitle={false}
+          />
+        ),
+      })),
+    [tabRxEntries, tabRxCardProps, dateRange]
+  );
+
   const filteredMappedData = useMemo(() => {
     if (!dateRange || !dateRange.startDate || !dateRange.endDate) {
-      return mappedData;
+      return [...mappedData, ...tabRxItems];
     }
 
     const startDate = moment(dateRange.startDate).startOf("day");
@@ -594,8 +377,8 @@ const CrossReferralTimeline = () => {
       }
 
       return itemDate.isBetween(startDate, endDate, null, "[]");
-    });
-  }, [mappedData, dateRange]);
+    }).concat(tabRxItems);
+  }, [mappedData, dateRange, tabRxItems]);
 
   return (
     <div className="cross-referral-timeline-container">

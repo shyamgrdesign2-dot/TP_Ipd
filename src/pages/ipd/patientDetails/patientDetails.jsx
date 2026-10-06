@@ -1,5 +1,18 @@
-import React, { Suspense, useEffect, useMemo, useState, useRef } from "react";
+import React, {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  useRef,
+} from "react";
 import { LoadingOutlined } from "@ant-design/icons";
+import {
+  Button as TPButton,
+  Empty as TPEmpty,
+  TesseractThemeProvider,
+  TPLibraryIcon,
+} from "@dhspl-tatvacare/tesseract-ui";
 import { useFeatureIsOn } from "@growthbook/growthbook-react";
 import { IPD } from "../../../utils/locale";
 import { GB_IPD_CERTIFICATE } from "../../../utils/constants";
@@ -10,9 +23,12 @@ import {
   transformAdmissionToPatient,
 } from "../../../utils/utils";
 import { AnimatePresence } from "framer-motion";
+import dayjs from "dayjs";
+import customParseFormat from "dayjs/plugin/customParseFormat";
 import "./styles.scss";
 import AssessmentsForm from "../assessmentForm/AssessmentsForm";
 import ToolbarActions from "../components/ToolbarActions/ToolbarActions";
+import { TypedTag } from "../tabRx/components/TypedEntryCard";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
 import { useDispatch } from "react-redux";
@@ -88,6 +104,34 @@ import { fetchActivityLogs } from "../../../redux/ipd/inPatientsSlice";
 import ActivityLogs from "./components/ActivityLogs";
 import abhaLogo from "../../../assets/images/icons/abha.svg";
 import CertificateDetails from "../../../components/medical_certificate/CertificateDetails";
+import { useTabRxEntries } from "../tabRx/hooks/useTabRxEntries";
+import EntryModeButton from "../tabRx/components/EntryModeButton";
+import TabRxEmptyState from "../tabRx/components/TabRxEmptyState";
+import TabRxEntryCard from "../tabRx/components/TabRxEntryCard";
+import tabRxToast from "../tabRx/components/tabRxToast";
+import {
+  downloadTabRxEntries,
+  previewTabRxEntries,
+  printTabRxEntries,
+} from "../tabRx/utils/tabRxExport";
+import { mapTabRxTimelineItems } from "../tabRx/utils/timeline";
+import { isReviewedData } from "../tabRx/review/reviewSchemas";
+import {
+  ENTRY_MODES,
+  TAB_RX_EDITOR_ROUTE,
+  TAB_RX_FORMS,
+  TAB_RX_REVIEW_ROUTE,
+  entryNounFor,
+  isTabRxForm,
+} from "../tabRx/constants";
+import { readView, writeView } from "../tabRx/utils/viewMemory";
+import {
+  DISCHARGE_VIEWS,
+  DischargeViewSwitch,
+  DischargeWrittenView,
+} from "../tabRx/components/DischargeSummaryActions";
+
+dayjs.extend(customParseFormat);
 
 const PatientDetailsLayout = createRemoteComponent("PatientDetailsLayout");
 
@@ -107,8 +151,11 @@ const IPDPatientDetails = () => {
 
   const { hasAnyData: hasAnyAssessmentData } = useAssessmentSectionVisibility();
 
-  const { assessmentsData } = useSelector((state) => state.assessment);
-  const { consultantNotes } = useSelector((state) => state.consultantNotes);
+  const { assessmentsData, assessmentsFilledByData } = useSelector(
+    (state) => state.assessment
+  );
+  const consultantNotesState = useSelector((state) => state.consultantNotes);
+  const { consultantNotes } = consultantNotesState;
   const {
     otNotesData,
     filteredOtNotesData,
@@ -140,12 +187,67 @@ const IPDPatientDetails = () => {
   const [shouldShowDeletePopup, setShowDeletePopup] = useState(false);
   const [shouldShowUploadDocPopup, setShowUploadDocPopup] = useState(false);
   const dischargeSummaryReadonlyRef = useRef(null);
-  const [user_id, setUserId] = useState(null);
+  // Read synchronously: the written-entry cards decide author-only actions from
+  // it on their first render.
+  const [user_id] = useState(() => {
+    try {
+      return getTokenData()?.user_id ?? null;
+    } catch (e) {
+      return null;
+    }
+  });
   const [totalAdvanceBalance, setTotalAdvanceBalance] = useState(null);
   const [shouldOpenAddAdvance, setShouldOpenAddAdvance] = useState(false);
   const [shouldOpenCertificateCreate, setShouldOpenCertificateCreate] = useState(false);
+  // The typed assessment could not be fetched (network / server error). The page
+  // then asks to retry instead of offering a new entry over one that may exist.
+  const [assessmentLoadFailed, setAssessmentLoadFailed] = useState(false);
+  const [assessmentReloadKey, setAssessmentReloadKey] = useState(0);
+  // Discharge Summary tab: Digital (the summary document, default) or Written.
+  // Remembered per admission for the session (coming back from writing keeps it).
+  const dischargeViewKey = `discharge:${patientDetails?.admissionId || ""}`;
+  const [dischargeView, setDischargeViewState] = useState(
+    () => readView(dischargeViewKey, Object.values(DISCHARGE_VIEWS)) || DISCHARGE_VIEWS.SMART
+  );
+  const setDischargeView = (v) => {
+    setDischargeViewState(v);
+    writeView(dischargeViewKey, v);
+  };
+  // Date filter of each timeline form, so page-level output of written notes
+  // follows what the doctor is looking at.
+  const [timelineRanges, setTimelineRanges] = useState({});
+  const rangeSetters = useMemo(() => {
+    const setterFor = (formKey) => (range) =>
+      setTimelineRanges((prev) =>
+        prev[formKey] === range ? prev : { ...prev, [formKey]: range }
+      );
+    return {
+      progress: setterFor("progress"),
+      consultantNotes: setterFor("consultantNotes"),
+      otNotes: setterFor("otNotes"),
+      crossReferral: setterFor("crossReferral"),
+    };
+  }, []);
 
   const dispatch = useDispatch();
+
+  // Handwritten (TabRx) entries for this admission, all forms. Live: refreshes when
+  // an entry is saved or background digitization finishes.
+  const {
+    entries: tabRxEntries,
+    loaded: tabRxLoaded,
+    error: tabRxError,
+    reload: reloadTabRx,
+  } = useTabRxEntries({
+    admissionId,
+  });
+  const tabRxByForm = useMemo(() => {
+    const grouped = {};
+    tabRxEntries.forEach((entry) => {
+      (grouped[entry.formKey] = grouped[entry.formKey] || []).push(entry);
+    });
+    return grouped;
+  }, [tabRxEntries]);
 
   const certificatePatientData = useMemo(() => {
     const transformed = transformAdmissionToPatient({
@@ -164,11 +266,6 @@ const IPDPatientDetails = () => {
       navigate("/ipd/inPatients", { replace: true });
     }
   }, [patientDetails, admissionId]);
-
-  useEffect(() => {
-    const { user_id } = getTokenData();
-    setUserId(user_id);
-  }, []);
 
   const handleAddAssessmentClick = (isEmpty = false) => {
     if (isEmpty) {
@@ -243,6 +340,41 @@ const IPDPatientDetails = () => {
   };
 
   usePrintPreviewSetup();
+
+  // A double tap (common with a stylus) must not push the editor or review page
+  // twice, or Back lands on a duplicate.
+  const lastTabRxNavRef = useRef(0);
+  const claimTabRxNav = useCallback(() => {
+    const now = Date.now();
+    if (now - lastTabRxNavRef.current < 800) return false;
+    lastTabRxNavRef.current = now;
+    return true;
+  }, []);
+
+  // editConfirmed: the doctor already accepted "Edit the written version?" for a
+  // digitized entry, so the editor does not warn again on save.
+  const openTabRxEditor = (formKey, entry = null, { editConfirmed = false } = {}) => {
+    if (!claimTabRxNav()) return;
+    navigate(TAB_RX_EDITOR_ROUTE, {
+      state: {
+        patient_data,
+        patientDetails,
+        fromTab,
+        formKey,
+        entryId: entry?.id || null,
+        editConfirmed,
+      },
+    });
+  };
+
+  // Review page: handwriting on the left, structured form on the right. With
+  // redigitize it digitizes first; saving there is what shows in the Digital tab.
+  const openTabRxReview = (entry, { redigitize = false } = {}) => {
+    if (!claimTabRxNav()) return;
+    navigate(TAB_RX_REVIEW_ROUTE, {
+      state: { patient_data, patientDetails, fromTab, formKey: entry.formKey, entryId: entry.id, redigitize },
+    });
+  };
 
   useEffect(() => {
     if (patientId) {
@@ -410,6 +542,11 @@ const IPDPatientDetails = () => {
     if (activeMenuItem === "assessment") {
       dispatch(getAssessmentsData({ patientId, admissionId }))
         .then((res) => {
+          // "No assessment yet" comes back as a 404; anything else is a real failure.
+          const failed =
+            getAssessmentsData.rejected.match(res) &&
+            !/\b404\b/.test(res?.error?.message || "");
+          setAssessmentLoadFailed(failed);
           if (!res?.payload?.assessment) return;
           addDataToStore(res.payload.assessment);
         })
@@ -483,16 +620,73 @@ const IPDPatientDetails = () => {
     } else {
       setIsLoading(false);
     }
-  }, [activeMenuItem, admissionId, patientId, dispatch]);
+  }, [activeMenuItem, admissionId, patientId, dispatch, assessmentReloadKey]);
 
-  const handleEmptyCtaClick = {
-    assessment: () => handleAddAssessmentClick(true),
+  const typeRxStartHandlers = {
+    assessment: () => handleAddAssessmentClick(!hasTypedAssessment),
     otNotes: handleAddOtNotesClick,
     consultantNotes: handleAddConsultantNotesClick,
     progress: handleProgressNotesClick,
-    records: handleMedicalRecordsClick,
     crossReferral: handleAddCrossReferralClick,
     dischargeSummary: handleDischargeSummaryClick,
+  };
+
+  // Entry point for every "Add" on the Tab Rx enabled forms. TabRx is the default;
+  // Type Rx continues into the existing point-and-click form unchanged.
+  const startEntry = (formKey, mode = ENTRY_MODES.TAB_RX) => {
+    if (formKey === "assessment") {
+      // One assessment per admission, in either mode. Until the written forms are
+      // read (or when they could not be), an existing written assessment is unknown.
+      if (!tabRxByForm.assessment?.length && (!tabRxLoaded || tabRxError)) {
+        tabRxToast.error(
+          "Could not check for an existing assessment. Try again in a moment."
+        );
+        return;
+      }
+      if (assessmentLoadFailed && !hasTypedAssessment) {
+        tabRxToast.error(
+          "Could not check for an existing assessment. Try again in a moment."
+        );
+        return;
+      }
+      if (tabRxByForm.assessment?.length) {
+        if (activeMenuItem !== "assessment") onHandleSelect("assessment");
+        tabRxToast.info(
+          "This admission already has an assessment. Open it to make changes."
+        );
+        return;
+      }
+      if (hasTypedAssessment) {
+        handleAddAssessmentClick(false);
+        return;
+      }
+    }
+    if (formKey === "dischargeSummary" && mode !== ENTRY_MODES.TYPE_RX) {
+      // One written summary per admission: Write continues it (the editor reopens
+      // the saved one and offers any unsaved draft).
+      if (!tabRxByForm.dischargeSummary?.length && (!tabRxLoaded || tabRxError)) {
+        tabRxToast.error("Could not check for an existing written summary. Try again in a moment.");
+        return;
+      }
+      openTabRxEditor("dischargeSummary", tabRxByForm.dischargeSummary?.[0] || null);
+      return;
+    }
+    if (mode === ENTRY_MODES.TYPE_RX) {
+      typeRxStartHandlers[formKey]?.();
+      return;
+    }
+    openTabRxEditor(formKey);
+  };
+
+  // Write Form is the default "Add" for every form that supports it.
+  const handleEmptyCtaClick = {
+    assessment: () => startEntry("assessment"),
+    otNotes: () => startEntry("otNotes"),
+    consultantNotes: () => startEntry("consultantNotes"),
+    progress: () => startEntry("progress"),
+    records: handleMedicalRecordsClick,
+    crossReferral: () => startEntry("crossReferral"),
+    dischargeSummary: () => startEntry("dischargeSummary"),
     billing: handleBillingClick,
     certificate: handleCertificateCreateClick,
   };
@@ -510,7 +704,31 @@ const IPDPatientDetails = () => {
     });
   };
 
+  const hasTypedAssessment =
+    (!!assessmentsData || hasAnyAssessmentData) &&
+    Object.keys(assessmentsData || {})?.length > 0;
+
+  const hasTypedData = {
+    assessment: hasTypedAssessment,
+    // Never an empty state: the summary document (tracker + PDF preview, built
+    // from the stay or the saved summary) is always the default view.
+    dischargeSummary: true,
+    progress: !!progressNotes?.length,
+    consultantNotes: !!consultantNotes?.length,
+    otNotes: Array.isArray(otNotesData) && otNotesData.length > 0,
+    crossReferral: !!crossReferralData?.length,
+  };
+
   const isDataPresent = useMemo(() => {
+    // Tab Rx forms always render their own content (entries or the dual-mode
+    // empty state) once both sources have loaded.
+    if (isTabRxForm(activeMenuItem)) {
+      return (
+        hasTypedData[activeMenuItem] ||
+        !!tabRxByForm[activeMenuItem]?.length ||
+        (!isLoading && tabRxLoaded)
+      );
+    }
     if (
       activeMenuItem === "assessment" &&
       (!!assessmentsData || hasAnyAssessmentData)
@@ -557,6 +775,8 @@ const IPDPatientDetails = () => {
     dischargeSummaryData,
     activityLogs,
     isLoading,
+    tabRxByForm,
+    tabRxLoaded,
   ]);
 
   const onRequestClose = () => {
@@ -636,6 +856,8 @@ const IPDPatientDetails = () => {
       return;
     }
     setActiveMenuItem(id);
+    // Back on the remembered Discharge view (Smart by default).
+    setDischargeViewState(readView(dischargeViewKey, Object.values(DISCHARGE_VIEWS)) || DISCHARGE_VIEWS.SMART);
     setIsLoading(true);
     if (id === "dischargeSummary" || id === "opd") {
       dispatch(resetAssessmentForm());
@@ -993,26 +1215,380 @@ const IPDPatientDetails = () => {
     }
   };
 
-  const renderContent = (activeItem) => {
-    switch (activeItem?.id) {
-      case "assessment":
-        return (
-          <>
-            <div className="ipd-adm-assess-container-readable">
-              <AssessmentsForm isEditable={isEditable} />
-            </div>
-            <div className="ipd-toolbar-edit-custom-print-download">
-              <ToolbarActions
-                showEditForm={!isOnlyViewMode}
-                onEdit={() => handleAddAssessmentClick(false)}
-                onPrintPreview={handleAssessmentPrintPreview}
-                onPrint={handleAssessmentPrint}
-                onSettings={handleCustomizeClick}
-                onDownload={handleAssessmentDownload}
-              />
-            </div>
-          </>
+  const tabRxMenuItem = (formKey) =>
+    IPD.PATIENT_DETAILS_MENU.find((item) => item.id === formKey);
+
+  const renderTabRxEmptyState = (formKey) => {
+    const menuItem = tabRxMenuItem(formKey);
+    return (
+      <TabRxEmptyState
+        title={menuItem?.name || TAB_RX_FORMS[formKey]?.title}
+        // In view-only mode nothing can be added, so no "Add ..." prompt.
+        description={isOnlyViewMode ? null : menuItem?.emptyStateText}
+        buttonLabel={`Write ${entryNounFor(formKey)}`}
+        noun={entryNounFor(formKey)}
+        readOnly={isOnlyViewMode}
+        onSelect={(mode) => startEntry(formKey, mode)}
+      />
+    );
+  };
+
+  const tabRxCardProps = {
+    patientDetails,
+    fillViewport: true,
+    canEdit: !isOnlyViewMode,
+    canDelete: !isOnlyViewMode,
+    // Only the author can edit or delete an entry; others can view, print and digitize.
+    currentUserId: user_id,
+    onEdit: (entry, opts) => openTabRxEditor(entry.formKey, entry, opts),
+    // Entries without stored page images (e.g. saved before pages were kept) open the
+    // handwriting first; "Digitize & Save" there regenerates the pages and digitizes.
+    onDigitize: isOnlyViewMode
+      ? null
+      : (entry) =>
+          (entry.pageImages || []).some(Boolean)
+            ? openTabRxReview(entry, { redigitize: true })
+            : openTabRxEditor(entry.formKey, entry),
+    onEditDigital: isOnlyViewMode ? null : (entry) => openTabRxReview(entry),
+    // Repeat into a NEW entry of the same form, by the current doctor (allowed on
+    // another doctor's entry and past the progress-note edit window). Written:
+    // the editor with the ink and letterhead copied; Digital (digitized): the review
+    // page with the pages and reviewed values copied. Nothing is stored until Save.
+    onRepeat: isOnlyViewMode
+      ? null
+      : (entry, { withDigital = false } = {}) => {
+          if (!claimTabRxNav()) return;
+          navigate(withDigital ? TAB_RX_REVIEW_ROUTE : TAB_RX_EDITOR_ROUTE, {
+            state: {
+              patient_data,
+              patientDetails,
+              fromTab,
+              formKey: entry.formKey,
+              entryId: null,
+              repeatFromId: entry.id,
+            },
+          });
+        },
+  };
+
+  // A written entry saved from the review page, in the shape the typed print /
+  // preview modules read (the same mapping the Digital tab renders).
+  const toTypedOutputItem = (entry) => {
+    const { __reviewed, __values, ...data } = entry.digitization?.data || {};
+    if (Array.isArray(data.customModules)) {
+      data.customModules = data.customModules.filter((m) => Array.isArray(m?.content));
+    }
+    const base = {
+      _id: entry.id,
+      createdByName: entry.createdBy?.name || "",
+      createdByRole: entry.createdBy?.role || "",
+      createdAt: entry.entryDate || entry.createdAt,
+      updates: [],
+    };
+    const nested = (key) =>
+      data[key] && typeof data[key] === "object" ? data[key] : data;
+    switch (entry.formKey) {
+      case "progress":
+        return {
+          ...base,
+          progressNotes: {
+            ...data,
+            date: entry.entryDate,
+            time: entry.entryDate,
+            period: entry.timePeriod,
+            createdAt: entry.createdAt,
+          },
+        };
+      case "consultantNotes":
+        return { ...base, consultationNotes: data };
+      case "otNotes":
+        return { ...base, otNotes: nested("otNotes") };
+      case "crossReferral":
+        return { ...base, crossReferral: nested("crossReferral") };
+      default:
+        return null;
+    }
+  };
+
+  const hasRange = (range) => !!(range?.startDate && range?.endDate);
+
+  // Typed notes each form's timeline currently shows (date filter applied).
+  const typedNotesForOutput = (formKey) => {
+    const range = timelineRanges[formKey];
+    if (formKey === "progress") return getProgressNotesDataForOutput();
+    if (formKey === "otNotes") {
+      const data = getOtNotesDataForOutput();
+      return Array.isArray(data) ? data : [];
+    }
+    if (formKey === "consultantNotes") {
+      const { filteredConsultantNotes } = consultantNotesState;
+      const data = hasRange(range) ? filteredConsultantNotes : consultantNotes;
+      return Array.isArray(data) ? data : [];
+    }
+    if (formKey === "crossReferral") {
+      const data = Array.isArray(crossReferralData) ? crossReferralData : [];
+      if (!hasRange(range)) return data;
+      // Same rule as the Cross Referral timeline filter (referral date).
+      return data.filter((item) => {
+        const d = item?.crossReferral?.referralInformation?.referralDate;
+        if (!d) return false;
+        const day = dayjs(d, ["DD MMM YYYY", "DD-MM-YYYY"]);
+        if (!day.isValid()) return false;
+        const key = day.format("YYYY-MM-DD");
+        return key >= range.startDate && key <= range.endDate;
+      });
+    }
+    return [];
+  };
+
+  const typedSortTime = (formKey, item) => {
+    const src =
+      formKey === "progress"
+        ? item?.progressNotes?.time || item?.progressNotes?.date || item?.createdAt
+        : item?.createdAt || item?.updatedAt;
+    const t = src ? new Date(src).getTime() : 0;
+    return Number.isNaN(t) ? 0 : t;
+  };
+
+  const OUTPUT_MODULE = {
+    progress: "progressNotes",
+    consultantNotes: "consultationNotes",
+    otNotes: "otNotes",
+    crossReferral: "crossReferral",
+  };
+
+  // Page-level Print Preview / Print / Download on timeline forms: when the form has
+  // written entries, ask which version to output. Both follow the timeline's date
+  // filter. "Written" = the handwritten pages (oldest first); "Digital" = typed notes
+  // plus written notes saved from the review page, newest first like the timeline.
+  const printActionsFor = (formKey, { preview, print, download }) => {
+    const all = tabRxByForm[formKey] || [];
+    const hasPages = (e) => (e.pageImages || []).some(Boolean);
+    if (!all.some(hasPages)) {
+      return { onPrintPreview: preview, onPrint: print, onDownload: download };
+    }
+    const range = timelineRanges[formKey];
+    const filtered = hasRange(range);
+    const inRange = mapTabRxTimelineItems(all, range).map((item) => item.tabRxEntry);
+    const noun = (TAB_RX_FORMS[formKey]?.title || "notes").toLowerCase();
+
+    const runWritten = (writtenFn) => {
+      const written = inRange.filter(hasPages);
+      if (!written.length) {
+        tabRxToast.info(
+          filtered
+            ? `No written ${noun} found for the selected date range.`
+            : "There are no handwritten pages to output."
         );
+        return undefined;
+      }
+      return writtenFn(written, { formKey, patientDetails })
+        .then((ok) => !ok && tabRxToast.info("There are no handwritten pages to output."))
+        .catch(() => tabRxToast.error("Could not create the PDF. Try again."));
+    };
+
+    const runDigital = (action, typedFn) => {
+      const digitized = inRange
+        .filter((e) => isReviewedData(e.digitization?.data))
+        .map(toTypedOutputItem)
+        .filter(Boolean);
+      const typed = typedNotesForOutput(formKey);
+      // Written notes not digitized yet have no digital version: say they are left out.
+      const leftOut = inRange.filter(
+        (e) => hasPages(e) && !isReviewedData(e.digitization?.data)
+      ).length;
+      if (leftOut && (digitized.length || typed.length)) {
+        tabRxToast.info(
+          `${leftOut} written ${leftOut === 1 ? "note is" : "notes are"} not digitized yet and ${
+            leftOut === 1 ? "was" : "were"
+          } left out.`
+        );
+      }
+      if (!digitized.length && !typed.length) {
+        tabRxToast.info(
+          filtered
+            ? `No digital ${noun} found for the selected date range.`
+            : "No digital notes yet. Digitize a written note first."
+        );
+        return undefined;
+      }
+      // Nothing written has been digitized: the existing typed output, unchanged.
+      if (!digitized.length) return typedFn?.();
+      const items = [...typed, ...digitized].sort(
+        (a, b) => typedSortTime(formKey, b) - typedSortTime(formKey, a)
+      );
+      if (action === "preview" && formKey === "progress") {
+        navigate("/ipd/progress-notes/preview", {
+          state: { patientDetails, fromTab, progressNotesData: items, filterRange: currentFilterRange },
+        });
+        return undefined;
+      }
+      if (action === "preview" && formKey === "otNotes") {
+        navigate("/ipd/ot-notes/preview", {
+          state: { patientDetails, fromTab, otNotesData: items, filterRange: otNotesFilterRange },
+        });
+        return undefined;
+      }
+      // Consultant Notes and Cross Referral previews read the typed notes only, so
+      // with digitized notes included the browser print preview is used instead.
+      const output = action === "download" ? downloadModule : printModule;
+      return output(
+        OUTPUT_MODULE[formKey],
+        printSettings,
+        patientDetails,
+        items,
+        frequencyList,
+        timingList
+      ).catch(() => tabRxToast.error("Could not create the PDF. Try again."));
+    };
+
+    const run = (action, writtenFn, typedFn) => (choice) =>
+      choice === "written" ? runWritten(writtenFn) : runDigital(action, typedFn);
+
+    return {
+      printChoices: [
+        { key: "written", label: "Written", hint: "Handwritten pages, as written", icon: "essential:e-pen" },
+        { key: "digital", label: "Digital", hint: "Typed and digitized entries only", icon: "ai:ai-document" },
+      ],
+      onPrintPreview: run("preview", previewTabRxEntries, preview),
+      onPrint: run("print", printTabRxEntries, print),
+      onDownload: run("download", downloadTabRxEntries, download),
+    };
+  };
+
+  const retryAssessmentLoad = () => {
+    setAssessmentLoadFailed(false);
+    setIsLoading(true);
+    setAssessmentReloadKey((k) => k + 1);
+  };
+
+  const renderAssessmentLoadError = () => (
+    <div className="tabrx-empty">
+      <TesseractThemeProvider colorScheme="light">
+        <TPEmpty
+          icon={<TPLibraryIcon name="danger" variant="linear" size={32} />}
+          title="Could not load the admission assessment"
+          description="Check your connection and try again."
+          action={
+            <TPButton
+              variant="outline"
+              theme="primary"
+              leftIcon={<TPLibraryIcon name="refresh" variant="linear" size={18} />}
+              onClick={retryAssessmentLoad}
+            >
+              Try again
+            </TPButton>
+          }
+        />
+      </TesseractThemeProvider>
+    </div>
+  );
+
+  // The written forms could not be read (blocked or failing browser storage): an
+  // error with Retry instead of the empty state, which would invite a duplicate.
+  const renderTabRxLoadError = (formKey) => (
+    <div className="tabrx-empty">
+      <TesseractThemeProvider colorScheme="light">
+        <TPEmpty
+          icon={<TPLibraryIcon name="danger" variant="linear" size={32} />}
+          title={`Could not load the written ${(
+            TAB_RX_FORMS[formKey]?.title || "forms"
+          ).toLowerCase()}`}
+          description="Check that this browser allows site storage, then try again."
+          action={
+            <TPButton
+              variant="outline"
+              theme="primary"
+              leftIcon={<TPLibraryIcon name="refresh" variant="linear" size={18} />}
+              onClick={reloadTabRx}
+            >
+              Try again
+            </TPButton>
+          }
+        />
+      </TesseractThemeProvider>
+    </div>
+  );
+
+  const renderContent = (activeItem) => {
+    const formHasTypedData = hasTypedData[activeItem?.id];
+    const formTabRx = tabRxByForm[activeItem?.id] || [];
+    if (activeItem?.id === "assessment") {
+      // Wait for the typed assessment too: the card picks its starting tab
+      // (Written / Digital) once, from what is there when it mounts.
+      if (isLoading) return renderLoader();
+      if (assessmentLoadFailed && !formHasTypedData && !formTabRx.length) {
+        return renderAssessmentLoadError();
+      }
+    }
+    if (
+      isTabRxForm(activeItem?.id) &&
+      !formHasTypedData &&
+      !formTabRx.length
+    ) {
+      if (tabRxError) return renderTabRxLoadError(activeItem.id);
+      return renderTabRxEmptyState(activeItem.id);
+    }
+
+    switch (activeItem?.id) {
+      case "assessment": {
+        // One assessment per admission, written once in either mode. A TabRx
+        // assessment previews as Written | Digital; a typed one as the form.
+        const typedAssessment = hasTypedAssessment ? (
+          <div className="ipd-adm-assess-container-readable">
+            <AssessmentsForm isEditable={isEditable} />
+          </div>
+        ) : null;
+        return (
+          <div className="ipd-assessment-tabrx">
+            {formTabRx.length > 0 ? (
+              <TabRxEntryCard
+                entry={formTabRx[0]}
+                {...tabRxCardProps}
+                // Single entry per admission: no Repeat.
+                onRepeat={null}
+                showTitle={false}
+                fillPage
+                floatingToolbar
+                fallbackActions={{
+                  onEdit: isOnlyViewMode ? null : () => handleAddAssessmentClick(false),
+                  onPrintPreview: handleAssessmentPrintPreview,
+                  onPrint: handleAssessmentPrint,
+                  onSettings: handleCustomizeClick,
+                  onDownload: handleAssessmentDownload,
+                }}
+                digitalFallback={typedAssessment}
+                digitalFallbackAuthor={
+                  hasTypedAssessment
+                    ? {
+                        name: assessmentsFilledByData?.createdByName,
+                        role: assessmentsFilledByData?.createdByRole,
+                        at: assessmentsData?.date,
+                      }
+                    : null
+                }
+              />
+            ) : (
+              typedAssessment
+            )}
+            {hasTypedAssessment && !formTabRx.length && (
+              <div className="ipd-toolbar-edit-custom-print-download">
+                <ToolbarActions
+                  // Typed assessment: a quiet "Typed" tag where a written one shows
+                  // the Written | Digital switch.
+                  leading={<TypedTag floating />}
+                  showEditForm={!isOnlyViewMode}
+                  onEdit={() => handleAddAssessmentClick(false)}
+                  onPrintPreview={handleAssessmentPrintPreview}
+                  onPrint={handleAssessmentPrint}
+                  onSettings={handleCustomizeClick}
+                  onDownload={handleAssessmentDownload}
+                />
+              </div>
+            )}
+          </div>
+        );
+      }
       case "progress":
         return (
           <div className="ipd-progress-notes-view-container">
@@ -1021,15 +1597,20 @@ const IPDPatientDetails = () => {
               filteredProgressNotes={filteredProgressNotes}
               patientDetails={patientDetails}
               fromTab={fromTab}
+              tabRxEntries={formTabRx}
+              tabRxCardProps={tabRxCardProps}
+              onFilterRangeChange={rangeSetters.progress}
             />
             <div className="ipd-toolbar-edit-custom-print-download">
               <ToolbarActions
                 showEditForm={false}
                 // onEdit={handleAddAssessmentClick}
-                onPrintPreview={handleProgressNotesPrintPreview}
-                onPrint={handleProgressNotesPrint}
+                {...printActionsFor("progress", {
+                  preview: handleProgressNotesPrintPreview,
+                  print: handleProgressNotesPrint,
+                  download: handleProgressNotesDownload,
+                })}
                 onSettings={handleCustomizeClick}
-                onDownload={handleProgressNotesDownload}
               />
             </div>
           </div>
@@ -1037,14 +1618,20 @@ const IPDPatientDetails = () => {
       case "consultantNotes":
         return (
           <div className="ipd-adm-assess-container-readable">
-            <ConsultantNotesTimeline />
+            <ConsultantNotesTimeline
+              tabRxEntries={formTabRx}
+              tabRxCardProps={tabRxCardProps}
+              onFilterRangeChange={rangeSetters.consultantNotes}
+            />
             <div className="ipd-toolbar-edit-custom-print-download">
               <ToolbarActions
                 showEditForm={false}
-                onPrintPreview={handleConsultantNotesPrintPreview}
-                onPrint={handleConsultantNotesPrint}
+                {...printActionsFor("consultantNotes", {
+                  preview: handleConsultantNotesPrintPreview,
+                  print: handleConsultantNotesPrint,
+                  download: handleConsultantNotesDownload,
+                })}
                 onSettings={handleCustomizeClick}
-                onDownload={handleConsultantNotesDownload}
               />
             </div>
           </div>
@@ -1075,15 +1662,21 @@ const IPDPatientDetails = () => {
       case "otNotes":
         return (
           <div className="ipd-adm-assess-container-readable">
-            <OtNotesTimeline />
+            <OtNotesTimeline
+              tabRxEntries={formTabRx}
+              tabRxCardProps={tabRxCardProps}
+              onFilterRangeChange={rangeSetters.otNotes}
+            />
             <div className="ipd-toolbar-edit-custom-print-download no-edit">
               <ToolbarActions
                 showEditForm={false}
                 onEdit={handleAddOtNotesClick}
-                onPrintPreview={handleOTNotesPrintPreview}
-                onPrint={handleOTNotesPrint}
+                {...printActionsFor("otNotes", {
+                  preview: handleOTNotesPrintPreview,
+                  print: handleOTNotesPrint,
+                  download: handleOTNotesDownload,
+                })}
                 onSettings={handleCustomizeClick}
-                onDownload={handleOTNotesDownload}
               />
             </div>
           </div>
@@ -1091,20 +1684,49 @@ const IPDPatientDetails = () => {
       case "crossReferral":
         return (
           <div className="ipd-adm-assess-container-readable">
-            <CrossReferralTimeline />
+            <CrossReferralTimeline
+              tabRxEntries={formTabRx}
+              tabRxCardProps={tabRxCardProps}
+              onFilterRangeChange={rangeSetters.crossReferral}
+            />
             <div className="ipd-toolbar-edit-custom-print-download no-edit">
               <ToolbarActions
                 showEditForm={false}
                 onEdit={handleAddCrossReferralClick}
-                onPrintPreview={handleCrossReferralPrintPreview}
-                onPrint={handleCrossReferralPrint}
+                {...printActionsFor("crossReferral", {
+                  preview: handleCrossReferralPrintPreview,
+                  print: handleCrossReferralPrint,
+                  download: handleCrossReferralDownload,
+                })}
                 onSettings={handleCustomizeClick}
-                onDownload={handleCrossReferralDownload}
               />
             </div>
           </div>
         );
       case "dischargeSummary":
+        if (dischargeView === DISCHARGE_VIEWS.WRITTEN) {
+          return (
+            <div className="ipd-assessment-tabrx">
+              <DischargeWrittenView
+                admissionId={admissionId}
+                entry={formTabRx[0] || null}
+                patientDetails={patientDetails}
+                currentUserId={user_id}
+                readOnly={isOnlyViewMode}
+                onWrite={() => startEntry("dischargeSummary", ENTRY_MODES.TAB_RX)}
+                onEditWritten={(entry, opts) => openTabRxEditor("dischargeSummary", entry, opts)}
+                onDigitize={(entry) => openTabRxReview(entry, { redigitize: true })}
+                onEditDigitized={(entry) => openTabRxReview(entry)}
+                // Only the patient's identity comes from the stay; nothing else mixes.
+                patientInformation={
+                  Array.isArray(actualDischargeSummaryData)
+                    ? null
+                    : actualDischargeSummaryData?.patientInformation
+                }
+              />
+            </div>
+          );
+        }
         const isAdmittingDoctor = patientDetails?.doctorId === user_id;
         // const showOnlyEditForm = !isAdmittingDoctor && !patientDetails?.isDischarged;
         const showOnlyEditForm = false;
@@ -1213,6 +1835,7 @@ const IPDPatientDetails = () => {
 
   const canShowAddCTA = useMemo(() => {
     if (isOnlyViewMode) return false;
+    if (isTabRxForm(activeMenuItem)) return false;
     const menuItem = IPD.PATIENT_DETAILS_MENU.find(
       (item) => item.id === activeMenuItem
     );
@@ -1224,6 +1847,26 @@ const IPDPatientDetails = () => {
   }, [activeMenuItem, isDataPresent, isOnlyViewMode, patientCertificateList]);
 
   const contentHeaderActions = () => {
+    // Discharge Summary: the Smart Summary | Written Summary switch, right after the
+    // title (DischargeSummaryActions.scss); actions follow it in the toolbar.
+    if (activeMenuItem === "dischargeSummary") {
+      return <DischargeViewSwitch value={dischargeView} onChange={setDischargeView} />;
+    }
+    if (isTabRxForm(activeMenuItem)) {
+      const hasAny =
+        hasTypedData[activeMenuItem] || !!tabRxByForm[activeMenuItem]?.length;
+      if (isOnlyViewMode || !hasAny) return null;
+      // An existing assessment is edited from its own card (edit icon on the
+      // Written / Digital tab, or the typed form's Edit Form toolbar), not the header.
+      if (activeMenuItem === "assessment") return null;
+      return (
+        <EntryModeButton
+          label={`Write ${entryNounFor(activeMenuItem)}`}
+          noun={entryNounFor(activeMenuItem)}
+          onSelect={(mode) => startEntry(activeMenuItem, mode)}
+        />
+      );
+    }
     if (activeMenuItem === "billing") {
       const patientDataForHeader = patientDetails || patient_data;
 
@@ -1273,7 +1916,12 @@ const IPDPatientDetails = () => {
               }
               abhaLogoUrl={abhaLogo}
               renderContent={
-                isDataPresent ? renderContent : isLoading ? renderLoader : null
+                isDataPresent
+                  ? renderContent
+                  : isLoading ||
+                    (isTabRxForm(activeMenuItem) && !tabRxLoaded)
+                  ? renderLoader
+                  : null
               }
               showAddCTA={canShowAddCTA}
               contentHeaderActions={contentHeaderActions}

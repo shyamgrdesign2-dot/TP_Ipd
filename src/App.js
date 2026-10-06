@@ -80,6 +80,9 @@ import HomePageLayout from "./pages/ipd/HomePageLayout";
 import ConsultantNotes from "./pages/ipd/consultantNotes/ConsultantNotes";
 import LabResults from "./pages/ipd/labResults/LabResults";
 import ProgressNotes from "./pages/ipd/progressNotes/progressNotes";
+import IpdTabRxEditor from "./pages/ipd/tabRx/IpdTabRxEditor";
+import IpdTabRxReview from "./pages/ipd/tabRx/review/IpdTabRxReview";
+import FormStudio from "./pages/formStudio/FormStudio";
 import CrossReferral from "./pages/ipd/crossReferral/CrossReferral";
 import CrossReferralConsultantNotes from "./pages/ipd/crossReferral/CrossReferralConsultantNotes";
 import DischargeSummary from "./pages/ipd/dischargeSummary/DischargeSummary";
@@ -560,6 +563,15 @@ function App() {
                   path="/ipd/patient-details/progress-notes"
                   element={<ProgressNotes />}
                 />
+                <Route
+                  path="/ipd/patient-details/tab-rx"
+                  element={<IpdTabRxEditor />}
+                />
+                <Route
+                  path="/ipd/patient-details/tab-rx/review"
+                  element={<IpdTabRxReview />}
+                />
+                <Route path="/form-studio-x" element={<FormStudio />} />
                 <Route
                   path="/ipd/patient-details/consultant-notes"
                   element={<ConsultantNotes />}

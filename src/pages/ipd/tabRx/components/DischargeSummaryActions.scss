@@ -1,0 +1,46 @@
+// Discharge Summary tab: Digital | Written switch, written view and its toolbar.
+// The switch is rendered through the remote PatientDetailsLayout's
+// contentHeaderActions: `.content-header.with-add-cta` is a space-between flex row
+// of h2.content-title and this element. An auto right margin takes the free space,
+// so the switch sits right after the title instead of at the far right.
+.content-header > .ds-header-switch {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  height: 32px; // the title's line
+  margin-left: 20px;
+  margin-right: auto !important;
+}
+
+// Light track on the dark hero banner: readable inactive label, primary pill.
+.ds-header-switch .ds-header-switch__control.tabrx-card__mode {
+  background-color: rgba(255, 255, 255, 0.9) !important;
+  box-shadow: 0 1px 2px rgba(16, 16, 30, 0.2);
+
+  > span[aria-hidden="true"] {
+    background: #4b4ad5 !important;
+  }
+
+  button[role="radio"] span,
+  button[role="radio"] {
+    color: #454551 !important;
+  }
+
+  button[role="radio"][aria-checked="true"],
+  button[role="radio"][aria-checked="true"] span {
+    color: #fff !important;
+  }
+}
+
+.ds-toolbar-leading {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ds-actions__status {
+  font-size: 13px;
+  line-height: 20px;
+  color: #717179 !important;
+  white-space: nowrap;
+}

@@ -23,11 +23,23 @@ import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import { downloadModule, printModule } from "../utils/printDownload.js";
 import EmptyState from "../labResults/EmptyState.jsx";
+import TabRxEntryCard from "../tabRx/components/TabRxEntryCard";
+import TypedEntryCard from "../tabRx/components/TypedEntryCard";
+import useOnlyViewMode from "../../../hooks/useOnlyViewMode.js";
+import TabRxGroupHeader from "../tabRx/components/TabRxGroupHeader";
+import {
+  mapTabRxTimelineItems,
+  sortTimelineItemsDesc,
+} from "../tabRx/utils/timeline";
 dayjs.extend(customParseFormat);
 
 const ReusableStepper = createRemoteComponent("ReusableStepper");
 
-const ConsultantNotesTimeline = () => {
+const ConsultantNotesTimeline = ({
+  tabRxEntries = [],
+  tabRxCardProps = {},
+  onFilterRangeChange,
+}) => {
   const { consultantNotes, filteredConsultantNotes } = useSelector(
     (state) => state.consultantNotes
   );
@@ -38,7 +50,13 @@ const ConsultantNotesTimeline = () => {
   const [dateRange, setDateRange] = useState(null);
   const [dateStatus, setDateStatus] = useState(null);
   const [pickerModal, setPickerModal] = useState(false);
+
+  // Reports the date filter so page-level output of written notes can follow it.
+  useEffect(() => {
+    onFilterRangeChange?.(dateRange);
+  }, [dateRange, onFilterRangeChange]);
   const { printSettings } = useSelector((state) => state.printSettings);
+  const isOnlyViewMode = useOnlyViewMode();
   const { frequencyList, timingList } = useSelector((state) => state.doctors);
 
   const dispatch = useDispatch();
@@ -189,8 +207,12 @@ const ConsultantNotesTimeline = () => {
     );
   };
 
-  // Custom render functions for ReusableStepper
+  // Custom render functions for ReusableStepper. Every note is its own date row,
+  // so the row carries only the date and time; Print / Download are on the card.
   const renderCustomGroupHeader = (groupKey, groupData, emit) => {
+    if (groupData?.[0]?.isTabRx) {
+      return <TabRxGroupHeader timestamp={groupData[0].timestamp} noun="consultant note" />;
+    }
     const date = new Date(
       groupData?.[0]?.originalEntry?.consultationNotes?.date
     );
@@ -204,15 +226,7 @@ const ConsultantNotesTimeline = () => {
       <ConsultantNotesPreviewHeader
         dateText={formattedDate}
         timeText={formattedTime}
-        onDownload={(e) => {
-          handleDownload(groupData);
-        }}
-        onPrint={(e) => {
-          handlePrint(groupData);
-        }}
-        onEdit={(e) => {
-          handleEditNote(groupData?.[0]?.raw);
-        }}
+        showActions={false}
       />
     );
   };
@@ -220,8 +234,7 @@ const ConsultantNotesTimeline = () => {
   const mappedData = useMemo(() => {
     // Use filteredConsultantNotes when date range is active, otherwise use consultantNotes
     const notesToUse = dateRange ? filteredConsultantNotes : consultantNotes;
-    if (!Array.isArray(notesToUse)) return [];
-    return notesToUse.map((entry) => {
+    const typedItems = (Array.isArray(notesToUse) ? notesToUse : []).map((entry) => {
       const pn = entry?.consultationNotes || {};
       const dateIso = pn?.date ? new Date(pn.date) : null;
       const timeIso = pn?.time ? new Date(pn.time) : null;
@@ -249,12 +262,52 @@ const ConsultantNotesTimeline = () => {
         filledBy: entry?.createdByName ? `${entry.createdByName}` : undefined,
         role: entry?.createdByRole ? `${entry.createdByRole}` : undefined,
         originalEntry: entry,
-        renderStepItem: (data) => {
-          return <ConsultantNotesPreview entry={entry} />;
-        },
+        // Same card shell as written notes: actions in the header, author at the bottom.
+        renderStepItem: () => (
+          <TypedEntryCard
+            author={{
+              name: entry?.createdByName,
+              role: entry?.createdByRole,
+              at: entry?.createdAt || pn?.date,
+            }}
+            onEdit={isOnlyViewMode ? null : () => handleEditNote(entry)}
+            editLabel="Edit consultant note"
+            onPrint={() => handlePrint([{ originalEntry: entry }])}
+            onDownload={() => handleDownload([{ originalEntry: entry }])}
+            downloadInline
+            // The date and time are on the timeline row above the card.
+            showAuthorDate={false}
+          >
+            <ConsultantNotesPreview entry={entry} />
+          </TypedEntryCard>
+        ),
+        sortTime: formattedDate
+          ? dayjs(
+              `${formattedDate} ${
+                /^\d{2}:\d{2}/.test(pn?.time || "") ? pn.time : "00:00:00"
+              }`
+            ).valueOf()
+          : 0,
       };
     });
-  }, [consultantNotes, filteredConsultantNotes, dateRange]);
+    const tabRxItems = mapTabRxTimelineItems(tabRxEntries, dateRange).map(
+      (item) => ({
+        ...item,
+        renderStepItem: () => (
+          <TabRxEntryCard
+            entry={item.tabRxEntry}
+            {...tabRxCardProps}
+            showTitle={false}
+            // The date and time are on the timeline row above the card.
+            showAuthorDate={false}
+          />
+        ),
+      })
+    );
+    return sortTimelineItemsDesc([...typedItems, ...tabRxItems]);
+    // Print / Download on the typed cards read these.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [consultantNotes, filteredConsultantNotes, dateRange, tabRxEntries, tabRxCardProps, isOnlyViewMode, printSettings, patientDetails, frequencyList, timingList]);
 
   return (
     <div className="consultant-notes-timeline">

@@ -1,5 +1,5 @@
-import React from "react";
-import { Provider } from "react-redux";
+import React, { useContext } from "react";
+import { Provider, ReactReduxContext } from "react-redux";
 import { useLocation } from "react-router-dom";
 import { store } from "../redux/store";
 import ApiIpdService from "../api/services/ipd/ipdService"; // TODO: adjust path if needed
@@ -102,6 +102,9 @@ export const createRemoteComponent = (componentName, customFallback) => {
 
   return function RemoteComponentWrapper(props) {
     const location = useLocation();
+    // Keep the nearest Redux store (e.g. the Tab Form digitized-preview sandbox);
+    // fall back to the app store when rendered outside any Provider.
+    const nearestStore = useContext(ReactReduxContext)?.store || store;
     const { patientDetails } = location?.state || {};
 
     const handleMagicPenClick = async (paragraph, callback) => {
@@ -146,7 +149,7 @@ export const createRemoteComponent = (componentName, customFallback) => {
         : finalPropsBase;
 
     return (
-      <Provider store={store}>
+      <Provider store={nearestStore}>
         <React.Suspense fallback={customFallback || <div> </div>}>
           <Component {...finalProps} />
         </React.Suspense>

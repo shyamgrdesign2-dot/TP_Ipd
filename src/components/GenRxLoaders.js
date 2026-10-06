@@ -21,7 +21,15 @@ const GenRXLoaders = ({
   showStepText = true,
   showProgress = true,
   containerStyle,
+  // Optional per-step captions (4 entries); defaults to the prescription copy.
+  stepTexts,
 }) => {
+  const texts = stepTexts || [
+    "Your input is being processed in the backend...",
+    "Converting your input data...",
+    "Structuring your input data...",
+    "Finalizing your structured prescription...",
+  ];
   const STEP_PROGRESS = !isSnapRx ? [0, 30, 45, 60] : [15, 15, 30, 60];
   const [currentStep, setCurrentStep] = useState(0);
   const [progress, setProgress] = useState(0);
@@ -118,7 +126,7 @@ const GenRXLoaders = ({
             />
             {showStepText && (
               <div className={styles.genRxLoadingText}>
-                Your input is being processed in the backend...
+                {texts[0]}
               </div>
             )}
           </div>
@@ -133,7 +141,7 @@ const GenRXLoaders = ({
             />
             {showStepText && (
               <div className={styles.genRxLoadingText}>
-                Converting your input data...
+                {texts[1]}
               </div>
             )}
           </div>
@@ -148,7 +156,7 @@ const GenRXLoaders = ({
             />
             {showStepText && (
               <div className={styles.genRxLoadingText}>
-                Structuring your input data...
+                {texts[2]}
               </div>
             )}
           </div>
@@ -163,7 +171,7 @@ const GenRXLoaders = ({
             />
             {showStepText && (
               <div className={styles.genRxLoadingText}>
-                Finalizing your structured prescription...
+                {texts[3]}
               </div>
             )}
           </div>

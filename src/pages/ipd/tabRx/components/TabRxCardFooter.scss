@@ -1,0 +1,85 @@
+// Timeline cards (Progress, Consultant): the author line on top, the card actions
+// on their own row below (right aligned), so neither gets squeezed however many
+// actions there are. The actions change with the view switch on top.
+.tabrx-card__foot {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  flex-shrink: 0;
+  min-width: 0;
+  padding: 8px 12px 10px 16px;
+  background: #f8f4fd;
+  border-top: 1px solid #efe7fa;
+
+  .tabrx-author--compact {
+    flex: 1 1 auto;
+    margin-left: 0;
+    justify-content: flex-start;
+    background: transparent;
+  }
+
+  &-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
+// Switch on the right of the period title (Progress notes header).
+.tabrx-card__head--period .tabrx-card__head-right .tabrx-card__mode {
+  flex-shrink: 0;
+}
+
+// ---- Timeline card footer: author left, actions right, one row ---------------
+// The time is already in the card header, so the footer only names the author
+// (shortened when space is tight) next to the actions: the main one labelled,
+// the rest as icons.
+.tabrx-card__foot {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px 8px 16px;
+
+  > [data-tp-theme] {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .tabrx-author--compact {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+  }
+
+  .tabrx-author__who {
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .tabrx-author__name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.tabrx-card__actionbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-shrink: 0;
+
+  &-main,
+  &-icons {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+}

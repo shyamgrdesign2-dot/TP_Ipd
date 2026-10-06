@@ -146,3 +146,20 @@
   margin-bottom: 90px;
   padding-bottom: 90px;
 }
+// Date row Download / Print: plain icon buttons (keyboard reachable) that look
+// like the original icons; with written notes they open the Written / Digital menu.
+.pn-date-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid #4b4ad5;
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}

@@ -1,0 +1,541 @@
+// IPD Tab Rx editor: compact header + "filled by" strip, canvas, and a draggable
+// digitized split panel (same interaction as the OPD Tab Rx digitize screen).
+$ed-primary: #4b4ad5;
+$ed-primary-dark: #3d3cb8;
+$ed-text: #454551;
+$ed-strong: #171725;
+$ed-muted: #717179;
+$ed-border: #ecedf2;
+
+.tabrx-editor {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  background: #f4f5f8;
+  font-family: Poppins, sans-serif;
+  color: $ed-text;
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    height: 52px;
+    padding: 0 16px;
+    background: #fff;
+    border-bottom: 1px solid $ed-border;
+    flex-shrink: 0;
+  }
+
+  &__header-left,
+  &__header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  &__header-actions {
+    gap: 12px;
+  }
+
+  &__back {
+    border: 0;
+    background: none;
+    padding: 0;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+
+    &:hover {
+      background: #f2f4f7;
+    }
+
+    img {
+      width: 18px;
+      height: 18px;
+    }
+  }
+
+  &__title {
+    font-size: 15px;
+    font-weight: 600;
+    color: $ed-strong;
+  }
+
+  // Tesseract vertical Divider; kept to the control height, not the full bar.
+  &__divider {
+    align-self: center !important;
+    height: 20px;
+  }
+
+  &__ghost {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    color: $ed-text;
+    cursor: pointer;
+
+    img {
+      width: 18px;
+      height: 18px;
+    }
+
+    &:hover,
+    &.is-active {
+      background: rgba(75, 74, 213, 0.06);
+      color: $ed-primary;
+    }
+  }
+
+  &__secondary,
+  &__primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    // 32px like the Templates / Auto-digitize controls beside them.
+    height: 32px;
+    padding: 0 14px;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+
+    &:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+  }
+
+  &__secondary {
+    border: 1px solid $ed-primary;
+    background: #fff;
+    color: $ed-primary;
+
+    img {
+      width: 16px;
+      height: 16px;
+    }
+  }
+
+  &__primary {
+    border: 0;
+    background: $ed-primary;
+    color: #fff;
+    padding: 0 20px;
+
+    &:hover:not(:disabled) {
+      background: $ed-primary-dark;
+    }
+  }
+
+  &__body {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+  }
+
+  &__canvas {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+
+    // The OPD canvas assumes a full-viewport screen; here it fills the body area.
+    .tab-rx-canvas-page {
+      height: 100%;
+      width: 100%;
+    }
+
+    // Keep the page clear of the floating pen toolbar (TOOLBAR_GUTTER in the jsx).
+    .canvas-pages-scroll {
+      padding-left: 104px;
+    }
+  }
+
+  &__loading {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  // Load error / empty read-only message, centred in the canvas area.
+  &__state {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 24px;
+    text-align: center;
+    color: #454551;
+    font-size: 14px;
+
+    p {
+      margin: 0;
+    }
+  }
+
+  // Read-only entry (someone else's, or view-only): the saved pages, stacked.
+  &__readonly {
+    height: 100%;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 24px 16px;
+    background: #e5e5e5;
+
+    img {
+      width: 100%;
+      max-width: 794px;
+      height: auto;
+      background: #fff;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+    }
+  }
+}
+
+// Auto-digitize toggle (custom: the antd small switch renders poorly in this header)
+.tabrx-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  font-family: Poppins, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  color: $ed-text;
+  cursor: pointer;
+
+  &__track {
+    position: relative;
+    width: 32px;
+    height: 18px;
+    border-radius: 999px;
+    background: #d0d5dd;
+    transition: background 0.15s ease;
+    flex-shrink: 0;
+  }
+
+  &__thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.2);
+    transition: transform 0.15s ease;
+  }
+
+  &.is-on &__track {
+    background: $ed-primary;
+  }
+
+  &.is-on &__thumb {
+    transform: translateX(14px);
+  }
+
+  &:focus-visible &__track {
+    outline: 2px solid rgba(75, 74, 213, 0.4);
+    outline-offset: 2px;
+  }
+}
+
+// Compact "filled by" strip (replaces the tall shared-ui Filled By card here)
+.tabrx-filled {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 44px;
+  padding: 0 16px;
+  background: #fff;
+  border-bottom: 1px solid $ed-border;
+  flex-shrink: 0;
+  font-size: 13px;
+
+  &__who {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    strong {
+      font-weight: 600;
+      color: $ed-strong;
+    }
+  }
+
+  &__label {
+    color: $ed-muted;
+  }
+
+  &__when {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    .ant-picker,
+    .ant-select-selector {
+      border-radius: 8px !important;
+      font-family: Poppins, sans-serif;
+    }
+
+    .ant-picker {
+      width: 132px;
+    }
+
+    // Small select renders 24px tall next to the 28px pickers.
+    .ant-select-sm {
+      height: 28px;
+    }
+
+    .ant-select-sm .ant-select-selector {
+      height: 28px !important;
+      align-items: center;
+    }
+
+    .ant-select-sm .ant-select-selection-item,
+    .ant-select-sm .ant-select-selection-search-input {
+      line-height: 26px !important;
+      height: 26px !important;
+    }
+
+    .ant-picker-input > input,
+    .ant-select-selection-item {
+      font-size: 13px;
+    }
+
+    // A little room between the period and its dropdown arrow.
+    .ant-select .ant-select-selection-item {
+      padding-inline-end: 30px !important;
+    }
+  }
+}
+
+// Digitized split panel with draggable divider
+.tabrx-split {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-left: 1px solid $ed-border;
+  box-shadow: -6px 0 18px rgba(16, 24, 40, 0.06);
+
+  &__handle {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -8px;
+    width: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: col-resize;
+    z-index: 2;
+    touch-action: none;
+
+    span {
+      width: 12px;
+      height: 44px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid #e2e2ea;
+      box-shadow: 0 2px 8px rgba(16, 24, 40, 0.12);
+      background-image: repeating-linear-gradient(
+        to bottom,
+        #c9cdd3,
+        #c9cdd3 2px,
+        transparent 2px,
+        transparent 4px
+      );
+      background-size: 2px 16px;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+  }
+
+  &__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 44px;
+    padding: 0 12px 0 20px;
+    border-bottom: 1px solid $ed-border;
+    flex-shrink: 0;
+  }
+
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: $ed-strong;
+
+    img {
+      width: 18px;
+      height: 18px;
+    }
+  }
+
+  &__close {
+    width: 28px;
+    height: 28px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: $ed-muted;
+    cursor: pointer;
+
+    &:hover {
+      background: #f2f4f7;
+    }
+  }
+
+  &__body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 16px 20px;
+  }
+
+  &__state {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 8px;
+  }
+
+  &__note {
+    margin-top: 12px;
+    font-size: 12px;
+  }
+}
+
+body.tabrx-split-dragging {
+  cursor: col-resize;
+  user-select: none;
+}
+
+.tabrx-dp__draft {
+  font-size: 13px;
+  color: #3538cd;
+  background: #eff4ff;
+  border: 1px solid #c7d7fe;
+  border-radius: 8px;
+  padding: 6px 10px;
+  margin-bottom: 12px;
+
+  &.is-stale {
+    color: #b54708;
+    background: #fffaeb;
+    border-color: #fedf89;
+  }
+}
+
+.tabrx-editor__primary-icon {
+  width: 16px;
+  height: 16px;
+  filter: brightness(0) invert(1);
+}
+
+.tabrx-editor__notice {
+  flex-shrink: 0;
+  padding: 8px 16px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #b54708;
+  background: #fffaeb;
+  border-bottom: 1px solid #fedf89;
+}
+
+// Tesseract controls in the header: IPD styles force a span colour, which would
+// grey out button labels and currentColor icons.
+.tabrx-editor__header [data-variant] span,
+.tabrx-editor__header [role="switch"] span,
+.tabrx-editor__toggle label,
+.tabrx-editor__toggle span {
+  color: inherit !important;
+}
+
+.tabrx-editor__toggle {
+  display: inline-flex;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+// Doctor tag: the same violet tonal Chip as the card and review author line.
+.tabrx-filled .tabrx-author__role,
+.tabrx-filled .tabrx-author__role[class] {
+  border: 0 !important;
+  border-radius: 6px !important;
+  background-color: rgb(243, 237, 252) !important;
+}
+
+.tabrx-filled .tabrx-author__role,
+.tabrx-filled .tabrx-author__role span {
+  color: #581c87 !important;
+  font-weight: 500;
+}
+
+// iPad (stylus, fingers): 44px targets in the Filled by strip and the header.
+@media (pointer: coarse) {
+  .tabrx-filled {
+    height: auto;
+    min-height: 56px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .tabrx-filled__when {
+    .ant-picker,
+    .ant-select,
+    .ant-select-selector {
+      min-height: 44px !important;
+    }
+
+    .ant-select-selector {
+      align-items: center;
+    }
+  }
+
+  .tabrx-editor__header button {
+    min-height: 44px;
+  }
+
+  .tabrx-editor__header button[aria-label] {
+    min-width: 44px;
+  }
+}

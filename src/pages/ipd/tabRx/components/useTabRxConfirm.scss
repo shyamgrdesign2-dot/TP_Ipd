@@ -1,0 +1,17 @@
+// The IPD app styles give every span a fixed text colour, which breaks Tesseract
+// components rendered in a portal (button labels, and icons that paint with
+// currentColor). Let spans inside the dialog inherit Tesseract's own colours.
+.tabrx-confirm span {
+  color: inherit !important;
+}
+
+// Tesseract dialogs sit at z-index 50/51, below the canvas page and antd drawers
+// (1000+) in IPD, so they rendered hidden behind the editor. Lift the dialog and
+// the overlay directly before it above everything on the page.
+body > [class*="_overlay_"]:has(+ .tabrx-confirm) {
+  z-index: 2000 !important;
+}
+
+.tabrx-confirm {
+  z-index: 2001 !important;
+}

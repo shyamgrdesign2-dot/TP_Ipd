@@ -29,11 +29,21 @@ import { Empty } from "antd";
 import { groupIpdCustomModulesById } from "../../../utils/utils.js";
 import IpdCustomModule from "../components/IpdCustomModule.jsx";
 import { downloadModule, printModule } from "../utils/printDownload";
+import OtNotesReadable from "./OtNotesReadable";
+import TabRxEntryCard from "../tabRx/components/TabRxEntryCard";
+import TypedEntryCard from "../tabRx/components/TypedEntryCard";
+import TabRxGroupHeader from "../tabRx/components/TabRxGroupHeader";
+import { mapTabRxTimelineItems } from "../tabRx/utils/timeline";
 const ReusableStepper = createRemoteComponent("ReusableStepper");
 const GenericCard = createRemoteComponent("GenericCard");
 const RichTextEditor = createRemoteComponent("RichTextEditor");
 
-const OtNotesTimeline = ({ isLiteMode = false }) => {
+const OtNotesTimeline = ({
+  isLiteMode = false,
+  tabRxEntries = [],
+  tabRxCardProps = {},
+  onFilterRangeChange,
+}) => {
   const dateFormat = "YYYY-MM-DD";
   const showDateFormat = "DD-MM-YYYY";
   const dispatch = useDispatch();
@@ -46,6 +56,11 @@ const OtNotesTimeline = ({ isLiteMode = false }) => {
   const [dateStatus, setDateStatus] = useState(null);
   const [dateRange, setDateRange] = useState(null);
   const [pickerModal, setPickerModal] = useState(false);
+
+  // Reports the date filter so page-level output of written notes can follow it.
+  useEffect(() => {
+    onFilterRangeChange?.(dateRange);
+  }, [dateRange, onFilterRangeChange]);
 
   const navigate = useNavigate();
   const { state } = useLocation();
@@ -172,6 +187,9 @@ const OtNotesTimeline = ({ isLiteMode = false }) => {
   }, [currentFilterRange, determineDateStatus]);
 
   const renderCustomGroupHeader = (groupKey, groupData, emit) => {
+    if (groupData?.[0]?.isTabRx) {
+      return <TabRxGroupHeader timestamp={groupData[0].timestamp} />;
+    }
     const data = groupData?.[0]?.originalEntry;
     const otNotesData = data?.otNotes;
     const calculateSurgeryDuration = (startTime, endTime) => {
@@ -251,58 +269,6 @@ const OtNotesTimeline = ({ isLiteMode = false }) => {
                 </div>
               </div>
             </div>
-          </div>
-          <div className="ipdot-readonly-ot-header-right-section">
-            <img
-              className="medical-progress__content-download-icon"
-              style={{ fill: "#581C87", cursor: "pointer" }}
-              src={defaultIcons.downloadIcon}
-              alt="Download"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                handleGroupHeaderAction("Download", groupKey, groupData);
-                if (emit) {
-                  emit("groupHeaderAction", {
-                    action: "download",
-                    groupKey,
-                    groupData,
-                  });
-                }
-              }}
-              title="Download this date's OT notes"
-            />
-            <img
-              className="medical-progress__content-print-icon"
-              style={{ fill: "#581C87", cursor: "pointer" }}
-              src={defaultIcons.printerIcon}
-              alt="Print"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                handleGroupHeaderAction("Print", groupKey, groupData);
-                if (emit) {
-                  emit("groupHeaderAction", {
-                    action: "print",
-                    groupKey,
-                    groupData,
-                  });
-                }
-              }}
-              title="Print this date's OT notes"
-            />
-            {!isOnlyViewMode ? (
-              <img
-                className="medical-progress__content-calendar-icon"
-                style={{ fill: "#581C87", cursor: "pointer" }}
-                src={defaultIcons.editDarkIcon}
-                alt="Edit"
-                onClick={() =>
-                  handleEditOtNotes(groupData?.[0]?.originalEntry?._id)
-                }
-                title="Edit this date's OT notes"
-              />
-            ) : null}
           </div>
         </div>
       </>
@@ -389,186 +355,46 @@ const OtNotesTimeline = ({ isLiteMode = false }) => {
         date: dateIso?.toISOString(),
         originalEntry: entry,
         renderStepItem: (data) => {
-          const CollapsibleContent = () => {
-            const [isExpanded, setIsExpanded] = useState(false);
-
-            return (
-              <div className="collapsible-wrapper">
-                <div
-                  className={`ot-notes-content ${
-                    isExpanded || isLiteMode ? "expanded" : "collapsed"
-                  }`}
-                >
-                  {isLiteMode ? (
-                    <ul className="ot-notes-content-lite">
-                      {convertSurgeryDataToDisplayFormat(entry?.otNotes)?.map(
-                        (item) => {
-                          if (typeof item.value === "string") {
-                            return (
-                              <li className="surgery-card__item">
-                                <span className="surgery-card__label">
-                                  {item.key}:
-                                </span>{" "}
-                                <span className="surgery-card__value">
-                                  {item.value}
-                                </span>
-                              </li>
-                            );
-                          }
-                          if (item.value?.[0]?.children) {
-                            if (isEmptyRichText(item.value)) {
-                              return null;
-                            }
-                            return (
-                              <li className="surgery-card__item">
-                                <div className="d-flex">
-                                  <span className="surgery-card__label">
-                                    {item.key}:
-                                  </span>{" "}
-                                  <RichTextEditor
-                                    showActionBtns={false}
-                                    showAutoFill={false}
-                                    showMagicPenGif={false}
-                                    width={"fit-content"}
-                                    showMicrophone={false}
-                                    showToolbar={false}
-                                    readOnly={true}
-                                    className={
-                                      "rich-text-editor-container-readonly"
-                                    }
-                                    initialValue={item.value}
-                                  />
-                                </div>
-                              </li>
-                            );
-                          }
-                          return null;
-                        }
-                      )}
-                    </ul>
-                  ) : (
-                    <>
-                      {Object.keys(entry?.otNotes)?.map((otEntry) => {
-                        switch (otEntry) {
-                          case "surgeryDetails":
-                            return (
-                              <SurgeryDetails
-                                key={otEntry}
-                                id={otEntry}
-                                surgeryDetails={entry?.otNotes?.[otEntry]}
-                              />
-                            );
-                          case "surgeryTeam":
-                            return (
-                              <SurgeryTeam
-                                key={otEntry}
-                                id={otEntry}
-                                surgeryTeam={entry?.otNotes?.[otEntry]}
-                              />
-                            );
-                          case "operativeNotes":
-                            return (
-                              <OperativeNotes
-                                key={otEntry}
-                                isEditable={false}
-                                sectionData={otNotes?.find(
-                                  (item) => item.id === otEntry
-                                )}
-                                operativeNotes={entry?.otNotes?.[otEntry]}
-                              />
-                            );
-                          case "intraOperativeNotes":
-                            return (
-                              <IntraOperativeNotes
-                                key={otEntry}
-                                isEditable={false}
-                                id={otEntry}
-                                sectionData={otNotes?.find(
-                                  (item) => item.id === otEntry
-                                )}
-                                intraOperativeNotes={entry?.otNotes?.[otEntry]}
-                              />
-                            );
-                          case "postOperativeNotes":
-                            return (
-                              <PostOperativeNotes
-                                key={otEntry}
-                                isEditable={false}
-                                id={otEntry}
-                                sectionData={otNotes?.find(
-                                  (item) => item.id === otEntry
-                                )}
-                                postOperativeNotes={entry?.otNotes?.[otEntry]}
-                              />
-                            );
-                          default:
-                            return null;
-                        }
-                      })}
-                      {groupIpdCustomModulesById(entry?.otNotes?.customModules)
-                        ?.filter((module) => !isEmptyRichText(module.content))
-                        ?.map((customModule) => {
-                          return (
-                            <IpdCustomModule
-                              module={customModule}
-                              value={customModule.content}
-                              isEditable={false}
-                              hideBorder
-                            />
-                          );
-                        })}
-                      <FilledByCards
-                        updates={
-                          !!updates.length ? [updates[updates.length - 1]] : []
-                        }
-                        createdByRole={entry?.createdByRole}
-                        createdByName={entry?.createdByName}
-                        createdAt={entry?.createdAt}
-                      />
-                    </>
-                  )}
-                </div>
-                {!isLiteMode ? (
-                  <>
-                    {!isExpanded && (
-                      <div className="gradient-overlay">
-                        <button
-                          className="view-more-btn"
-                          onClick={() => setIsExpanded(true)}
-                        >
-                          View more
-                          <img
-                            src={defaultIcons.downArrowPcIcon}
-                            alt="arrow down"
-                            className="arrow-down"
-                          />
-                        </button>
-                      </div>
-                    )}
-                    {isExpanded && (
-                      <button
-                        className="view-less-btn"
-                        onClick={() => setIsExpanded(false)}
-                      >
-                        View less
-                        <img
-                          src={defaultIcons.downArrowPcIcon}
-                          alt="arrow up"
-                          className="arrow-up"
-                        />
-                      </button>
-                    )}
-                  </>
-                ) : null}
-              </div>
-            );
-          };
-
-          return <CollapsibleContent key={index} />;
+          const readable = (
+            <OtNotesReadable key={index} entry={entry} isLiteMode={isLiteMode} />
+          );
+          if (isLiteMode) return readable;
+          // Same card shell as written OT notes: actions in the header, author at
+          // the bottom.
+          return (
+            <TypedEntryCard
+              author={{
+                name: entry?.createdByName,
+                role: entry?.createdByRole,
+                at: entry?.createdAt,
+              }}
+              onEdit={isOnlyViewMode ? null : () => handleEditOtNotes(entry?._id)}
+              editLabel="Edit OT note"
+              onPrint={() => printModule("otNotes", printSettings, patientDetails, [entry])}
+              onDownload={() => downloadModule("otNotes", printSettings, patientDetails, [entry])}
+            >
+              {readable}
+            </TypedEntryCard>
+          );
         },
       };
-    });
-  }, [filteredEntries, otNotes, isLiteMode]);
+    }).concat(
+      isLiteMode
+        ? []
+        : mapTabRxTimelineItems(tabRxEntries, dateRange).map((item) => ({
+            ...item,
+            // OT groups by full timestamp, one group per entry.
+            date: new Date(item.timestamp).toISOString(),
+            renderStepItem: () => (
+              <TabRxEntryCard
+                entry={item.tabRxEntry}
+                {...tabRxCardProps}
+                showTitle={false}
+              />
+            ),
+          }))
+    );
+  }, [filteredEntries, otNotes, isLiteMode, tabRxEntries, tabRxCardProps, dateRange]);
 
   if (isLiteMode) {
     return (

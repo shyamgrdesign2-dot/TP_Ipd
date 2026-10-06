@@ -44,9 +44,11 @@ const DischargeSummaryReadonly = forwardRef((props, ref) => {
   const [printBlob, setPrintBlob] = useState(null);
   const [pdfUrl, setPdfUrl] = useState(null);
   const { printSettings } = useSelector((state) => state.printSettings);
-  const { actualDischargeSummaryData: dischargeSummaryData } = useSelector(
+  const { actualDischargeSummaryData: storeDischargeSummaryData } = useSelector(
     (state) => state.dischargeSummary
   );
+  // A written (digitized) summary passes its own data; otherwise the fetched one.
+  const dischargeSummaryData = props.data || storeDischargeSummaryData;
   const { dischargeSummary: currentSettings } = printSettings;
   const resolvedHeaderImg = useResolvedAssetUrl({
     moduleType: "dischargeSummary",
@@ -233,7 +235,7 @@ const DischargeSummaryReadonly = forwardRef((props, ref) => {
   return (
     <div>
       <div className={`${isMobile ? "p-0" : ""}  rounded-4 d-flex`}>
-        <DischargeSummaryTracker />
+        <DischargeSummaryTracker data={props.data} />
         <div className="discharge-summary-print-preview no-scrollbar">
           <div
             className={`rounded-20px bg-white ${isLoading ? "ds-loading-wrapper" : ""}`}

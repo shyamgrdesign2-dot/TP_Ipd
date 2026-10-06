@@ -117,4 +117,5 @@ const store = configureStore({
 
 const persistor = persistStore(store);
 
-export { store, persistor };
+// rootReducer is also used to build isolated preview stores (IPD Tab Form digital preview).
+export { store, persistor, rootReducer };

@@ -18,6 +18,17 @@ import PNExaminationSection from "../../assessmentForm/PNExaminationSection.jsx"
 import { IPD } from "../../../../utils/locale.js";
 import { groupIpdCustomModulesById } from "../../../../utils/utils.js";
 import { isEmptyRichText } from "../../../../utils/utils.js";
+import TabRxEntryCard from "../../tabRx/components/TabRxEntryCard";
+import TypedEntryCard from "../../tabRx/components/TypedEntryCard";
+import VersionChoiceMenu from "../../tabRx/components/VersionChoiceMenu";
+import {
+  downloadTabRxEntries,
+  printTabRxEntries,
+  toTypedOutputItem,
+} from "../../tabRx/utils/tabRxExport";
+import { isReviewedData } from "../../tabRx/review/reviewSchemas";
+import tabRxToast from "../../tabRx/components/tabRxToast";
+import { mapTabRxTimelineItems, sortTimelineItemsDesc } from "../../tabRx/utils/timeline";
 
 const { Title, Text } = Typography;
 const { ReusableStepper, ReusableProgressCard, RichTextEditor } =
@@ -32,6 +43,11 @@ function ProgressNotesView({
   patientDetails,
   fromTab,
   isProgressNotesSummary = false,
+  tabRxEntries = [],
+  tabRxCardProps = {},
+  // Reports the timeline's date filter so page-level output of written notes
+  // can follow it.
+  onFilterRangeChange,
 }) {
   const [events, setEvents] = useState([]);
   const navigate = useNavigate();
@@ -123,6 +139,10 @@ function ProgressNotesView({
     [onRangeChange, dispatch, patientDetails]
   );
 
+  useEffect(() => {
+    onFilterRangeChange?.(dateRange);
+  }, [dateRange, onFilterRangeChange]);
+
   const handlePickerModal = useCallback(() => {
     setPickerModal(!pickerModal);
   }, [pickerModal]);
@@ -142,8 +162,7 @@ function ProgressNotesView({
       : progressNotes;
 
   const mappedData = useMemo(() => {
-    if (!Array.isArray(dataToMap)) return [];
-    return dataToMap.map((entry) => {
+    const typed = (Array.isArray(dataToMap) ? dataToMap : []).map((entry) => {
       const pn = entry?.progressNotes || {};
       const dateIso = pn?.date ? new Date(pn.date) : null;
       const timeIso = pn?.time ? new Date(pn.time) : null;
@@ -164,6 +183,7 @@ function ProgressNotesView({
         period: pn?.period,
         time: timeIso ? timeIso.toLocaleTimeString() : undefined,
         timestamp: pn?.createdAt,
+        sortTime: (timeIso || dateIso)?.getTime?.() || 0,
         chiefComplaint: pn?.chiefComplaint,
         findings: pn?.findings,
         vitals: pn?.vitals,
@@ -173,7 +193,9 @@ function ProgressNotesView({
         role: entry?.createdByRole,
       };
     });
-  }, [dataToMap]);
+    // Typed and written notes interleaved by time, newest first.
+    return sortTimelineItemsDesc(typed.concat(mapTabRxTimelineItems(tabRxEntries, dateRange)));
+  }, [dataToMap, tabRxEntries, dateRange]);
 
   // Event handlers for ReusableStepper + ReusableProgressCard
   const handleReusableItemEvent = (eventName, payload) => {
@@ -251,6 +273,101 @@ function ProgressNotesView({
   };
 
   // Custom render functions for ReusableStepper
+  // Date row Download / Print. With written notes on that date they first ask
+  // which version (Written: the handwritten pages; Digital: typed + digitized
+  // notes); a date with only typed notes keeps the direct action.
+  const hasPages = (entry) => (entry?.pageImages || []).some(Boolean);
+  const runDateOutput = async (action, choice, groupKey, groupData, emit) => {
+    const written = groupData.filter((i) => i?.isTabRx && hasPages(i.tabRxEntry)).map((i) => i.tabRxEntry);
+    if (choice === "written") {
+      const fn = action === "download" ? downloadTabRxEntries : printTabRxEntries;
+      try {
+        const ok = await fn(written, { formKey: "progress", patientDetails });
+        if (!ok) tabRxToast.info("There are no handwritten pages to output.");
+      } catch (e) {
+        tabRxToast.error("Could not create the PDF. Try again.");
+      }
+      return;
+    }
+    const typed = groupData.filter((i) => !i?.isTabRx).map((i) => i?.raw).filter(Boolean);
+    const digitized = groupData
+      .filter((i) => i?.isTabRx && isReviewedData(i.tabRxEntry?.digitization?.data))
+      .map((i) => toTypedOutputItem(i.tabRxEntry))
+      .filter(Boolean);
+    const leftOut = written.filter((e) => !isReviewedData(e.digitization?.data)).length;
+    if (!typed.length && !digitized.length) {
+      tabRxToast.info("Nothing digital on this date yet. Digitize a written note first.");
+      return;
+    }
+    if (leftOut) {
+      tabRxToast.info(
+        `${leftOut} written ${leftOut === 1 ? "note is" : "notes are"} not digitized yet and ${
+          leftOut === 1 ? "was" : "were"
+        } left out.`
+      );
+    }
+    if (!digitized.length) {
+      handleGroupHeaderAction(action === "download" ? "Download" : "Print", groupKey, groupData);
+      return;
+    }
+    const output = action === "download" ? downloadModule : printModule;
+    try {
+      await output("progressNotes", printSettings, patientDetails, [...typed, ...digitized]);
+    } catch (e) {
+      tabRxToast.error("Could not create the PDF. Try again.");
+    }
+  };
+
+  const renderDateActions = (groupKey, groupData, emit) => {
+    const hasWritten = groupData.some((i) => i?.isTabRx && hasPages(i.tabRxEntry));
+    const hasTyped = groupData.some((i) => !i?.isTabRx);
+    if (!hasWritten && !hasTyped) return null;
+    const icon = (action) => (
+      <img
+        className={`medical-progress__content-${action === "download" ? "download" : "print"}-icon`}
+        style={{ fill: "#581C87", cursor: "pointer" }}
+        src={action === "download" ? defaultIcons.downloadIcon : defaultIcons.printerIcon}
+        alt=""
+      />
+    );
+    const label = (action) =>
+      action === "download" ? "Download this date's progress notes" : "Print this date's progress notes";
+    return (
+      <>
+        {" "}
+        {["download", "print"].map((action) =>
+          hasWritten ? (
+            <VersionChoiceMenu
+              key={action}
+              heading={action === "download" ? "Download" : "Print"}
+              onSelect={(choice) => runDateOutput(action, choice, groupKey, groupData, emit)}
+            >
+              <button type="button" className="pn-date-action" aria-label={label(action)} title={label(action)}>
+                {icon(action)}
+              </button>
+            </VersionChoiceMenu>
+          ) : (
+            <button
+              key={action}
+              type="button"
+              className="pn-date-action"
+              aria-label={label(action)}
+              title={label(action)}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                handleGroupHeaderAction(action === "download" ? "Download" : "Print", groupKey, groupData);
+                if (emit) emit("groupHeaderAction", { action, groupKey, groupData });
+              }}
+            >
+              {icon(action)}
+            </button>
+          )
+        )}
+      </>
+    );
+  };
+
   const renderCustomGroupHeader = (groupKey, groupData, emit) => {
     const date = new Date(groupKey);
     const hasValidDate = !Number.isNaN(date.getTime());
@@ -271,57 +388,41 @@ function ProgressNotesView({
           <span className="medical-progress__content-date-text">
             {formattedDate}
           </span>
-          {!isProgressNotesSummary && (
-            <>
-              {" "}
-              <img
-                className="medical-progress__content-download-icon"
-                style={{ fill: "#581C87", cursor: "pointer" }}
-                src={defaultIcons.downloadIcon}
-                alt="Download"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  handleGroupHeaderAction("Download", groupKey, groupData);
-                  // Also emit the event for the stepper
-                  if (emit) {
-                    emit("groupHeaderAction", {
-                      action: "download",
-                      groupKey,
-                      groupData,
-                    });
-                  }
-                }}
-                title="Download this date's progress notes"
-              />
-              <img
-                className="medical-progress__content-print-icon"
-                style={{ fill: "#581C87", cursor: "pointer" }}
-                src={defaultIcons.printerIcon}
-                alt="Print"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  handleGroupHeaderAction("Print", groupKey, groupData);
-                  // Also emit the event for the stepper
-                  if (emit) {
-                    emit("groupHeaderAction", {
-                      action: "print",
-                      groupKey,
-                      groupData,
-                    });
-                  }
-                }}
-                title="Print this date's progress notes"
-              />
-            </>
-          )}
+          {!isProgressNotesSummary && groupData?.length > 0 && renderDateActions(groupKey, groupData, emit)}
         </div>
       </Card>
     );
   };
 
   const renderCustomItem = (item, itemIndex, groupKey, items, emit) => {
+    if (item?.isTabRx) {
+      // Same window as typed notes, counted from when the note was created (not the
+      // date the doctor picked for it).
+      const createdAt = item.tabRxEntry?.createdAt || item.timestamp;
+      const canEditTabRx = isWithinEditableWindow(createdAt, 24) || isSameDay(createdAt);
+      const withinWindow = !isProgressNotesSummary && canEditTabRx;
+      return (
+        <TabRxEntryCard
+          entry={item.tabRxEntry}
+          {...tabRxCardProps}
+          canEdit={!!tabRxCardProps.canEdit && withinWindow}
+          canDelete={!!tabRxCardProps.canDelete && withinWindow}
+          onEditDigital={withinWindow ? tabRxCardProps.onEditDigital : null}
+          // Digitizing opens the editable review form, so it follows the same window.
+          onDigitize={withinWindow ? tabRxCardProps.onDigitize : null}
+          // Say why edit/digitize are unavailable instead of hiding them silently.
+          lockReason={
+            !isProgressNotesSummary && !canEditTabRx && tabRxCardProps.canEdit
+              ? "Progress notes can be edited within 24 hours"
+              : null
+          }
+          showTitle={false}
+          periodHeader={{ period: item.tabRxEntry?.timePeriod, at: item.tabRxEntry?.entryDate }}
+          // Period title + switch on top, actions in the footer next to the author.
+          actionsInFooter
+        />
+      );
+    }
     const value = item.period || item.timeOfDay || "";
     const formattedTimeOfDay = value.charAt(0).toUpperCase() + value.slice(1);
 
@@ -331,7 +432,7 @@ function ProgressNotesView({
         isSameDay(timestampSource)
       : false;
 
-    return (
+    const card = (
       <ReusableProgressCard
         record={{
           id: "1",
@@ -388,16 +489,46 @@ function ProgressNotesView({
           RichTextEditor,
           PNExaminationSection,
         }}
-        actions={
-          !isOnlyViewMode && !isProgressNotesSummary && canEditWithinWindow
-            ? [{ name: "edit", label: "Edit progress note" }]
-            : []
-        }
+        // On the timeline the edit action lives in the card shell header (the
+        // summary view never had one).
+        actions={[]}
         onAction={(eventName, payload) =>
           emit(eventName, { ...payload, data: item })
         }
         className={isProgressNotesSummary ? "agent-alex-card" : undefined}
       />
+    );
+    if (isProgressNotesSummary) return card;
+
+    // Typed notes use the same card shell as written ones: header actions, the
+    // legacy card inside, and the author strip at the bottom.
+    const canEditTyped = !isOnlyViewMode && canEditWithinWindow;
+    return (
+      <TypedEntryCard
+        // The legacy card derives the period from the time, not the stored period.
+        periodHeader={{ at: timestampSource }}
+        author={{ name: item.filledBy, role: item.role, at: timestampSource }}
+        onEdit={canEditTyped ? () => emit("edit", { data: item }) : null}
+        editLabel="Edit progress note"
+        actionsInFooter
+        lockReason={
+          !isOnlyViewMode && !canEditWithinWindow
+            ? "Progress notes can be edited within 24 hours"
+            : null
+        }
+        onPrint={
+          item.raw
+            ? () => printModule("progressNotes", printSettings, patientDetails, [item.raw])
+            : null
+        }
+        onDownload={
+          item.raw
+            ? () => downloadModule("progressNotes", printSettings, patientDetails, [item.raw])
+            : null
+        }
+      >
+        {card}
+      </TypedEntryCard>
     );
   };
 
@@ -420,8 +551,9 @@ function ProgressNotesView({
     <div
       style={{
         padding: !isProgressNotesSummary ? "20px 0" : 0,
-        maxWidth: "1400px",
-        margin: "0 auto",
+        // Full width of the content area (no 1400px cap).
+        // Left-aligned in the content card (was centred on wide screens).
+        margin: 0,
       }}
       className="progress-notes-timeline-container"
     >

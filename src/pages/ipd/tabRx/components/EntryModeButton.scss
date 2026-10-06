@@ -1,0 +1,117 @@
+// Split CTA: two Tesseract solid primary Buttons joined into one pill.
+.emb {
+  display: inline-flex;
+  align-items: stretch;
+  // The content header is a tall flex row; do not stretch with it or the card
+  // below overlaps (and hides) the rounded bottom corners.
+  align-self: flex-start;
+  flex: 0 0 auto;
+  font-family: Poppins, sans-serif;
+
+  // IPD content-header styles give nested spans a dark text colour.
+  .emb__main,
+  .emb__caret {
+    white-space: nowrap;
+
+    span {
+      color: #fff !important;
+    }
+  }
+
+  &:not(.emb--single) .emb__main {
+    border-top-right-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+  }
+
+  .emb__caret {
+    border-top-left-radius: 0 !important;
+    border-bottom-left-radius: 0 !important;
+    border-left: 1px solid rgba(255, 255, 255, 0.32) !important;
+  }
+}
+
+.emb-menu {
+  min-width: 300px;
+}
+
+.emb-menu__item {
+  gap: 12px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+
+  &:hover:not(:disabled),
+  &:focus-visible {
+    .emb-option__icon {
+      background: rgba(75, 74, 213, 0.12);
+      color: #4b4ad5 !important;
+    }
+  }
+}
+
+// Neutral icon tile per mode (same pattern as the print version chooser).
+.emb-option__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #f1f1f5;
+  color: #454551 !important;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.emb-option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-family: Poppins, sans-serif;
+
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    font-size: 14px;
+    color: #171725;
+  }
+
+  // Neutral tonal tag, no border.
+  &__default,
+  &__default[class] {
+    border: 0 !important;
+    border-radius: 6px !important;
+    background-color: #f1f1f5 !important;
+    color: #545460 !important;
+    font-weight: 500;
+
+    span {
+      color: inherit !important;
+    }
+  }
+
+  &__hint {
+    font-size: 12px;
+    color: #717179;
+    white-space: nowrap;
+  }
+}
+
+// Page header (title + CTA): centre the CTA on the title's line instead of
+// aligning it to the top edge. The title line is 32px; the button is taller, so
+// it is centred on that line and allowed to overflow it evenly.
+.content-header.with-add-cta {
+  align-items: flex-start;
+
+  > :not(.content-title) {
+    align-self: flex-start;
+    display: flex;
+    align-items: center;
+    height: 32px;
+  }
+
+  .emb {
+    align-self: center;
+  }
+}

@@ -137,6 +137,11 @@ $divider: linear-gradient(
     display: flex;
     gap: $gap-md;
   }
+
+  // Ref-able anchor for dropdown triggers (more actions, print version chooser).
+  &__trigger {
+    display: inline-flex;
+  }
 }
 
 .action-btn {
@@ -262,3 +267,73 @@ $divider: linear-gradient(
     line-height: 1.4;
   }
 }
+
+/* Print version chooser (written / digital) above the toolbar buttons. */
+.tp-menu.toolbar-print-choice {
+  min-width: 264px;
+  max-width: 300px;
+  padding: 6px;
+
+  .toolbar-print-choice__title {
+    padding: 6px 10px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 16px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #a2a2a8 !important;
+  }
+
+  .toolbar-print-choice__divider {
+    height: 1px;
+    margin: 0 4px 4px;
+    background: #f1f1f5;
+  }
+
+  .toolbar-print-choice__option {
+    gap: 12px;
+    padding: 8px 10px;
+    align-items: center;
+
+    &:hover:not(:disabled),
+    &:focus-visible {
+      .toolbar-print-choice__icon {
+        background: rgba(75, 74, 213, 0.12);
+        color: #4b4ad5 !important;
+      }
+    }
+  }
+
+  .toolbar-print-choice__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: #f1f1f5;
+    color: #454551 !important;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+
+  .toolbar-print-choice__item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    line-height: 1.35;
+  }
+
+  .toolbar-print-choice__label {
+    font-size: 14px;
+    font-weight: 500;
+    color: #171725;
+  }
+
+  .toolbar-print-choice__hint {
+    font-size: 12px;
+    color: #717179;
+  }
+}
+

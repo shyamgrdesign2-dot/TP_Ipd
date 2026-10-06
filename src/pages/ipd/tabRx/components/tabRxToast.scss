@@ -1,0 +1,125 @@
+// Host for Tesseract dark toasts: top centre, above dialogs and the editor.
+.tabrx-toasts {
+  position: fixed;
+  left: 50%;
+  top: 20px;
+  z-index: 4000;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(560px, calc(100vw - 32px));
+  pointer-events: none;
+
+  > * {
+    pointer-events: auto;
+    animation: tabrxToastIn 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition:
+      opacity 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  // Leaving: slide back up and fade.
+  > .is-leaving {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+
+  > * {
+    max-width: 100% !important;
+  }
+
+  // IPD styles force span / p colours; restore Tesseract's light-on-dark text.
+  p {
+    color: var(--tesseract-slate-0, #fff) !important;
+    margin: 0;
+  }
+
+  // Status icon colours for the dark surface (as in Tesseract's Toast styles).
+  [data-status="info"] {
+    color: var(--tesseract-slate-0) !important;
+  }
+  [data-status="success"] {
+    color: var(--tesseract-success-400) !important;
+  }
+  [data-status="warning"] {
+    color: var(--tesseract-warning-400) !important;
+  }
+  [data-status="error"] {
+    color: var(--tesseract-error-400, var(--tesseract-error-500)) !important;
+  }
+
+  // Icons paint with currentColor: follow their wrapper (status icon, close button).
+  [data-status] [data-tp-icon],
+  button [data-tp-icon] {
+    color: inherit !important;
+  }
+}
+
+@keyframes tabrxToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+// Tesseract tooltips render in a portal, where the IPD global span/p colour turns
+// the dark tooltip's text dark-on-dark. Restore the Tesseract colours.
+[data-radix-popper-content-wrapper] [data-variant="dark"],
+[data-radix-popper-content-wrapper] [data-variant="dark"] *,
+[class*="_content_3e27w"][data-variant="dark"],
+[class*="_content_3e27w"][data-variant="dark"] * {
+  color: var(--tesseract-slate-0, #fff) !important;
+}
+
+[data-radix-popper-content-wrapper] [data-variant="light"],
+[data-radix-popper-content-wrapper] [data-variant="light"] *,
+[class*="_content_3e27w"][data-variant="light"],
+[class*="_content_3e27w"][data-variant="light"] * {
+  color: var(--tesseract-slate-900, #171725) !important;
+}
+
+// Tesseract tooltips portal to <body> at z-index 700, below the fixed full-page
+// editor and review screens (900) and the drawers. Keep them on top everywhere.
+[class*="_content_3e27w"] {
+  z-index: 3300 !important;
+}
+
+// Text on blue (selected / filled) Tesseract surfaces. The IPD base rule
+// `body span { color: ... !important }` would paint it dark grey; let it take the
+// component's own colour (white on blue) instead. Only selected / filled states, so
+// other Tesseract text keeps its own colours.
+[data-tp-theme] [role="radio"][data-state="active"] span:not([data-tp-icon]),
+[data-tp-theme] [role="tab"][data-state="active"] span:not([data-tp-icon]),
+[data-tp-theme] [role="tab"][aria-selected="true"] span:not([data-tp-icon]),
+[data-tp-theme] button[data-variant="solid"] span:not([data-tp-icon]),
+[data-tp-theme] [role="option"][aria-selected="true"] span:not([data-tp-icon]),
+[data-tp-theme] [data-selected="true"] span:not([data-tp-icon]),
+[data-tp-theme] [data-state="checked"] span:not([data-tp-icon]) {
+  color: inherit !important;
+}
+
+// The Tesseract theme sets `corner-shape: squircle` on every element, which turns
+// full-round shapes (radio rings and dots, toggle thumbs) into rounded squares.
+// Keep the shapes that must be circles round.
+[data-tp-theme] input[type="radio"],
+[data-tp-theme] input[type="radio"] + span,
+[data-tp-theme] [role="radiogroup"] [class*="_dot_"],
+[data-tp-theme] [role="switch"],
+[data-tp-theme] [role="switch"] span {
+  corner-shape: round;
+}
+
+// Editable tables keep one blank row at the bottom for the next entry (see
+// TableField / StructuredForm useTableRows): it has nothing to drag or delete yet.
+.fs-table tbody tr:last-child [aria-label="Drag to reorder row"],
+.fs-table tbody tr:last-child [aria-label="Delete row"],
+.sf-rx tbody tr:last-child [aria-label="Drag to reorder row"],
+.sf-rx tbody tr:last-child [aria-label="Delete row"] {
+  visibility: hidden;
+}

@@ -8,6 +8,10 @@ const ConsultantNotesPreviewHeader = ({
   onDownload,
   onPrint,
   onEdit,
+  // Typed entries in the Tab Form card shell carry their actions in the card header.
+  showActions = true,
+  // Edit lives on the card (top bar) on the Write Form timeline.
+  showEdit = true,
 }) => {
   const isOnlyViewMode = useOnlyViewMode();
   return (
@@ -21,6 +25,7 @@ const ConsultantNotesPreviewHeader = ({
         <span className="cnp-gh-date">{dateText}</span>
         {timeText ? <span className="cnp-gh-time">{timeText}</span> : null}
       </div>
+      {showActions && (
       <div className="cnp-gh-actions">
         <img
           className="cnp-gh-action"
@@ -36,7 +41,7 @@ const ConsultantNotesPreviewHeader = ({
           title="Print"
           onClick={onPrint}
         />
-        {!isOnlyViewMode ? (
+        {showEdit && !isOnlyViewMode ? (
           <img
             className="cnp-gh-action"
             src={icons.editIcon}
@@ -46,6 +51,7 @@ const ConsultantNotesPreviewHeader = ({
           />
         ) : null}
       </div>
+      )}
     </div>
   );
 };
