@@ -26,3 +26,5 @@ yarn-error.log*
 
 # Form Studio AI proxy secrets (Anthropic API key)
 .env.form-studio.local
+.claude/
+build/

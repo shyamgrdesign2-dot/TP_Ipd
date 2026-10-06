@@ -31,6 +31,7 @@ import ToolbarActions from "../components/ToolbarActions/ToolbarActions";
 import { TypedTag } from "../tabRx/components/TypedEntryCard";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
+import { setAgentPatient, clearAgentPatient } from "../doctorAgent";
 import { useDispatch } from "react-redux";
 import {
   getAssessmentsData,
@@ -265,6 +266,12 @@ const IPDPatientDetails = () => {
     if (!patientDetails || !admissionId) {
       navigate("/ipd/inPatients", { replace: true });
     }
+  }, [patientDetails, admissionId]);
+
+  // Broadcast the current patient to the Doctor Agent (root-mounted panel reads this).
+  useEffect(() => {
+    if (patientDetails && admissionId) setAgentPatient(patientDetails);
+    return () => clearAgentPatient();
   }, [patientDetails, admissionId]);
 
   const handleAddAssessmentClick = (isEmpty = false) => {
@@ -1883,6 +1890,10 @@ const IPDPatientDetails = () => {
     }
     return null;
   };
+
+  if (!patientDetails || !admissionId) {
+    return null;
+  }
 
   return (
     <div>

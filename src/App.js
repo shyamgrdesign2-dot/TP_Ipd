@@ -77,6 +77,7 @@ import AssessmentsForm from "./pages/ipd/assessmentForm/AssessmentsForm";
 import InPatients from "./pages/ipd/inPatients/InPatients";
 import OtNotes from "./pages/ipd/otNotes/OtNotes";
 import HomePageLayout from "./pages/ipd/HomePageLayout";
+import { DoctorAgentMount } from "./pages/ipd/doctorAgent";
 import ConsultantNotes from "./pages/ipd/consultantNotes/ConsultantNotes";
 import LabResults from "./pages/ipd/labResults/LabResults";
 import ProgressNotes from "./pages/ipd/progressNotes/progressNotes";
@@ -108,6 +109,7 @@ import IPDUploadRx from "./pages/ipd/snapRx/uploadRx";
 import WardAndBedManagement from "./pages/ipd/wardAndBedManagement/WardAndBedManagement";
 import IpdBillingHistory from "./pages/ipd/billing/IpdBillingHistory";
 
+const IS_DEMO = process.env.REACT_APP_DEMO === "true";
 
 const growthbook = new GrowthBook({
   apiHost: "https://cdn.growthbook.io",
@@ -199,6 +201,7 @@ function App() {
     }
   }, []);
   useEffect(() => {
+    if (IS_DEMO) return;
     const checkUserStatus = async () => {
       const token = getToken();
       if (token && !isLoginPage && !isReceptionist && !isReceptionistIframe) {
@@ -232,6 +235,7 @@ function App() {
   }, [location.pathname]);
 
   useEffect(() => {
+    if (IS_DEMO) return;
     const isUserLocked = async () => {
       try {
         const decoded = jwtDecode(authToken);
@@ -260,8 +264,7 @@ function App() {
   }, [location.pathname, navigate, authToken, isReceptionist]);
 
   useEffect(() => {
-    if (isReceptionist) return;
-    // Load features asynchronously when the app renders
+    if (IS_DEMO || isReceptionist) return;
     growthbook?.init({ streaming: true });
     const token = authToken || getToken();
     if (token) {
@@ -282,6 +285,7 @@ function App() {
   }, []);
 
   useEffect(() => {
+    if (IS_DEMO) return;
     const logoutZydusUserFromNormalProd = async () => {
       if (!isProdEnv() || isLoginPage || isReceptionist) return;
 
@@ -740,6 +744,7 @@ function App() {
               <Route path="/*" element={<Navigate to="/ipd/inPatients" replace />} />
             </Routes>
             )}
+            <DoctorAgentMount />
           </PersistGate>
         </Provider>
       </ErrorBoundary>

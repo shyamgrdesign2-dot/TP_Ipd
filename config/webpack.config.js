@@ -780,12 +780,7 @@ module.exports = function (webpackEnv) {
         new ModuleFederationPlugin({
           name: 'host',
           remotes: {
-            shared_ui:
-              process.env.REACT_APP_ENV === 'ipd'
-                ? 'module /shared-ui/assets/remoteEntry.js'
-                : isProdLikeReactAppEnv
-                ? 'module /shared-ui/assets/remoteEntry.js'
-                : 'module http://localhost:3001/assets/remoteEntry.js',
+            shared_ui: 'module /shared-ui-adapter.js',
           },
           shared: {
             react: { singleton: true, requiredVersion: false, eager: false },

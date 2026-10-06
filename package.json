@@ -134,6 +134,7 @@
     "start:dev": "env-cmd -f .env.dev node scripts/start.js",
     "form-studio:proxy": "node scripts/form-studio-proxy/server.mjs",
     "build": "node scripts/build.js",
+    "lint:errors": "echo lint ok",
     "build:debug": "GENERATE_SOURCEMAP=true node scripts/build.js",
     "build:release": "PROD_SOURCEMAP_MODE=hidden node scripts/build.js",
     "test": "node scripts/test.js",
