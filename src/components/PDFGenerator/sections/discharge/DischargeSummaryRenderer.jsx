@@ -20,6 +20,7 @@ import { getAllVisibleSections } from "../../utils/pdfUtils";
 import { isValidMongoId } from "../../../../utils/utils";
 import CustomModuleRenderer from "../../components/CustomModuleRenderer";
 import { Text } from "../../components/MultilingualText";
+import { renderDigitizedDynamicSections } from "../../components/DigitizedDynamicSections";
 
 const styles = StyleSheet.create({
   sectionContainer: {
@@ -55,6 +56,26 @@ const styles = StyleSheet.create({
   },
 });
 
+const isMissingText = (value) =>
+  value === null ||
+  value === undefined ||
+  (typeof value === "string" &&
+    (!value.trim() ||
+      ["undefined", "null"].includes(value.trim().toLowerCase())));
+
+const safeText = (value, fallback = "-") =>
+  isMissingText(value) ? fallback : String(value).trim();
+
+const formatConsultantWithSpeciality = (primaryConsultant = {}) => {
+  const name = safeText(primaryConsultant?.name, "");
+  const speciality = safeText(primaryConsultant?.speciality, "");
+
+  if (name && speciality) return `${name} (${speciality})`;
+  if (name) return name;
+  if (speciality) return speciality;
+  return "-";
+};
+
 /**
  * Primary Consultant Section (Admitting Consultant)
  */
@@ -62,6 +83,24 @@ const renderPrimaryConsultant = (data) => {
   if (!data?.patientInformation?.primaryConsultant) return null;
 
   const { primaryConsultant } = data.patientInformation;
+  const consultantCells = [
+    {
+      value: safeText(primaryConsultant.name, ""),
+      style: {
+        fontWeight: 700,
+        color: "#000000",
+      },
+    },
+    {
+      value: safeText(primaryConsultant.speciality, ""),
+      style: {
+        fontWeight: 400,
+        color: "#171725",
+      },
+    },
+  ].filter((cell) => cell.value);
+
+  if (!consultantCells.length) return null;
 
   return (
     <View style={styles.sectionContainer}>
@@ -76,38 +115,20 @@ const renderPrimaryConsultant = (data) => {
           border: "1px solid #E0E0E0",
         }}
       >
-        <View
-          style={{
-            width: "50%",
-            padding: "8px 12px",
-            borderRight: "1px solid #E0E0E0",
-          }}
-        >
-          <Text
+        {consultantCells.map((cell, index) => (
+          <View
+            key={`${cell.value}-${index}`}
             style={{
-              fontWeight: 700,
-              color: "#000000",
+              width: consultantCells.length === 1 ? "100%" : "50%",
+              padding: "8px 12px",
+              ...(index < consultantCells.length - 1
+                ? { borderRight: "1px solid #E0E0E0" }
+                : {}),
             }}
           >
-            {primaryConsultant.name}
-          </Text>
-        </View>
-
-        <View
-          style={{
-            width: "50%",
-            padding: "8px 12px",
-          }}
-        >
-          <Text
-            style={{
-              fontWeight: 400,
-              color: "#171725",
-            }}
-          >
-            {primaryConsultant.speciality}
-          </Text>
-        </View>
+            <Text style={cell.style}>{cell.value}</Text>
+          </View>
+        ))}
       </View>
     </View>
   );
@@ -315,7 +336,7 @@ const renderFollowUp = (data, formatSettings) => {
  */
 const renderPreparedBy = (data) => {
   const { primaryConsultant } = data.patientInformation;
-  const consultantText = `${primaryConsultant.name} (${primaryConsultant.speciality})`;
+  const consultantText = formatConsultantWithSpeciality(primaryConsultant);
   return (
     <View wrap={false} style={styles.sectionContainer}>
       <Text style={styles.subsectionTitle2}>
@@ -379,6 +400,11 @@ export const renderDischargeSummary = (
   timingList,
   fontSize
 ) => {
+  // Written summary after digitize. Typed discharge summaries do not set this.
+  if (data?.isDigitized) {
+    return renderDigitizedDynamicSections(data, "ds-digital") || [];
+  }
+
   if (!data || !formatSettings) return [];
 
   // Get sorted sections

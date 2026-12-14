@@ -1,0 +1,4 @@
+/* Discharge confirmation dialog body (v2): the warning alert only. */
+.body {
+  min-width: 0;
+}

@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useMemo } from "react";
 import { Modal, Button } from "antd";
-import { defaultIcons } from "../../../../assets/images/icons";
+import popupStyles from "../../presentation/IpdPopup.module.scss";
+import { TPIcon } from "@dhspl-tatvacare/tesseract-ui";
 import alertIcon from "../../../../assets/images/alertIcon.svg";
 import "./DeleteWardModal.scss";
 
@@ -46,6 +47,7 @@ const DeleteWardModal = ({ open, onCancel, onDelete, ward }) => {
       centered
       closeIcon={null}
       footer={null}
+      rootClassName={popupStyles.scope}
       className="delete-ward-modal"
       width={555}
       destroyOnClose
@@ -54,12 +56,9 @@ const DeleteWardModal = ({ open, onCancel, onDelete, ward }) => {
         {/* Header */}
         <div className="delete-ward-modal-header">
           <h2 className="delete-ward-modal-title">Delete Ward!</h2>
-          <img
-            src={defaultIcons.crossIconBlackBg}
-            alt="Close"
-            className="delete-ward-modal-close-icon"
-            onClick={handleCancel}
-          />
+          <button type="button" aria-label="Close" className="delete-ward-modal-close-icon" onClick={handleCancel}>
+            <TPIcon name="close-square" variant="bold" size={24} />
+          </button>
         </div>
 
         {/* Body */}

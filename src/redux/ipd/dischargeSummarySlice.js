@@ -1,5 +1,6 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import ApiDischargeSummary from "../../api/services/ipd/ApiDischargeSummary";
+import { toIpdError } from "../../api/services/ipd/ipdApiClient";
 
 const getCodeFromModule = (module) => {
   switch (module) {
@@ -34,6 +35,46 @@ export const initialState = {
   currentDischargeSummaryId: null,
   dischargeSummaryFormDetails: {},
   actualDischargeSummaryData: {},
+  workflow: {
+    status: "Draft",
+    locked: false,
+    printEnabled: false,
+    finallyDischarged: false,
+    billingCleared: false,
+    finalPrintReady: false,
+  },
+  versions: [],
+  versionsMeta: { documentVersion: 0, editionStatus: "DRAFT", status: null, locked: false, draft: null },
+  versionsLoading: false,
+  versionsNotFound: false,
+  versionsError: null,
+  historyVersionData: null,
+  historyLoading: false,
+};
+
+const getWorkflowFromSummary = (summary = {}) => {
+  const workflow = summary?.workflow || {};
+  return {
+    status: summary?.status || workflow?.status || "Draft",
+    locked: summary?.locked ?? workflow?.locked ?? false,
+    printEnabled: summary?.printEnabled ?? workflow?.printEnabled ?? false,
+    finallyDischarged:
+      workflow?.finallyDischarged ??
+      summary?.finallyDischarged ??
+      summary?.isDischarged ??
+      false,
+    // BILLING cleared == final bill paid; `finalPrintReady` is the composite the print
+    // watermark binds to (approved AND (billing paid OR discharged)). v0.6 §2.1 additionally
+    // makes `billingCleared` the DS LOCK point for MAHE (no approve/revoke/edit past it).
+    billingCleared: summary?.billingCleared ?? workflow?.billingCleared ?? false,
+    finalPrintReady:
+      summary?.finalPrintReady ??
+      workflow?.finalPrintReady ??
+      summary?.finallyDischarged ??
+      false,
+    phrPublishStatus: summary?.phrPublishStatus ?? workflow?.phrPublishStatus,
+    audit: summary?.audit || workflow?.audit || {},
+  };
 };
 
 const shallowEqualList = (a = [], b = [], keys = ["id", "name", "note"]) => {
@@ -118,6 +159,94 @@ export const getMockValues = createAsyncThunk(
   }
 );
 
+// The mutating DS thunks reject with `toIpdError()` so the 409 conflict codes
+// (DS_FROZEN_DISCHARGED — contract v0.5 §4a) reach the catch blocks in the UI.
+export const approveDischargeSummary = createAsyncThunk(
+  "dischargeSummary/approve",
+  async (data, { rejectWithValue }) => {
+    try {
+      return await ApiDischargeSummary.approveDischargeSummary(data);
+    } catch (error) {
+      return rejectWithValue(toIpdError(error));
+    }
+  }
+);
+
+export const revokeDischargeSummary = createAsyncThunk(
+  "dischargeSummary/revoke",
+  async (data, { rejectWithValue }) => {
+    try {
+      return await ApiDischargeSummary.revokeDischargeSummary(data);
+    } catch (error) {
+      return rejectWithValue(toIpdError(error));
+    }
+  }
+);
+
+export const cancelDischarge = createAsyncThunk(
+  "dischargeSummary/cancelDischarge",
+  async (data, { rejectWithValue }) => {
+    try {
+      return await ApiDischargeSummary.cancelDischarge(data);
+    } catch (error) {
+      return rejectWithValue(toIpdError(error));
+    }
+  }
+);
+
+export const getDischargeSummaryVersions = createAsyncThunk(
+  "dischargeSummary/getVersions",
+  async (data, { rejectWithValue }) => {
+    try {
+      return await ApiDischargeSummary.getVersions(data);
+    } catch (error) {
+      return rejectWithValue({
+        status: error?.response?.status,
+        message: error?.response?.data?.message || error?.message,
+        reason: error?.response?.data?.details?.reason,
+      });
+    }
+  }
+);
+
+export const createDraftRevision = createAsyncThunk(
+  "dischargeSummary/createDraftRevision",
+  async (data, { rejectWithValue }) => {
+    try {
+      return await ApiDischargeSummary.createDraftRevision(data);
+    } catch (error) {
+      return rejectWithValue(toIpdError(error));
+    }
+  }
+);
+
+export const updateDraftRevision = createAsyncThunk(
+  "dischargeSummary/updateDraftRevision",
+  async (data, { rejectWithValue }) => {
+    try {
+      return await ApiDischargeSummary.updateDraftRevision(data);
+    } catch (error) {
+      return rejectWithValue(toIpdError(error));
+    }
+  }
+);
+
+export const sendDraftRevision = createAsyncThunk(
+  "dischargeSummary/sendDraftRevision",
+  async (data, { rejectWithValue }) => {
+    try {
+      return await ApiDischargeSummary.sendDraftRevision(data);
+    } catch (error) {
+      return rejectWithValue(toIpdError(error));
+    }
+  }
+);
+
+export const getDischargeSummaryHistoryVersion = createAsyncThunk(
+  "dischargeSummary/getHistoryVersion",
+  async (data) => ApiDischargeSummary.getHistoryVersion(data)
+);
+
 const dischargeSummarySlice = createSlice({
   name: "dischargeSummary",
   initialState,
@@ -130,6 +259,15 @@ const dischargeSummarySlice = createSlice({
     },
     setDischargeSummaryFormDetails: (state, action) => {
       state.dischargeSummaryFormDetails = action.payload || {};
+    },
+    setDischargeWorkflow: (state, action) => {
+      state.workflow = {
+        ...state.workflow,
+        ...(action.payload || {}),
+      };
+    },
+    clearHistoryVersionData: (state) => {
+      state.historyVersionData = null;
     },
     setCourseInHospital: (state, action) => {
       state.dischargeSummaryData.courseInHospital = action.payload;
@@ -314,6 +452,12 @@ const dischargeSummarySlice = createSlice({
     resetActualDischargeSummaryData: (state, action) => {
       state.actualDischargeSummaryData = {};
     },
+    // The workflow gates the whole clinical record (view-only past billing-clear / discharge),
+    // so it must not survive a patient switch — a stale billingCleared would freeze the next
+    // patient's forms until their own summary loads.
+    resetDischargeWorkflow: (state) => {
+      state.workflow = initialState.workflow;
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -323,10 +467,15 @@ const dischargeSummarySlice = createSlice({
       .addCase(getDischargeSummaryData.fulfilled, (state, action) => {
         state.loading = false;
         state.actualDischargeSummaryData = action.payload;
+        state.workflow = getWorkflowFromSummary(action.payload);
       })
       .addCase(getDischargeSummaryData.rejected, (state) => {
         state.dischargeSummaryData = [];
         state.actualDischargeSummaryData = [];
+        // v0.6 — also drop the derived workflow: leaving it while wiping the data made the
+        // status fallback chain serve a STALE state (e.g. "Approved" surviving a successful
+        // revoke whose refetch failed on a cold backend), hiding Edit on an editable summary.
+        state.workflow = null;
         state.loading = false;
       })
       .addCase(addDischargeSummaryData.pending, (state) => {
@@ -362,6 +511,85 @@ const dischargeSummarySlice = createSlice({
       .addCase(getMockValues.rejected, (state) => {
         state.mockValues = {};
         state.loading = false;
+      })
+      .addCase(approveDischargeSummary.fulfilled, (state, action) => {
+        state.workflow = getWorkflowFromSummary(action.payload || {});
+      })
+      .addCase(revokeDischargeSummary.fulfilled, (state, action) => {
+        state.workflow = getWorkflowFromSummary(action.payload || {});
+      })
+      .addCase(cancelDischarge.fulfilled, (state, action) => {
+        state.workflow = getWorkflowFromSummary(action.payload || {});
+      })
+      .addCase(getDischargeSummaryVersions.pending, (state) => {
+        state.versionsLoading = true;
+        state.versionsNotFound = false;
+        state.versionsError = null;
+      })
+      .addCase(getDischargeSummaryVersions.fulfilled, (state, action) => {
+        state.versionsLoading = false;
+        state.versionsNotFound = false;
+        state.versionsError = null;
+        /**
+         * #82/#83 — Pm-IPD returns EDITIONS, not audit rows:
+         *   { data: { documentVersion, editionStatus, status, locked, draft,
+         *             versions: [{ version, status: APPROVED|DRAFT, approvedAt,
+         *                          approvedByRole, current }] } }
+         *
+         * `version` is the number the doctor means (v0, v1, v2 …). The list includes the edition
+         * currently being amended, which has no snapshot yet — it IS the live document — so it is
+         * flagged DRAFT and labelled "(in progress)" rather than hidden.
+         */
+        const payload = action.payload?.data ?? action.payload ?? {};
+        const editions = Array.isArray(payload?.versions) ? payload.versions : [];
+        const documentVersion = payload?.documentVersion ?? 0;
+
+        state.versions = editions.map((edition) => ({
+          version: edition.version,
+          status: edition.status,
+          isDraft: edition.status === "DRAFT",
+          current: !!edition.current || edition.version === documentVersion,
+          approvedAt: edition.approvedAt ?? null,
+          approvedByRole: edition.approvedByRole ?? null,
+        }));
+        state.versionsMeta = {
+          documentVersion,
+          editionStatus: payload?.editionStatus ?? "DRAFT",
+          status: payload?.status ?? null,
+          locked: !!payload?.locked,
+          draft: payload?.draft ?? null,
+        };
+      })
+      .addCase(getDischargeSummaryVersions.rejected, (state, action) => {
+        state.versionsLoading = false;
+        state.versionsNotFound = action.payload?.status === 404;
+        state.versions = [];
+        state.versionsMeta = {
+          documentVersion: 0,
+          editionStatus: "DRAFT",
+          status: null,
+          locked: false,
+          draft: null,
+        };
+        state.versionsError =
+          action.payload || {
+            message: action.error?.message,
+          };
+      })
+      .addCase(createDraftRevision.fulfilled, (state, action) => {
+        const payload = action.payload || {};
+        state.workflow = getWorkflowFromSummary(payload);
+      })
+      .addCase(getDischargeSummaryHistoryVersion.pending, (state) => {
+        state.historyLoading = true;
+      })
+      .addCase(getDischargeSummaryHistoryVersion.fulfilled, (state, action) => {
+        state.historyLoading = false;
+        state.historyVersionData = action.payload;
+      })
+      .addCase(getDischargeSummaryHistoryVersion.rejected, (state) => {
+        state.historyLoading = false;
+        state.historyVersionData = null;
       });
   },
 });
@@ -370,6 +598,8 @@ export const {
   setDischargeSummaryData,
   setPatientCondition,
   setDischargeSummaryFormDetails,
+  setDischargeWorkflow,
+  clearHistoryVersionData,
   setCurrentDischargeSummaryId,
   resetDischargeSummaryForm,
   setDischargeDate,
@@ -396,6 +626,7 @@ export const {
   setSurgeriesPerformed,
   setOTSurgeries,
   resetActualDischargeSummaryData,
+  resetDischargeWorkflow,
   resetDischargeSummaryToInitialState,
   resetDischargeSummaryData,
 } = dischargeSummarySlice.actions;

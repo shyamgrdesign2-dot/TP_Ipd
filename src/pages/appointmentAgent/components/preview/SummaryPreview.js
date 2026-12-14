@@ -3,7 +3,7 @@ import iPhoneBg from "../../../../assets/images/iPhone.png";
 import scStrip from "../../../../assets/images/sc-banner-strip.png";
 import "./Preview.scss";
 import profile from "../../../../assets/images/profile-blue.svg";
-import genRxBg from "../../../../assets/images/gen-rx-bg.gif";
+import genRxBg from "../../../../assets/images/gen-rx-bg.webp";
 
 const getInitials = (name) => {
   if (!name) return "";

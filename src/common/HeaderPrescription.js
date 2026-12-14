@@ -50,6 +50,7 @@ import { updateCredits } from '../redux/monetizationSlice';
 import { setAddToRx } from '../api/services/ApiGenRx';
 import { setSelectAutofill } from '../redux/ddxSlice';
 import { clearMedicationData, setMedicationData } from "../redux/prescriptionSlice";
+import { finishLatestNeoVoiceConsultationForPatient } from "../api/services/ApiNeoSapienVoice";
 
 var oneClickCosultationTemplateId = 0
 
@@ -1068,6 +1069,9 @@ function HeaderPrescription({ isVaccinationEnabled, isGrowthChartEnabled, gynecH
 
             const action = tcmId == 0 ? await dispatch(addCaseManager(sendData)) : await dispatch(editCaseManager(sendData))
             if (action.meta.requestStatus === "fulfilled") {
+                void finishLatestNeoVoiceConsultationForPatient(
+                    patient_data?.patient_unique_id
+                );
                 try {
                     // Ensure care plan is linked to the definitive consultation id
                     const decodedToken = getDecodedToken();

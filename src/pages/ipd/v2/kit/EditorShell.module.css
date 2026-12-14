@@ -1,0 +1,730 @@
+/* EditorShell: DS Header + ModuleRail + one scroll owner, HMS compact spacing. */
+.shell {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--tesseract-bg-page);
+}
+
+.header {
+  flex-shrink: 0;
+  container: editor-head / inline-size;
+}
+
+/* No rail under this header (a one-section form; owner, 09-Dec-2026), so the back zone does not
+   need the rail's 80px: 64px keeps the arrow centred, the title moves 16px left. With the
+   ModuleRail it stays 80px so the divider lines up with the rail edge. */
+.shell:not([data-rail]) .header :global([class*="_backZone_"]) {
+  width: 64px !important;
+  min-width: 64px !important;
+}
+
+.title {
+  font-family: var(--tesseract-font-heading);
+  font-size: var(--v2-record-size);
+  line-height: var(--v2-record-lh);
+  font-weight: var(--tesseract-weight-semibold);
+  color: var(--tesseract-fg-heading);
+}
+
+.subtitle {
+  font-size: var(--tesseract-text-body-xs);
+  line-height: var(--tesseract-text-body-xs-lh);
+  color: var(--tesseract-fg-secondary) !important;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--tesseract-space-2);
+  min-width: 0;
+}
+
+.actionsWide {
+  display: flex;
+  align-items: center;
+  gap: var(--tesseract-space-2);
+  min-width: 0;
+}
+
+.actionsMore {
+  display: none;
+}
+
+/* Narrow header: secondary CTAs fold into the overflow; the primary stays (it is the last child). */
+@container editor-head (width < 640px) {
+  .actionsWide > :not(:last-child) {
+    display: none;
+  }
+  .actionsMore {
+    display: flex;
+  }
+}
+
+@media (pointer: coarse) {
+  .actions button {
+    min-height: 44px;
+  }
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* position: relative makes the scroller the containing block for absolutely positioned remote
+   bits (the editor's hidden "template/save/erase-button-title" labels). Without it they were placed
+   against <body>, made the whole document ~12000px tall, and the page could scroll the form header
+   away. */
+.main {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Compact: 12px around, 8px between blocks; room at the bottom for the voice dock. */
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v2-space-tight, var(--tesseract-space-2));
+  width: 100%;
+  padding: var(--tesseract-space-3) var(--tesseract-space-3) calc(var(--tesseract-space-16) + var(--tesseract-space-8));
+}
+
+/* The who-and-when band at the top of the form canvas (right of the rail). It scrolls away with
+   the form (owner, 07-Dec-2026: not sticky). */
+.strip {
+  position: relative;
+  z-index: 2;
+  background: var(--tesseract-bg-surface);
+}
+
+/* Section anchors land below the sticky strip. */
+.content :global([data-pn-section]),
+.content [id] {
+  scroll-margin-top: var(--tesseract-space-3);
+}
+
+/* Remote editor actions (Template, Save, Clear, More): neutral tonal icon-only buttons, as in the
+   v2 voice UI. Labels stay in the DOM for screen readers; the remote tooltips name them. The
+   three-dot image is swapped for the Tesseract glyph. Behaviour is the remote's, untouched.
+   Scoped to the whole form so custom-module sections get it too. */
+.shell :global(.right-content) {
+  display: flex;
+  align-items: center;
+  gap: var(--tesseract-space-1-5);
+}
+
+.shell :is(:global(.template-button), :global(.save-button), :global(.erase-button)) {
+  display: inline-grid !important;
+  place-items: center;
+  /* Exactly the DS Button tonal / neutral / sm that RxPadSection uses for these tools
+     (owner, 07-Dec-2026): 36px square, radius 10, translucent slate fill. */
+  width: var(--tesseract-size-36, 36px);
+  height: var(--tesseract-size-36, 36px);
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: var(--tesseract-radius-10);
+  background: color-mix(in srgb, var(--tesseract-slate-700) 8%, transparent);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .shell :is(:global(.template-button), :global(.save-button), :global(.erase-button)):hover {
+    background: color-mix(in srgb, var(--tesseract-slate-700) 14%, transparent);
+  }
+}
+
+.shell :is(:global(.template-button), :global(.save-button), :global(.erase-button)) img {
+  width: var(--tesseract-size-18, 18px) !important;
+  height: var(--tesseract-size-18, 18px) !important;
+  margin: 0 !important;
+}
+
+.shell :is(:global(.template-button-title), :global(.save-button-title), :global(.erase-button-title)) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.shell img[alt="more options"] {
+  /* The remote kebab image is hidden inside its own box and the box is painted with the
+     Tesseract three-dot glyph through a mask (vertical, neutral, 18px). */
+  width: var(--tesseract-size-18, 18px) !important;
+  height: var(--tesseract-size-18, 18px) !important;
+  object-position: -9999px 0;
+  /* Dark, like the other section tools (owner, 07-Dec-2026). */
+  background: var(--tesseract-fg-heading);
+  -webkit-mask: url("https://pmdoctorportal.tatvacare.in/tp-icons/straight/bold/settings/3-dots-more.svg") center / contain no-repeat;
+  mask: url("https://pmdoctorportal.tatvacare.in/tp-icons/straight/bold/settings/3-dots-more.svg") center / contain no-repeat;
+  transform: rotate(90deg);
+}
+
+@media (pointer: coarse) {
+  .shell :is(:global(.template-button), :global(.save-button), :global(.erase-button)) {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* Same glyphs as the VoiceRx Rx pad section actions (DS RxPadSection defaults): Template grid-5,
+   Save ram, Clear eraser, linear, neutral. The remote images are hidden in their own box and the
+   box is painted with the Tesseract glyph through a mask; clicks and tooltips stay the remote's. */
+.shell :is(:global(.template-button), :global(.save-button), :global(.erase-button)) img {
+  object-position: -9999px 0;
+  background: var(--tesseract-slate-600);
+}
+
+.shell :global(.template-button) img {
+  -webkit-mask: url("https://pmdoctorportal.tatvacare.in/tp-icons/rounded/linear/grid/grid-5.svg") center / contain no-repeat;
+  mask: url("https://pmdoctorportal.tatvacare.in/tp-icons/rounded/linear/grid/grid-5.svg") center / contain no-repeat;
+}
+
+.shell :global(.save-button) img {
+  -webkit-mask: url("https://pmdoctorportal.tatvacare.in/tp-icons/rounded/linear/computers-devices-electronics/ram.svg") center / contain no-repeat;
+  mask: url("https://pmdoctorportal.tatvacare.in/tp-icons/rounded/linear/computers-devices-electronics/ram.svg") center / contain no-repeat;
+}
+
+.shell :global(.erase-button) img {
+  -webkit-mask: url("https://pmdoctorportal.tatvacare.in/tp-icons/rounded/linear/design-tools/eraser.svg") center / contain no-repeat;
+  mask: url("https://pmdoctorportal.tatvacare.in/tp-icons/rounded/linear/design-tools/eraser.svg") center / contain no-repeat;
+}
+
+/* Custom module cards (doctor-defined sections). Their card, title and inline rename live inside
+   the remote editor, so they cannot be wrapped in RxPadSection without hiding the rename field.
+   They get the same section shell through the same values instead (owner, 07-Dec-2026):
+   RxPadSection header (24px violet bulk icon in a 32px chip, 16/24 semibold title), HMS compact
+   padding, the neutral stroke fading on the left and right edges, and the violet header glow.
+   Identified by the module-name menu (its "more options" image), which only custom modules render. */
+.shell :global(.rich-text-editor-wrapper):has(img[alt="more options"]) {
+  margin: 0 !important;
+  padding: var(--tesseract-space-3) !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--tesseract-radius-16) !important;
+  box-shadow: none !important;
+  background:
+    radial-gradient(
+        ellipse 70% 160px at 0 0,
+        color-mix(in srgb, var(--tesseract-violet-100) 70%, transparent) 0%,
+        color-mix(in srgb, var(--tesseract-violet-50) 35%, transparent) 45%,
+        transparent 100%
+      )
+      padding-box,
+    linear-gradient(var(--tesseract-bg-surface), var(--tesseract-bg-surface)) padding-box,
+    linear-gradient(
+        180deg,
+        var(--tesseract-slate-200) 0%,
+        color-mix(in srgb, var(--tesseract-slate-200) 30%, transparent) 50%,
+        var(--tesseract-slate-200) 100%
+      )
+      border-box !important;
+}
+
+.shell :global(.rich-text-editor-wrapper):has(img[alt="more options"]) > :global(.rich-text-editor-wrapper-header) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tesseract-space-3);
+  min-height: var(--tesseract-size-32);
+  margin: 0 !important; /* the wrapper's 8px gap is the only space under the header */
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+.shell :global(.rich-text-editor-wrapper):has(img[alt="more options"]) :global(.left-content) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tesseract-space-1);
+  min-width: 0;
+}
+
+/* 32px chip with the 24px violet-500 bulk glyph (the remote image is masked, as the actions are). */
+.shell :global(.rich-text-editor-wrapper):has(img[alt="more options"]) :global(.rich-text-editor-wrapper-header-icon) {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 var(--tesseract-size-32);
+  width: var(--tesseract-size-32);
+  height: var(--tesseract-size-32);
+  margin: 0 !important;
+}
+
+.shell :global(.rich-text-editor-wrapper):has(img[alt="more options"]) :global(.rich-text-editor-wrapper-header-icon) img {
+  width: var(--tesseract-size-24) !important;
+  height: var(--tesseract-size-24) !important;
+  object-position: -9999px 0;
+  background: var(--tesseract-violet-500);
+  -webkit-mask: url("https://pmdoctorportal.tatvacare.in/tp-icons/rounded/bulk/content-edit/document-text.svg") center / contain no-repeat;
+  mask: url("https://pmdoctorportal.tatvacare.in/tp-icons/rounded/bulk/content-edit/document-text.svg") center / contain no-repeat;
+}
+
+.shell :global(.rich-text-editor-wrapper):has(img[alt="more options"]) :global(.rich-text-editor-wrapper-header-title) {
+  min-width: 0;
+  font-family: var(--tesseract-font-body) !important;
+  font-size: var(--tesseract-text-h5, 16px) !important;
+  line-height: var(--tesseract-text-h5-lh, 24px) !important;
+  font-weight: var(--tesseract-weight-semibold) !important;
+  letter-spacing: 0.1px;
+  color: var(--tesseract-fg-primary) !important;
+  overflow-wrap: anywhere;
+}
+
+/* "Add Custom Module" bar (remote markup, owner 07-Dec-2026): same width as the section cards
+   (no extra side padding) and compact height; the bottom space stays for the floating dock. */
+.shell :global(.ipd-add-custom-module-container) {
+  padding: var(--tesseract-space-3) 0 96px !important;
+}
+
+.shell :global(.add-custom-module-cta-container .cta-container) {
+  padding: var(--tesseract-space-1) var(--tesseract-space-3) !important;
+  min-height: var(--tesseract-size-44, 44px);
+  border-radius: var(--tesseract-radius-16) !important;
+}
+
+/* Legacy General Examination block (PNExaminationSection, owner 07-Dec-2026: "not scalable").
+   Findings fill a responsive grid (3 a row wide, 2 on iPad landscape, 1 narrow); each finding is
+   "Label: ( ) Present ( ) Absent" on one line with its notes editor at full width below. */
+.shell :global(.examinations-parent-container) {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)) !important;
+  gap: var(--tesseract-space-4) var(--tesseract-space-4) !important;
+  align-items: start !important;
+  width: 100% !important;
+  padding: var(--tesseract-space-2) 0 0 !important;
+}
+
+.shell :global(.examinations-parent-container > .examination-rich-container) {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+}
+
+.shell :global(.examination-container-header) {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap;
+  align-items: center !important;
+  gap: var(--tesseract-space-1) var(--tesseract-space-3) !important;
+  margin-bottom: var(--tesseract-space-2) !important;
+}
+
+.shell :global(.examination-header) {
+  flex-shrink: 0;
+  white-space: nowrap !important;
+  font-size: var(--tesseract-text-body-sm) !important;
+  font-weight: var(--tesseract-weight-medium) !important;
+  color: var(--tesseract-fg-heading) !important;
+}
+
+.shell :global(.exam-radio-text) {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap;
+  gap: var(--tesseract-space-1) var(--tesseract-space-3) !important;
+}
+
+.shell :global(.exam-radio-text .ant-radio-wrapper) {
+  margin: 0 !important;
+  font-size: var(--tesseract-text-body-sm) !important;
+}
+
+.shell :global(.examination-rich-container .flex-column-gap-16),
+.shell :global(.examination-rich-container .rich-text-editor-container) {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+}
+
+.shell :global(.examination-rich-container .rich-text-editor-container) {
+  border-radius: var(--tesseract-radius-12) !important;
+}
+
+/* ---- Owner pass, 07-Dec-2026 (forms) ------------------------------------------------------- */
+
+/* Section tools (Template / Save / Erase): 8px apart instead of the remote editor's 24px, and
+   32px squares so the part header row stays compact. */
+.shell :global(.temp-action-buttons .right-content) {
+  gap: var(--tesseract-space-2) !important;
+}
+
+.shell :global(.temp-action-buttons .right-content) > * {
+  width: var(--tesseract-size-32) !important;
+  height: var(--tesseract-size-32) !important;
+  min-width: 0 !important;
+}
+
+/* Part headers inside a section (Lab Results, Presenting Complaints ...): one compact row. */
+.shell :global(.rich-text-editor-wrapper-header) {
+  min-height: var(--tesseract-size-32) !important;
+}
+
+/* Part headings inside a section (Operative Findings, Procedures, Diagnosis ...) read like the kit
+   field labels (owner, 09-Dec-2026: they were too heavy and too dark): 14px medium slate-700, no
+   icon. Section titles (the 16px semibold rows with the section menu) keep their own rule. */
+.shell :global(.rich-text-editor-wrapper-header-title) {
+  font-family: var(--tesseract-font-body) !important;
+  font-size: var(--tesseract-text-body-sm) !important;
+  line-height: var(--tesseract-text-body-sm-lh, 20px) !important;
+  font-weight: var(--tesseract-weight-medium) !important;
+  color: var(--tesseract-slate-700) !important;
+}
+
+/* Editors and text boxes are white, so they never blend into the light violet section cards. */
+.shell :global(.rich-text-editor-container) {
+  background: var(--tesseract-bg-surface) !important;
+}
+
+/* General Examination: the finding's label and its Present / Absent control on one line. */
+.shell [data-kit="segmented-field"] {
+  flex-direction: row !important;
+  flex-wrap: wrap;
+  align-items: center !important;
+  column-gap: var(--tesseract-space-3);
+  row-gap: var(--tesseract-space-1);
+}
+
+.shell [data-kit="segmented-field"] > label {
+  margin: 0 !important;
+}
+
+/* Lab Results (legacy lab-params table, inline styles): one framed white table with a neutral
+   gradient header; report groups are full-width tinted rows, not a half-width flex cell. */
+.shell :global(.rich-text-editor-wrapper):has(:global(.lab-params-warning)) table {
+  width: 100% !important;
+  border-collapse: separate !important;
+  border-spacing: 0;
+  border: 1px solid var(--tesseract-slate-200);
+  border-radius: var(--tesseract-radius-12, 12px);
+  overflow: hidden;
+  background: var(--tesseract-bg-surface);
+}
+
+.shell :global(.rich-text-editor-wrapper):has(:global(.lab-params-warning)) thead th {
+  background: linear-gradient(180deg, var(--tesseract-slate-100) 0%, var(--tesseract-slate-50) 100%) !important;
+  border-bottom: 1px solid var(--tesseract-slate-200) !important;
+  border-right: 0 !important;
+  color: var(--tesseract-slate-700) !important;
+  font-size: var(--tesseract-text-caption) !important;
+  font-weight: var(--tesseract-weight-semibold) !important;
+  text-align: left;
+}
+
+.shell :global(.rich-text-editor-wrapper):has(:global(.lab-params-warning)) tbody tr > td:first-child[colspan] {
+  display: table-cell !important;
+  width: auto !important;
+  background: var(--tesseract-slate-50) !important;
+  border-bottom: 1px solid var(--tesseract-slate-200) !important;
+  font-weight: var(--tesseract-weight-medium);
+  color: var(--tesseract-fg-heading) !important;
+}
+
+.shell :global(.rich-text-editor-wrapper):has(:global(.lab-params-warning)) tbody tr > td:first-child[colspan] ~ td {
+  display: none !important;
+}
+
+.shell :global(.rich-text-editor-wrapper):has(:global(.lab-params-warning)) tbody td {
+  background: var(--tesseract-bg-surface) !important;
+  border-right: 0 !important;
+}
+
+.shell :global(.rich-text-editor-wrapper):has(:global(.lab-params-warning)) tbody tr:not(:last-child) > td:not(:first-child[colspan]) {
+  border-bottom: 1px solid var(--tesseract-slate-100);
+}
+
+/* Values sit in one cell spanning every date column, each at a fixed 34%: with a fixed table
+   layout the date columns share the width evenly, and each value takes an equal share, so every
+   value lines up under its own date header. */
+.shell :global(.rich-text-editor-wrapper):has(:global(.lab-params-warning)) table {
+  table-layout: fixed;
+}
+
+.shell :global(.rich-text-editor-wrapper):has(:global(.lab-params-warning)) tbody tr > td:nth-child(2)[colspan] > div > div {
+  flex: 1 1 0 !important;
+  max-width: none !important;
+  min-width: 0 !important;
+}
+
+/* The segmented wrapper is full width by default; let it size to its pills so it sits beside
+   the label. */
+.shell [data-kit="segmented-field"] > :not(label) {
+  width: auto !important;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+/* Compact header-to-input spacing everywhere (owner, 07-Dec-2026): the remote wrapper's 16px gap
+   plus a 10px header margin left 26px between a header (custom modules, OT parts, nested parts)
+   and its input. One 8px step instead. */
+.shell :global(.rich-text-editor-wrapper) {
+  gap: var(--tesseract-space-2) !important;
+}
+
+.shell :global(.rich-text-editor-wrapper) > :global(.rich-text-editor-wrapper-header) {
+  margin-bottom: 0 !important;
+}
+
+.shell :global(.rich-text-editor-wrapper) :global(.flex-column-gap-16) {
+  gap: var(--tesseract-space-2) !important;
+}
+
+/* A grid of segmented choices only (Functional Assessment: Independent / Needs Assistance /
+   Dependent): columns wide enough for the label and its choices on one line. */
+.shell [data-kit="field-grid"]:has(> [data-kit="segmented-field"]):not(:has(> :not([data-kit="segmented-field"]))) {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)) !important;
+}
+
+/* Labelled text parts as sub-cards (owner, 07-Dec-2026: "Diagnosis", "Reason for Referral" looked
+   broken, the title outside and the tools on a row of their own). Any form field whose content is
+   the remote text editor (OT Diagnosis / Operative Findings / Procedures, Cross Referral Reason
+   for Referral ...) is one light violet cluster: a header row with the title on the left and the
+   Template / Save / Erase tools on the right, then the white editor. The kit label stays for
+   screen readers; the remote header shows the same title. */
+.shell [data-kit$="-field"]:has(> label + div > :global(.rich-text-editor-wrapper)) {
+  position: relative;
+  gap: 0 !important;
+  padding: var(--tesseract-space-2-5) var(--tesseract-space-3) var(--tesseract-space-3);
+  border-radius: var(--tesseract-radius-12, 12px);
+  corner-shape: squircle;
+  background: color-mix(in srgb, var(--tesseract-violet-50) 60%, var(--tesseract-bg-surface));
+}
+
+.shell [data-kit$="-field"]:has(> label + div > :global(.rich-text-editor-wrapper)) > label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.shell [data-kit$="-field"]:has(> label + div > :global(.rich-text-editor-wrapper)) > div > :global(.rich-text-editor-wrapper) > :global(.rich-text-editor-wrapper-header) {
+  position: static !important;
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center;
+  width: auto !important;
+  min-height: var(--tesseract-size-32) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+.shell [data-kit$="-field"]:has(> label + div > :global(.rich-text-editor-wrapper)) > div > :global(.rich-text-editor-wrapper) > :global(.rich-text-editor-wrapper-header) :global(.left-content) {
+  display: flex !important;
+  align-items: center;
+  gap: var(--tesseract-space-2);
+  min-width: 0;
+}
+
+.shell [data-kit$="-field"]:has(> label + div > :global(.rich-text-editor-wrapper)) > div > :global(.rich-text-editor-wrapper) > :global(.rich-text-editor-wrapper-header) :global(.left-content) > * {
+  display: revert !important;
+}
+
+.shell [data-kit$="-field"]:has(> label + div > :global(.rich-text-editor-wrapper)) > div > :global(.rich-text-editor-wrapper) > :global(.rich-text-editor-wrapper-header) :global(.rich-text-editor-wrapper-header-icon) img {
+  width: var(--tesseract-size-20, 20px);
+  height: var(--tesseract-size-20, 20px);
+}
+
+.shell [data-kit$="-field"]:has(> label + div > :global(.rich-text-editor-wrapper)) > div > :global(.rich-text-editor-wrapper) > :global(.rich-text-editor-wrapper-header) :global(.rich-text-editor-wrapper-header-title) {
+  font-size: var(--tesseract-text-body-sm) !important;
+  line-height: var(--tesseract-text-body-sm-lh, 20px) !important;
+  font-weight: var(--tesseract-weight-medium) !important;
+  color: var(--tesseract-slate-700) !important;
+}
+
+/* ── Clinical tables inside legacy remote editors (owner, 09-Dec-2026) ─────────────────────────
+   Provisional Diagnosis, Obstetric History, Lab Results and every other antd / plain table a
+   remote editor draws read like the kit ClinicalTableFrame: one neutral stroke with radius 10,
+   a neutral gradient header in sentence case, horizontal row rules only, 14px regular body text.
+   The app-wide `body table tbody tr td` rule (16px, 500) is what made them read big and heavy. */
+.shell :global(.rich-text-editor-wrapper) :global(.ant-table) {
+  border: 1px solid var(--tesseract-border-neutral) !important;
+  border-radius: var(--tesseract-radius-10) !important;
+  overflow: hidden;
+  background: var(--tesseract-bg-surface) !important;
+}
+
+.shell :global(.rich-text-editor-wrapper) :global(.ant-table-container),
+.shell :global(.rich-text-editor-wrapper) :global(.ant-table) table {
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+
+.shell :global(.rich-text-editor-wrapper) table thead :is(th, td) {
+  padding: var(--tesseract-space-2) var(--tesseract-space-3) !important;
+  background: linear-gradient(180deg, var(--tesseract-slate-100) 0%, var(--tesseract-slate-50) 100%) !important;
+  border-inline: 0 !important;
+  border-bottom: 1px solid var(--tesseract-border-neutral) !important;
+  font-family: var(--tesseract-font-body) !important;
+  font-size: var(--v2-label-size, var(--tesseract-text-body-xs)) !important;
+  line-height: var(--v2-label-lh, 18px) !important;
+  font-weight: var(--tesseract-weight-semibold) !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+  color: var(--v2-fg-sub, var(--tesseract-fg-secondary)) !important;
+  white-space: nowrap;
+}
+
+.shell :global(.rich-text-editor-wrapper) table thead :is(th, td)::before {
+  display: none !important;
+}
+
+.shell :global(.rich-text-editor-wrapper) table tbody td {
+  padding: var(--tesseract-space-2) var(--tesseract-space-3) !important;
+  border-inline: 0 !important;
+  border-bottom: 1px solid var(--tesseract-border-soft) !important;
+  font-family: var(--tesseract-font-body) !important;
+  font-size: var(--v2-value-size, var(--tesseract-text-body-sm)) !important;
+  line-height: var(--v2-value-lh, 20px) !important;
+  font-weight: var(--tesseract-weight-regular) !important;
+  letter-spacing: normal !important;
+  vertical-align: middle;
+}
+
+.shell :global(.rich-text-editor-wrapper) table tbody td :is(span, div, p, b, strong, label) {
+  font-size: inherit !important;
+  line-height: inherit !important;
+}
+
+.shell :global(.rich-text-editor-wrapper) table tbody tr:last-child > td {
+  border-bottom: 0 !important;
+}
+
+/* Obstetric History: each block (Patient Information, GPLAE, Pregnancy history) is an inner
+   cluster card with its own stroke and a slim title row; the table inside drops its own frame. */
+.shell :global(.rich-text-editor-wrapper) :global(.st__section) {
+  margin: 0 0 var(--tesseract-space-3) !important;
+  padding: 0 !important;
+  border: 1px solid var(--tesseract-border-neutral) !important;
+  border-radius: var(--tesseract-radius-10) !important;
+  overflow: hidden;
+  background: var(--tesseract-bg-surface) !important;
+  box-shadow: none !important;
+}
+
+.shell :global(.rich-text-editor-wrapper) :global(.st__section:last-child) {
+  margin-bottom: 0 !important;
+}
+
+.shell :global(.rich-text-editor-wrapper) :global(.st__section-header) {
+  padding: var(--tesseract-space-2) var(--tesseract-space-3) !important;
+  border-bottom: 1px solid var(--tesseract-border-soft) !important;
+  background: var(--tesseract-bg-surface) !important;
+}
+
+.shell :global(.rich-text-editor-wrapper) :global(.st__section-header) * {
+  font-family: var(--tesseract-font-body) !important;
+  font-size: var(--tesseract-text-body-sm) !important;
+  line-height: 20px !important;
+  font-weight: var(--tesseract-weight-semibold) !important;
+  color: var(--tesseract-fg-heading) !important;
+}
+
+.shell :global(.rich-text-editor-wrapper) :global(.st__section) :global(.ant-table) {
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+
+.shell :global(.rich-text-editor-wrapper) :global(.st__section) :is(p, div):not([class*="ant-"]):not([class*="st__"]) {
+  font-size: var(--tesseract-text-body-sm) !important;
+}
+
+/* Past Medical History groups (Medical Condition, Allergies, Family History, Lifestyle, Surgical
+   History, Additional History): inner cluster cards. White fill, a neutral stroke and radius 10 so
+   each group separates from the tinted part; compact title row; body text 14px with the bullet
+   list pulled in from the legacy 48px indent. */
+.shell :global(.rich-text-editor-wrapper) :global(.history-sider-box) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tesseract-space-2);
+  background: transparent !important;
+  border: 0 !important;
+}
+
+.shell.shell :global(.rich-text-editor-wrapper) :global(.history-sider-box.history-sider-box.ant-collapse) > :global(.ant-collapse-item.ant-collapse-item) {
+  border: 1px solid var(--tesseract-border-neutral) !important;
+  border-radius: var(--tesseract-radius-10) !important;
+  background: var(--tesseract-bg-surface) !important;
+  overflow: hidden;
+}
+
+.shell :global(.rich-text-editor-wrapper) :global(.history-sider-box) :global(.ant-collapse-header) {
+  align-items: center !important;
+  padding: var(--tesseract-space-2) var(--tesseract-space-3) !important;
+  background: transparent !important;
+}
+
+.shell :global(.rich-text-editor-wrapper) :global(.history-sider-box) :global(.ant-collapse-header-text) ul {
+  margin: 0 !important;
+  padding: 0 !important;
+  list-style: none;
+}
+
+.shell :global(.rich-text-editor-wrapper) :global(.history-sider-box) :global(.ant-collapse-header-text) li {
+  font-family: var(--tesseract-font-body) !important;
+  font-size: var(--tesseract-text-body-sm) !important;
+  line-height: 20px !important;
+  font-weight: var(--tesseract-weight-semibold) !important;
+  color: var(--tesseract-fg-heading) !important;
+}
+
+.shell :global(.rich-text-editor-wrapper) :global(.history-sider-box) :global(.ant-collapse-content) {
+  border-top: 1px solid var(--tesseract-border-soft) !important;
+  background: transparent !important;
+}
+
+.shell :global(.rich-text-editor-wrapper) :global(.history-sider-box) :global(.ant-collapse-content-box) {
+  padding: var(--tesseract-space-1) var(--tesseract-space-3) var(--tesseract-space-2) !important;
+}
+
+.shell :global(.rich-text-editor-wrapper) :global(.history-sider-box) :global(.ant-collapse-content-box) ul {
+  margin: 0 !important;
+  padding: 0 0 0 var(--tesseract-space-5) !important;
+}
+
+.shell :global(.rich-text-editor-wrapper) :global(.history-sider-box) :global(.ant-collapse-content-box) li {
+  margin: var(--tesseract-space-1) 0 !important;
+  font-family: var(--tesseract-font-body) !important;
+  font-size: var(--tesseract-text-body-sm) !important;
+  line-height: 20px !important;
+  font-weight: var(--tesseract-weight-regular) !important;
+  color: var(--tesseract-fg-primary) !important;
+}
+
+.shell :global(.rich-text-editor-wrapper) :global(.history-sider-box) :global(.ant-collapse-content-box) li :is(label, b) {
+  font-size: inherit !important;
+  font-weight: var(--tesseract-weight-medium) !important;
+  color: var(--tesseract-fg-heading) !important;
+}
+
+/* Lab Results rows at 36px (owner, 09-Dec-2026): the value cell drops its own padding and each
+   value keeps one 8px / 12px pad (was the cell's 8px plus the remote's inline 10px, 57px rows). */
+.shell :global(.rich-text-editor-wrapper):has(:global(.lab-params-warning)) tbody tr > td:nth-child(2)[colspan] {
+  padding: 0 !important;
+}
+
+.shell :global(.rich-text-editor-wrapper):has(:global(.lab-params-warning)) tbody :global(.lab-params-warning) {
+  padding: var(--tesseract-space-2) var(--tesseract-space-3) !important;
+  line-height: 20px !important;
+}
+
+.shell :global(.rich-text-editor-wrapper):has(:global(.lab-params-warning)) tbody :global(.lab-params-warning) :global(.anticon) {
+  padding: 0 !important;
+  margin-left: var(--tesseract-space-1) !important;
+  vertical-align: -2px;
+}

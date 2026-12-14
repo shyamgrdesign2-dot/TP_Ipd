@@ -23,8 +23,7 @@ yarn-debug.log*
 yarn-error.log*
 # Sentry Config File
 .sentryclirc
+.cursor
 
-# Form Studio AI proxy secrets (Anthropic API key)
-.env.form-studio.local
-.claude/
-build/
+# Local npm packs (install @dhspl-tatvacare/* from GitHub Packages)
+/vendor

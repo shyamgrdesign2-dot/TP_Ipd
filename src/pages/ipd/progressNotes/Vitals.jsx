@@ -1,30 +1,14 @@
 import React from "react";
 import { createRemoteComponent } from "../../../shared/remoteComponents";
 import { defaultIcons } from "../../../assets/images/assessmentIcons/index";
-import { useSelector, useDispatch } from "react-redux";
-import { setVitals } from "../../../redux/ipd/progressNotesSlice";
+import useVitalsController from "./useVitalsController";
 
 const UnitInput = createRemoteComponent("UnitInput");
 
 const Vitals = (props) => {
-  const { isEditable = true, onAutofill, sectionData } = props || {};
-  const { vitals = {} } = useSelector((state) => state.progressNotes);
-  const dispatch = useDispatch();
-
-  const handleAutofill = () => {
-    if (onAutofill) {
-      onAutofill();
-    }
-  };
-
-  // Check if at least one vital value exists
-  const hasAnyVitalValue = Object.values(vitals).some(
-    (value) => value !== null && value !== undefined && value !== ""
-  );
-
-  const handleVitalsValue = (value, key) => {
-    dispatch(setVitals({ ...vitals, [key]: value }));
-  };
+  // Behaviour (redux read, per-vital change) lives in useVitalsController.
+  const { isEditable, sectionData, vitals, hasAnyVitalValue, handleVitalsValue } =
+    useVitalsController(props);
 
   const VitalDisplay = ({ label, value, unit, suffix }) => (
     <span>

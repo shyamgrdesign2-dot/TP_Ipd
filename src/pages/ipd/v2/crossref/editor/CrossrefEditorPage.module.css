@@ -1,0 +1,16 @@
+/* v2 Cross Referral editor page: the frame (header, section rail, scroll owner, strip) is the kit
+   EditorShell; this file only sizes the section column and the custom module footer. */
+
+.form {
+  width: 100%;
+  max-width: none; /* full width at every size (owner, 07-Dec-2026) */
+  margin-inline: auto;
+}
+
+.footer {
+  min-width: 0;
+}
+
+.footer:empty {
+  display: none;
+}

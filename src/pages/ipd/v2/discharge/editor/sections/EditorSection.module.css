@@ -1,0 +1,168 @@
+/* EditorSection: section anchor, the part stack, and the frame around legacy remote editors and
+   bridged clinical parts (SPEC.md 3, 6). No shadows; one stroke per box. */
+
+.anchor {
+  min-width: 0;
+  /* The sticky filled-by strip of the EditorShell scroll area sits above a section that is jumped to. */
+  scroll-margin-top: calc(var(--tesseract-space-16) + var(--tesseract-space-2));
+}
+
+/* A bridged section whose legacy part rendered nothing: legacy showed no section either. */
+.anchor[data-hide-empty]:has([data-ds-bridge]:empty) {
+  display: none;
+}
+
+/* Parts inside one section: unboxed, a dashed hairline between them (SPEC.md 3, rule 1). */
+.parts {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.part {
+  min-width: 0;
+  padding-block: var(--v2-space, var(--tesseract-space-3));
+}
+
+.part:first-child {
+  padding-top: 0;
+}
+
+.part:last-child {
+  padding-bottom: 0;
+}
+
+.part + .part {
+  border-top: 1px dashed var(--tesseract-slate-200);
+}
+
+.part:empty {
+  display: none;
+}
+
+/* Same level as the remote editors' header titles beside it (SPEC.md 2 "Form label" 14/20 500
+   slate-700): one step lighter than the 14/20 600 section title above it. */
+h3.partHeading {
+  margin: 0 0 var(--tesseract-space-2);
+  font-family: var(--tesseract-font-body);
+  font-size: var(--v2-value-size, var(--tesseract-text-body-sm));
+  line-height: var(--v2-value-lh, var(--tesseract-text-body-sm-lh));
+  font-weight: var(--tesseract-weight-medium);
+  color: var(--v2-fg-sub, var(--tesseract-slate-700));
+}
+
+/* ---- Remote editor frame ------------------------------------------------------------------- */
+
+.remote {
+  min-width: 0;
+}
+
+/* Flat wrapper: the section card is the frame and the editor container the one input box
+   (owner, 07-Dec-2026: no box inside a box). Same rule as the progress editor sections. */
+.remote :global(.rich-text-editor-wrapper) {
+  margin: 0 !important;
+  border: 0 !important;
+  padding: 0 !important;
+  border-radius: var(--tesseract-radius-10) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: hidden;
+}
+
+/* The remote header: flat and compact (owner, 07-Dec-2026), part title at the form-label level,
+   the tonal icon actions right-aligned on the section surface, no band. Same rule as progress. */
+.remote :global(.rich-text-editor-wrapper-header) {
+  flex-wrap: wrap;
+  gap: var(--tesseract-space-2);
+  min-height: 0;
+  margin: 0 !important;
+  padding: 0 0 var(--tesseract-space-1-5) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.remote :global(.rich-text-editor-wrapper-header-title) {
+  font-family: var(--tesseract-font-body) !important;
+  font-size: var(--v2-value-size, var(--tesseract-text-body-sm)) !important;
+  line-height: var(--v2-value-lh, var(--tesseract-text-body-sm-lh)) !important;
+  font-weight: var(--tesseract-weight-medium) !important;
+  color: var(--v2-fg-sub, var(--tesseract-slate-700)) !important;
+}
+
+.remote :global(.right-content-container) {
+  margin-left: auto;
+  min-width: 0;
+}
+
+/* Clinical text 14/22 (owner: text was too small). */
+.remote [contenteditable="true"],
+.remote [data-slate-placeholder] {
+  font-family: var(--tesseract-font-body) !important;
+  font-size: var(--v2-body-size, var(--tesseract-text-body-sm)) !important;
+  line-height: var(--v2-body-lh, 22px) !important;
+}
+
+.remote [contenteditable="true"] {
+  color: var(--v2-fg-body, var(--tesseract-slate-800)) !important;
+}
+
+/* Pickers and tables inside bridges scroll sideways inside the section, never the page. */
+.remote[data-ds-bridge="picker"] {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+/* A bridged part's own remote CollapsibleWrapper: flattened under the FormSection header. */
+.remote[data-bare-wrapper] :global(.cw__header),
+.remote :global(.collapsible-wrapper-abs-header-shadow) {
+  display: none !important;
+}
+
+.remote[data-bare-wrapper] :global(.cw),
+.remote[data-bare-wrapper] :global(.collapsible-wrapper-class),
+.remote[data-bare-wrapper] :global(.cw__body),
+.remote[data-bare-wrapper] :global(.cw__bodyInner) {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+
+@media (pointer: coarse) {
+  /* 16px text in editors stops iPad Safari from zooming on focus. */
+  .remote [contenteditable="true"] {
+    font-size: var(--tesseract-text-body-base) !important;
+  }
+}
+
+/* Several parts in one section (owner, 07-Dec-2026: Discharge Advice > Diet, Physical
+   Activities ...): each part is its own soft violet sub-card instead of a dashed divider, with
+   a tight gap between the part header and its table or editor. */
+.parts:has(> .part + .part) {
+  gap: var(--tesseract-space-2);
+}
+
+.parts:has(> .part + .part) > .part {
+  padding: var(--tesseract-space-2-5) var(--tesseract-space-3) var(--tesseract-space-3);
+  border-top: 0;
+  border-radius: var(--tesseract-radius-12, 12px);
+  corner-shape: squircle;
+  /* Owner, 07-Dec-2026 (later): one flat, light violet fill; no corner gradient. */
+  background: color-mix(in srgb, var(--tesseract-violet-50) 60%, var(--tesseract-bg-surface));
+}
+
+/* The remote wrapper is a 16px-gap flex column: the part header sits 8px above its table or
+   editor instead of 24px. */
+.parts:has(> .part + .part) > .part :global(.rich-text-editor-wrapper) {
+  gap: var(--tesseract-space-2) !important;
+}
+
+.parts:has(> .part + .part) > .part :global(.rich-text-editor-wrapper-header) {
+  margin-bottom: 0 !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+}

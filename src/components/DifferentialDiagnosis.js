@@ -2,7 +2,7 @@ import { Button, Collapse, Divider } from "antd";
 import apexAI from "../assets/images/apexAI.svg";
 import arrow from "../assets/images/shaded-arrow.svg";
 import ddxIcon from "../assets/images/ddxIcon.svg";
-import loading from "../assets/images/loading.gif";
+import loading from "../assets/images/loading.webp";
 import ddxBg from "../assets/images/ddx-bg.png";
 import { useSelector } from "react-redux";
 import {

@@ -1,0 +1,112 @@
+/* Hero tools: a compact, quiet control on the dark hero, left of the CTA. Translucent white chip,
+   white text, 36px, so the white CTA stays the primary action. */
+.slot {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.slot:empty {
+  display: none;
+}
+
+.tools {
+  display: flex;
+  align-items: center;
+  gap: var(--tesseract-space-2);
+  min-width: 0;
+}
+
+.slot .tools > *,
+.slot .tools > * > * {
+  width: auto !important;
+  min-width: 0;
+  max-width: 240px;
+  margin: 0 !important;
+}
+
+/* The hero date filter is exactly a hero small CTA (owner, 09-Dec-2026): the same height as the
+   CTA next to it (36px, 44px on touch, as PageHero .actions), the Tesseract button radius, small
+   padding, width hugging its text, one line that never grows taller (a long range truncates).
+   Translucent white so the white CTA stays the primary action. */
+.slot .tools button[aria-haspopup="dialog"] {
+  height: var(--tesseract-size-36) !important;
+  min-height: var(--tesseract-size-36) !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: 240px;
+  gap: var(--tesseract-space-2);
+  padding: 0 var(--tesseract-space-3) !important;
+  border: 1px solid color-mix(in srgb, var(--tesseract-bg-surface) 28%, transparent) !important;
+  border-radius: var(--tesseract-btn-radius, var(--tesseract-radius-10)) !important;
+  background: color-mix(in srgb, var(--tesseract-bg-surface) 14%, transparent) !important;
+  box-shadow: none !important;
+  color: var(--tesseract-bg-surface) !important;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+@media (pointer: coarse) {
+  .slot .tools button[aria-haspopup="dialog"] {
+    height: 44px !important;
+    min-height: 44px !important;
+  }
+}
+
+.slot .tools button[aria-haspopup="dialog"] * {
+  color: inherit !important;
+  white-space: nowrap;
+}
+
+.slot .tools button[aria-haspopup="dialog"] > span:first-child,
+.slot .tools button[aria-haspopup="dialog"] :global([class*="_triggerText_"]) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Text weight (owner, 09-Dec-2026): a picked value medium, the placeholder ("Filter by date")
+   regular and lighter. !important: the hero and IPD typography rules force button text to 600. */
+.slot .tools button[aria-haspopup="dialog"] :global([class*="_triggerText_"]) {
+  font-weight: var(--tesseract-weight-medium) !important;
+}
+
+.slot .tools button[aria-haspopup="dialog"][data-placeholder="true"] :global([class*="_triggerText_"]) {
+  opacity: 0.72;
+  font-weight: var(--tesseract-weight-regular) !important;
+}
+
+/* A picked custom range shows in short form ("1-7 Dec", "28 Nov-5 Dec"; kit shortLabelProps sets
+   --v2-short-label on the wrapper). The DS text is hidden, the short label takes its place and
+   width. Only while closed: the open picker shows the DS's live selection. */
+.slot .tools [data-short-label] button[aria-haspopup="dialog"]:not([data-open]) :global([class*="_triggerText_"]) {
+  font-size: 0 !important;
+}
+
+.slot .tools [data-short-label] button[aria-haspopup="dialog"]:not([data-open]) :global([class*="_triggerText_"])::after {
+  content: var(--v2-short-label);
+  font-size: var(--tesseract-text-body-sm, 14px);
+}
+
+@media (hover: hover) {
+  .slot .tools button[aria-haspopup="dialog"]:hover {
+    background: color-mix(in srgb, var(--tesseract-bg-surface) 22%, transparent) !important;
+  }
+}
+
+/* DS date range popover footer (owner, 09-Dec-2026: "Clear Filter" ran into Cancel). In a one-month
+   popover the footer is ~273px and Clear + Cancel + Apply need ~274px with no gap. Give it a gap
+   and let it wrap: Clear stays left, Cancel / Apply stay right, on a second line if needed. */
+:global([id^="tp-drp-popover-"]) :global([class*="_main_"]) > :global([class*="_actions_"]) {
+  flex-wrap: wrap;
+  gap: var(--tesseract-space-2) var(--tesseract-space-3);
+}
+
+:global([id^="tp-drp-popover-"]) :global([class*="_main_"]) > :global([class*="_actions_"]) > :global([class*="_actionsRight_"]) {
+  margin-inline-start: auto;
+}
+
+.slot .tools :global([class*="_root_"]) {
+  width: auto !important;
+  border-radius: var(--tesseract-btn-radius, var(--tesseract-radius-10));
+}

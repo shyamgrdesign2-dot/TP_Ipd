@@ -2,7 +2,7 @@ import { Button, Card, Collapse, Divider } from "antd";
 import arrow from "../../assets/images/shaded-arrow.svg";
 import selectedTick from "../../assets/images/tick.svg";
 import ddxIcon from "../../assets/images/ddxIcon.svg";
-import loading from "../../assets/images/loading.gif";
+import loading from "../../assets/images/loading.webp";
 import ddxImg from "../../assets/images/ddx.svg";
 import ddxTag from "../../assets/images/ddx-tag.svg";
 import {

@@ -5,6 +5,7 @@ import { useLocation } from "react-router-dom";
 import "../auth.scss";
 import { isMobile } from "react-device-detect";
 import { Spin } from "antd";
+import { buildCentralAuthRedirectUrl } from "../../../utils/authRedirect";
 
 const SetPassword = ({ number, data }) => {
   const [mobileNumber, setMobileNumber] = useState(
@@ -103,9 +104,10 @@ const SetPassword = ({ number, data }) => {
       // Check if the response contains a valid SSO URL and redirect
       if (ssoUrl) {
         // Append device type to the SSO URL
-        const updatedSsoUrl = isMobile
-          ? `${ssoUrl}&device_type=mobile`
-          : `${ssoUrl}&device_type=desktop`;
+        const updatedSsoUrl = buildCentralAuthRedirectUrl(
+          ssoUrl,
+          isMobile ? "mobile" : "desktop"
+        );
 
         // Redirect to the updated SSO URL
         window.location.href = updatedSsoUrl;

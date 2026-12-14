@@ -19,7 +19,6 @@ import { renderAdmissionAssessment } from "./sections/discharge/AdmissionAssessm
 import { renderOTNotes } from "./sections/discharge/OTNotesRenderer";
 import { renderCrossReferral } from "./sections/discharge/CrossReferralRenderer";
 import { renderAdmissionDetails } from "./sections/admission/AdmissionDetailsRenderer";
-import { renderMedicalCertificate } from "./sections/medicalCertificate/MedicalCertificateRenderer";
 
 // Register fonts once
 let fontsRegistered = false;
@@ -40,6 +39,9 @@ const PDFGenerator = ({
   frequencyList,
   timingList,
   isIpdDynamicDischargeHeadingEnabled = false,
+  // Force the DRAFT watermark on regardless of the data's own print flags. Used by the
+  // historical-version preview, where every non-current version is shown as DRAFT.
+  forceDraftWatermark = false,
 }) => {
   // Validate props
   if (!settings) {
@@ -55,6 +57,27 @@ const PDFGenerator = ({
   // Extract patient data
   const patientData =
     patientDataFromProps || data.patientInformation || data.patient || {};
+  const workflow = data?.workflow || {};
+  const isFullyDischarged = !!(
+    workflow.finallyDischarged ??
+    data?.finallyDischarged ??
+    workflow.isDischarged ??
+    data?.isDischarged ??
+    patientDataFromProps?.isDischarged ??
+    patientData?.isDischarged ??
+    false
+  );
+  // v0.6 §2.1 / D-021 — `finalPrintReady` from the DS GET is THE watermark gate: an approved
+  // summary prints WITHOUT the DRAFT watermark once the final bill is paid (billingCleared) OR the
+  // patient has left (finallyDischarged). The old rule here waited for full discharge only, so a
+  // billing-cleared summary kept its DRAFT stamp. When the payload doesn't carry the field
+  // (legacy / non-GENX-2 hospitals), the fully-discharged rule stays as the fallback.
+  const finalPrintReady =
+    data?.finalPrintReady ?? workflow.finalPrintReady ?? null;
+  const showDraftWatermark =
+    documentType === "dischargeSummary" &&
+    (forceDraftWatermark ||
+      (finalPrintReady != null ? !finalPrintReady : !isFullyDischarged));
 
   // Get format settings - formatStyle is now always an array
   const formatSettings = settings.formatStyle || [];
@@ -111,10 +134,6 @@ const PDFGenerator = ({
       contentSections = renderAdmissionDetails(data, formatSettings, fontSize);
       break;
 
-    case "medicalCertificate":
-      contentSections = renderMedicalCertificate(data, fontSize);
-      break;
-
     default:
       console.error(`Unknown document type: ${documentType}`);
       break;
@@ -126,6 +145,7 @@ const PDFGenerator = ({
       patientData={patientData} 
       documentType={documentType}
       fullData={data}
+      showDraftWatermark={showDraftWatermark}
       isIpdDynamicDischargeHeadingEnabled={isIpdDynamicDischargeHeadingEnabled}
     >
       {contentSections}

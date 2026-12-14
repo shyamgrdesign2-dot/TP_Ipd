@@ -1,17 +1,15 @@
 import React from "react";
-import { Input } from "antd";
+import SearchInput from "../../inPatients/components/SearchInput";
 import "./WardSearchBar.scss";
 
 const WardSearchBar = ({ value, onChange, placeholder = "Search by ward name" }) => {
   return (
     <div className="ward-search-bar">
-      <Input
+      <SearchInput
         value={value}
         onChange={onChange}
         placeholder={placeholder}
-        prefix={<i className="icon-search" />}
-        className="ward-search-input"
-        allowClear
+        onClear={() => onChange("")}
       />
     </div>
   );

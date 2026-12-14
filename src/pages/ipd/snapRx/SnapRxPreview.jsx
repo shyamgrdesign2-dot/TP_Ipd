@@ -27,6 +27,7 @@ import HeaderPrescriptionPrint from "../../../common/HeaderPrescriptionPrint";
 import {
   GB_SNAP_RX_DIGITIZATION,
   MESSAGE_KEY,
+  PERSISTANT_STORAGE_KEY_GENX_TOKEN,
   WHATS_APP_API,
   WTSAP_ERR_MESSAGE,
 } from "../../../utils/constants";
@@ -45,6 +46,16 @@ import { getDecodedToken } from "../../../utils/localStorage";
 import { useFeatureIsOn } from "@growthbook/growthbook-react";
 const worker = require("pdfjs-dist/build/pdf.worker.min.js");
 pdfjs.GlobalWorkerOptions.workerSrc = worker;
+
+const getGenxAccessTokenHeader = () => {
+  try {
+    const token = localStorage.getItem(PERSISTANT_STORAGE_KEY_GENX_TOKEN);
+    const genxAccessToken = token ? JSON.parse(token) : null;
+    return genxAccessToken ? { genxAccessToken } : {};
+  } catch (error) {
+    return {};
+  }
+};
 
 function IPDSnapRxPreview() {
   const divRef = useRef(null);
@@ -174,6 +185,7 @@ function IPDSnapRxPreview() {
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${cleanedToken}`,
+            ...getGenxAccessTokenHeader(),
           },
         }
       );

@@ -12,25 +12,27 @@ import { getFooterImageHeight } from "../utils/utils";
  * Custom hook to handle patient details storage and print settings fetch
  * Fetches patient details from location.state and stores in Redux if not already present
  */
-const usePrintPreviewSetup = () => {
+const usePrintPreviewSetup = (patientDetailsOverride = null) => {
   const dispatch = useDispatch();
   const { state } = useLocation();
-  const { patientDetails: statePatientDetails, moduleType } = state || {};
-  const patientDetails = statePatientDetails;
+  const { patientDetails: statePatientDetails } = state || {};
+  const patientDetails = patientDetailsOverride || statePatientDetails;
   const patientDetailsFromStore = useSelector(
     (state) => state.ipd.patientDetails
   );
   const { printSettings } = useSelector((state) => state.printSettings);
-  const hasPrintSettings =
-    printSettings &&
-    typeof printSettings === "object" &&
-    Object.keys(printSettings).length > 0;
 
   // Store patient details if not already in Redux store
   useEffect(() => {
+    const hasStoredPatientDetails =
+      patientDetailsFromStore && Object.keys(patientDetailsFromStore).length;
+    const isSameAdmission =
+      patientDetailsFromStore?.admissionId === patientDetails?.admissionId &&
+      patientDetailsFromStore?.details?.id === patientDetails?.details?.id;
+
     if (
       patientDetails &&
-      (!patientDetailsFromStore || !Object.keys(patientDetailsFromStore).length)
+      (!hasStoredPatientDetails || !isSameAdmission)
     ) {
       dispatch(storePatientDetails(patientDetails));
     }
@@ -38,14 +40,10 @@ const usePrintPreviewSetup = () => {
 
   // Fetch print settings if not already loaded
   useEffect(() => {
-    if (moduleType === "medicalCertificate") {
-      dispatch(getPrintSettings());
-      return;
-    }
-    if (Object.keys(patientDetailsFromStore)?.length && !hasPrintSettings) {
+    if (Object.keys(patientDetailsFromStore)?.length) {
       dispatch(getPrintSettings());
     }
-  }, [moduleType, patientDetailsFromStore, hasPrintSettings, dispatch]);
+  }, [patientDetailsFromStore, dispatch]);
 
   // Pre-compute footer heights for all modules as soon as settings are available
   useEffect(() => {

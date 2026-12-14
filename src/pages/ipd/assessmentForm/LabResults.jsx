@@ -1,11 +1,11 @@
 import React, { useState, useCallback, useEffect } from "react";
 import { createRemoteComponent } from "../../../shared/remoteComponents";
 import "./styles.scss";
-import LabResultsTable from "../../../components/ViewLabParams";
+import LabResultsTable from "../../../components/IPDViewLabParams";
 import { defaultIcons } from "../../../assets/images/icons";
 import { defaultIcons as assessmentsIcons } from "../../../assets/images/assessmentIcons/index";
 import { Drawer } from "antd";
-import LabParams from "../../../components/LabParams";
+import IPDLabParams from "../../../components/IPDLabParams";
 import { useDispatch } from "react-redux";
 import { setLabResults } from "../../../redux/ipd/assessmentsFormSlice";
 import { useSelector } from "react-redux";
@@ -137,7 +137,7 @@ const LabResults = (props) => {
           onClose={handleAddLabParamsDrawer}
           bodyStyle={{ backgroundColor: "white" }}
         >
-          <LabParams
+          <IPDLabParams
             handleAddLabParamsDrawer={handleAddLabParamsDrawer}
             onSave={handleLabParamsUpdate} // TODO: INTEL - fix
             isBackModalOpen={isBackModalOpen}

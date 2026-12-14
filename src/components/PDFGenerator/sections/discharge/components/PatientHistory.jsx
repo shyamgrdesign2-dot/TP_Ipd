@@ -17,7 +17,6 @@ import {
 } from "../../../utils/pdfUtils";
 import SectionTitle from "../../SectionTitle";
 import { Text } from "../../../components/MultilingualText";
-import { isZydus } from "../../../../../utils/utils";
 
 const styles = StyleSheet.create({
   pageBreak: {
@@ -726,6 +725,10 @@ const PatientHistory = ({
     : !!data?.patientHistory;
   if (!hasAssessmentData) return null;
   const finalData = isAssessment ? data?.basicInfo : data?.patientHistory;
+  const objectKeyCount = (value) =>
+    value && typeof value === "object" && !Array.isArray(value)
+      ? Object.keys(value).length
+      : 0;
 
   const patientHistorySection = formatSettings.find(
     (section) => section.id === (isAssessment ? "basicInfo" : "patientHistory")
@@ -755,7 +758,7 @@ const PatientHistory = ({
     if (
       ((isAssessment && key === "gyneacHistory") ||
         (!isAssessment && key === "gynecHistory")) &&
-      Object.keys(finalData.gyneacHistory)?.length
+      objectKeyCount(finalData?.gyneacHistory)
     ) {
       return true;
     }
@@ -774,8 +777,7 @@ const PatientHistory = ({
     if (
       isAssessment &&
       key === "obstetricHistory" &&
-      finalData?.obstetricHistory &&
-      Object.keys(finalData.obstetricHistory).length
+      objectKeyCount(finalData?.obstetricHistory)
     ) {
       return true;
     }
@@ -820,7 +822,7 @@ const PatientHistory = ({
             if (
               ((isAssessment && key === "gyneacHistory") ||
                 (!isAssessment && key === "gynecHistory")) &&
-              Object.keys(finalData.gyneacHistory)?.length
+              objectKeyCount(finalData?.gyneacHistory)
             ) {
               return renderGynecHistory(finalData.gyneacHistory);
             }
@@ -850,7 +852,7 @@ const PatientHistory = ({
             if (
               isAssessment &&
               key === "obstetricHistory" &&
-              Object.keys(finalData?.obstetricHistory)?.length
+              objectKeyCount(finalData?.obstetricHistory)
             ) {
               return (
                 <ObsHistoryListView
@@ -883,7 +885,7 @@ const PatientHistory = ({
     );
   };
 
-  return <View break={isDischargeSummary && isZydus()}>{renderPatientHistoryPrint()}</View>;
+  return <View break={isDischargeSummary}>{renderPatientHistoryPrint()}</View>;
 };
 
 export default PatientHistory;

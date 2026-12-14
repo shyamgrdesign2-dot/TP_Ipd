@@ -1,0 +1,55 @@
+/* ActionGroup: inline icon actions that fold into a kebab in a narrow header. */
+.group {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--tesseract-space-2);
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.slot,
+.more,
+.moreAll,
+.extra {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Wide header: everything inline, no kebab. */
+.group[data-collapse="auto"] > .more,
+.group[data-collapse="never"] > .more {
+  display: none;
+}
+
+/* Always collapsed: primaries + kebab. */
+.group[data-collapse="always"] > .slot[data-role="secondary"] {
+  display: none;
+}
+
+/* Narrow header (iPad portrait cards, 480 phones, narrow drawers). */
+@container v2-head (width < 560px) {
+  .group[data-collapse="auto"] > .slot[data-role="secondary"] {
+    display: none;
+  }
+
+  .group[data-collapse="auto"] > .more {
+    display: inline-flex;
+  }
+}
+
+/* Folds everything (Edit included) into one kebab only on a very narrow header. */
+.moreAll {
+  display: none !important;
+}
+
+@container v2-head (width < 440px) {
+  .group[data-collapse="auto"] > .slot,
+  .group[data-collapse="auto"] > .more {
+    display: none !important;
+  }
+
+  .group[data-collapse="auto"] > .moreAll {
+    display: inline-flex !important;
+  }
+}

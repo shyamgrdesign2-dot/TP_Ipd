@@ -1,15 +1,18 @@
-import { Button } from "antd";
+import IpdPageHeader from "../../presentation/IpdPageHeader";
+import { Button, TPIcon } from "@dhspl-tatvacare/tesseract-ui";
 import "./SubHeader.scss";
-import { defaultIcons } from "../../../../assets/images/icons";
 import { useNavigate } from "react-router-dom";
 import { useFeatureIsOn } from "@growthbook/growthbook-react";
 import { GB_NEW_IPD_ZYDUS } from "../../../../utils/constants";
+import { isGenxIntegratedIpdHospital } from "../../../../utils/utils";
 
 const SubHeader = ({ headerTitle, showAddAdmission = true, actions = null }) => {
   const isNewIPDZydusAccessableFromGB = useFeatureIsOn(
     GB_NEW_IPD_ZYDUS
   );
   const navigate = useNavigate();
+  const shouldShowAddAdmission =
+    showAddAdmission && !isGenxIntegratedIpdHospital();
 
   const handleAddAdmission = () => {
     if(isNewIPDZydusAccessableFromGB) {
@@ -20,13 +23,15 @@ const SubHeader = ({ headerTitle, showAddAdmission = true, actions = null }) => 
   };
 
   return (
-    <div className="sub-header">
-      <div className="sub-header-content">{headerTitle}</div>
-      {(showAddAdmission) && (
+    <IpdPageHeader title={headerTitle}>
+      {shouldShowAddAdmission && (
         <div>
         <Button
-          type="primary"
-          icon={<img src={defaultIcons.plusIcon} alt="+" />}
+          variant="solid"
+          theme="primary"
+          surface="dark"
+          size="md"
+          leftIcon={<TPIcon name="essential:add" size={20} />}
           onClick={handleAddAdmission}
           className="add-admission-button"
         >
@@ -35,7 +40,7 @@ const SubHeader = ({ headerTitle, showAddAdmission = true, actions = null }) => 
         </div>
       )}
       {actions}
-    </div>
+    </IpdPageHeader>
   );
 };
 

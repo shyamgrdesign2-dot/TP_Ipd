@@ -1,6 +1,8 @@
 import { createAsyncThunk, createSlice, current } from "@reduxjs/toolkit";
 import ApiOtNotes from "../../api/services/ipd/ApiOtNotes";
 import ApiSurgical from "../../api/services/ApiSurgical";
+import ApiIpdService from "../../api/services/ipd/ipdService";
+import { isGenxIntegratedIpdHospital } from "../../utils/utils";
 
 export const initialState = {
   otNotesData: {},
@@ -16,6 +18,11 @@ export const initialState = {
     surgeryStartTime: "",
     surgeryEndTime: "",
     diagnosis: null,
+    // GenX (Zydus/MAHE) only — selected lookup entries {lookUpId, lookupName, lookupCode}
+    surgeryClassification: null,
+    surgeryGrade: null,
+    // Zydus/MAHE — the picked GenX service {serviceMasterId, name}; OT request serviceId source
+    genxService: null,
   },
   surgeryTeam: {
     primarySurgeon: [],
@@ -30,18 +37,77 @@ export const initialState = {
   postOperativeNotes: {},
   surgeryProcedureOptions: [],
   surgeryProcedureOptionsLoading: false,
+  surgeryClassificationOptions: [],
+  surgeryGradeOptions: [],
+  // Zydus/MAHE — GenX employee-master surgeons for the Primary Surgeon single select
+  genxSurgeonOptions: [],
 };
+
+const toLookupEntityList = (result) =>
+  Array.isArray(result?.lookUpEntityList)
+    ? result.lookUpEntityList
+    : Array.isArray(result?.data?.lookUpEntityList)
+    ? result.data.lookUpEntityList
+    : [];
 
 export const searchSurgeryProcedures = createAsyncThunk(
   "otNotes/searchSurgeryProcedures",
   async (query) => {
     try {
+      // Zydus/MAHE — options come from the GenX service master (INVASIVE_PROCEDURE); its
+      // serviceMasterId is what the OT request sends as serviceId. Normalized to the
+      // {id, name} shape the rest of the flow expects.
+      if (isGenxIntegratedIpdHospital()) {
+        const result = await ApiSurgical.searchGenxInvasiveProcedures(
+          query || ""
+        );
+        return (Array.isArray(result) ? result : [])
+          .filter((item) => item?.serviceName)
+          .map((item) => ({
+            id: item.serviceMasterId,
+            serviceMasterId: item.serviceMasterId,
+            name: item.serviceName,
+            serviceCode: item.serviceCode,
+          }));
+      }
       const result = await ApiSurgical.searchExamination(query || "");
 
       return Array.isArray(result) ? result : [];
     } catch (error) {
       throw Error(error);
     }
+  }
+);
+
+export const getGenxSurgeonOptions = createAsyncThunk(
+  "otNotes/getGenxSurgeonOptions",
+  async () => {
+    const result = await ApiSurgical.searchGenxSurgeons();
+    return (Array.isArray(result) ? result : [])
+      .filter((item) => item?.empFullName)
+      .map((item) => ({
+        employeeId: item.employeeId,
+        empNo: item.empNo,
+        name: item.empFullName,
+      }));
+  }
+);
+
+export const getSurgeryClassificationOptions = createAsyncThunk(
+  "otNotes/getSurgeryClassificationOptions",
+  async () => {
+    const result = await ApiIpdService.getGenxLookupByType(
+      "SURGERY_CLASSIFICATION"
+    );
+    return toLookupEntityList(result);
+  }
+);
+
+export const getSurgeryGradeOptions = createAsyncThunk(
+  "otNotes/getSurgeryGradeOptions",
+  async () => {
+    const result = await ApiIpdService.getGenxLookupByType("SURGERY_GRADE");
+    return toLookupEntityList(result);
   }
 );
 
@@ -135,6 +201,15 @@ const otNotesSlice = createSlice({
     setDiagnosis: (state, action) => {
       state.surgeryDetails.diagnosis = action.payload || null;
     },
+    setSurgeryClassification: (state, action) => {
+      state.surgeryDetails.surgeryClassification = action.payload || null;
+    },
+    setGenxSurgeryService: (state, action) => {
+      state.surgeryDetails.genxService = action.payload || null;
+    },
+    setSurgeryGrade: (state, action) => {
+      state.surgeryDetails.surgeryGrade = action.payload || null;
+    },
     setSurgeryTeam: (state, action) => {
       state.surgeryTeam[action.payload.roleId] = action.payload.value || (action.payload.roleId === "anaesthesiologist" ? "" : []);
     },
@@ -202,6 +277,10 @@ const otNotesSlice = createSlice({
             selectedOtNote.surgeryDetails.surgeryStartTime || "",
           surgeryEndTime: selectedOtNote.surgeryDetails.surgeryEndTime || "",
           diagnosis: selectedOtNote.surgeryDetails.diagnosis || null,
+          surgeryClassification:
+            selectedOtNote.surgeryDetails.surgeryClassification || null,
+          surgeryGrade: selectedOtNote.surgeryDetails.surgeryGrade || null,
+          genxService: selectedOtNote.surgeryDetails.genxService || null,
         };
       }
 
@@ -278,6 +357,9 @@ const otNotesSlice = createSlice({
         surgeryStartTime: "",
         surgeryEndTime: "",
         diagnosis: null,
+        surgeryClassification: null,
+        surgeryGrade: null,
+        genxService: null,
       };
       state.surgeryTeam = {
         primarySurgeon: [],
@@ -308,6 +390,24 @@ const otNotesSlice = createSlice({
       .addCase(searchSurgeryProcedures.rejected, (state) => {
         state.surgeryProcedureOptionsLoading = false;
         state.surgeryProcedureOptions = [];
+      })
+      .addCase(getGenxSurgeonOptions.fulfilled, (state, action) => {
+        state.genxSurgeonOptions = action.payload || [];
+      })
+      .addCase(getGenxSurgeonOptions.rejected, (state) => {
+        state.genxSurgeonOptions = [];
+      })
+      .addCase(getSurgeryClassificationOptions.fulfilled, (state, action) => {
+        state.surgeryClassificationOptions = action.payload || [];
+      })
+      .addCase(getSurgeryClassificationOptions.rejected, (state) => {
+        state.surgeryClassificationOptions = [];
+      })
+      .addCase(getSurgeryGradeOptions.fulfilled, (state, action) => {
+        state.surgeryGradeOptions = action.payload || [];
+      })
+      .addCase(getSurgeryGradeOptions.rejected, (state) => {
+        state.surgeryGradeOptions = [];
       })
       .addCase(getOtNotesData.pending, (state) => {
         state.loading = true;
@@ -365,6 +465,9 @@ export const {
   setSurgeryStartTime,
   setSurgeryEndTime,
   setDiagnosis,
+  setSurgeryClassification,
+  setSurgeryGrade,
+  setGenxSurgeryService,
   setSurgeryTeam,
   setOperativeNotes,
   setIntraOperativeNotes,

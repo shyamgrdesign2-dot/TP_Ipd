@@ -1,0 +1,112 @@
+/* Admission Assessment print preview page (v2 chrome). Tokens only, no shadows, container
+   based layout (actions beside the preview when there is room, stacked otherwise). */
+
+.page {
+  min-height: 100vh;
+  background: var(--tesseract-bg-page-subtle);
+}
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--tesseract-space-3);
+  min-height: 56px;
+  padding: var(--tesseract-space-2) var(--tesseract-space-3);
+  background: var(--tesseract-bg-surface);
+  border-bottom: 1px solid var(--tesseract-border-neutral);
+}
+
+.title {
+  margin: 0;
+  min-width: 0;
+  font-family: var(--tesseract-font-heading);
+  font-size: var(--v2-hero-size);
+  line-height: var(--v2-hero-lh);
+  font-weight: var(--tesseract-weight-semibold);
+  color: var(--v2-fg-title);
+  overflow-wrap: anywhere;
+}
+
+.body {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: var(--v2-space);
+  container: v2-print-preview / inline-size;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--v2-space);
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+@container v2-print-preview (min-width: 760px) {
+  .layout {
+    grid-template-columns: 280px minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .actions {
+    position: sticky;
+    top: 72px;
+  }
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--tesseract-space-2);
+  padding: var(--v2-space);
+  background: var(--tesseract-bg-surface);
+  border: 1px solid var(--tesseract-border-neutral);
+  border-radius: var(--tesseract-radius-12);
+}
+
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tesseract-space-2);
+  min-width: 0;
+}
+
+.previewTitle {
+  margin: 0;
+  font-family: var(--tesseract-font-heading);
+  font-size: var(--v2-record-size);
+  line-height: var(--v2-record-lh);
+  font-weight: var(--tesseract-weight-semibold);
+  color: var(--v2-fg-title);
+}
+
+.pdfFrame {
+  min-width: 0;
+  overflow: hidden;
+  background: var(--tesseract-bg-surface);
+  border: 1px solid var(--tesseract-border-neutral);
+  border-radius: var(--tesseract-radius-12);
+}
+
+.pdfPages {
+  position: relative;
+  width: 100%;
+  min-height: 320px;
+}
+
+.pdfPage + .pdfPage {
+  border-top: 1px solid var(--tesseract-border-soft);
+}
+
+.pdfState {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 320px;
+  color: var(--v2-fg-meta) !important;
+}

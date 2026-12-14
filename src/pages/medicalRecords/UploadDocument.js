@@ -1,4 +1,5 @@
 import { Button, Card, DatePicker, Input, Select, message } from "antd";
+import { LinkOutlined, ReloadOutlined } from "@ant-design/icons";
 import { useEffect, useRef, useState } from "react";
 import emptyBg from "./../../assets/images/empty-bg.svg";
 import emptyFile from "./../../assets/images/empty-file.svg";
@@ -34,6 +35,8 @@ import {
 } from "./utils/helper";
 // Updated to use Redux
 import { uploadMedicalRecordDocument, getMedicalRecordsDocuments } from "../../redux/ipd/medicalRecordsSlice";
+import { getShortLink } from "../../redux/shortLinkSlice";
+import QRCodeGenerator from "../ipd/snapRx/components/QRCodeGenerator";
 import {
   SUPPORTED_IMAGE_TYPES,
   SUPPORTED_VIDEO_TYPES,
@@ -41,11 +44,36 @@ import {
   MAX_DOCUMENT_FILE_SIZE,
   MAX_VIDEO_FILE_SIZE,
   VIDEO_THUMBNAIL_TIME,
-  MESSAGE_KEY
+  MESSAGE_KEY,
+  PERSISTANT_STORAGE_KEY_AUTH_TOKEN,
+  PERSISTANT_STORAGE_KEY_GENX_TOKEN
 } from "../../utils/constants";
+
+const getStoredToken = (storageKey) => {
+  try {
+    const token = localStorage.getItem(storageKey);
+    return token ? JSON.parse(token) : "";
+  } catch (e) {
+    return "";
+  }
+};
+
+const MOBILE_MEDICAL_RECORDS_UPLOAD_ORIGIN =
+  "https://pm-doctor-portal-ipd-uat.tatvacare.in";
+
+const buildMobileMedicalRecordsUploadUrl = (origin, params) => {
+  const uploadUrl = new URL("/mobile/upload-medical-records/", origin);
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== "") {
+      uploadUrl.searchParams.set(key, String(value));
+    }
+  });
+  return uploadUrl.toString();
+};
 
 const UploadDocument = ({
   onClose,
+  onDirectClose,
   handleDrawerUploadDoc,
   shouldShowDeletePopup,
   setShowDeletePopup,
@@ -86,9 +114,80 @@ const UploadDocument = ({
   const [isFileLimitError, setIsFileLimitError] = useState(false);
   const [isFileTypeError, setIsFileTypeError] = useState(null);
   const [loader, setLoader] = useState(false);
+  const [mobileUploadQrUrl, setMobileUploadQrUrl] = useState("");
+  const [mobileUploadFullUrl, setMobileUploadFullUrl] = useState("");
+  const [isRefreshingRecords, setIsRefreshingRecords] = useState(false);
 
   const [recordData, setRecordData] = useState([]);
   const fileInputRef = useRef(null);
+
+  useEffect(() => {
+    if (
+      !isIPDMedicalRecords ||
+      isEditDocument ||
+      !ipdPatientId ||
+      !ipdAdmissionId
+    ) {
+      setMobileUploadQrUrl("");
+      setMobileUploadFullUrl("");
+      return;
+    }
+
+    const authToken = getStoredToken(PERSISTANT_STORAGE_KEY_AUTH_TOKEN);
+    const genxAccessToken = getStoredToken(PERSISTANT_STORAGE_KEY_GENX_TOKEN);
+    if (!authToken) {
+      setMobileUploadQrUrl("");
+      setMobileUploadFullUrl("");
+      return;
+    }
+
+    const qrData = {
+      type: "ipd_medical_records_upload",
+      patientId: ipdPatientId,
+      admissionId: ipdAdmissionId,
+      doctorId: userId,
+      timestamp: new Date().toISOString(),
+      authToken,
+      genxAccessToken,
+      patientName: patientDetails?.details?.name,
+      patientGender: patientDetails?.details?.gender,
+      patientAge: patientDetails?.details?.age,
+      patientPhone:
+        patientDetails?.details?.phone || patientDetails?.details?.contact,
+    };
+
+    const currentTabUploadUrl = buildMobileMedicalRecordsUploadUrl(
+      window.location.origin,
+      qrData
+    );
+    const shortLinkTargetUrl = buildMobileMedicalRecordsUploadUrl(
+      MOBILE_MEDICAL_RECORDS_UPLOAD_ORIGIN,
+      qrData
+    );
+
+    setMobileUploadFullUrl(currentTabUploadUrl);
+    setMobileUploadQrUrl("");
+    dispatch(getShortLink(shortLinkTargetUrl))
+      .unwrap()
+      .then((shortUrl) => {
+        setMobileUploadQrUrl(shortUrl || "");
+      })
+      .catch((error) => {
+        console.error(
+          "Failed to create medical records mobile upload short link:",
+          error
+        );
+        setMobileUploadQrUrl("");
+      });
+  }, [
+    dispatch,
+    ipdAdmissionId,
+    ipdPatientId,
+    isEditDocument,
+    isIPDMedicalRecords,
+    patientDetails,
+    userId,
+  ]);
 
   const updateRecordData = async () => {
     const updatedRecord = await Promise.all(
@@ -243,6 +342,15 @@ const UploadDocument = ({
 
   const toggleDeletePopup = () => {
     setShowDeletePopup(false);
+  };
+
+  const clearUploadState = () => {
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+    setIsEditDocument(false);
+    setFilesData([]);
+    setRecordData([]);
   };
 
   const handleDeleteRecord = (index) => {
@@ -601,14 +709,9 @@ const UploadDocument = ({
   };
 
   const handleLeaveBtn = () => {
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
     handleDrawerUploadDoc();
-    setIsEditDocument(false)
+    clearUploadState();
     toggleDeletePopup();
-    setFilesData([]);
-    setRecordData([]);
     // if (isAndroid && !isBrowser) {
     //   deleteDocsUploadedFromAndroid(patient_data.patient_unique_id);
     // }
@@ -618,6 +721,98 @@ const UploadDocument = ({
     if (fileInputRef.current) {
       fileInputRef.current.click();
     }
+  };
+
+  const handleRefreshRecords = async () => {
+    if (!ipdPatientId || !ipdAdmissionId) {
+      return;
+    }
+
+    let shouldCloseAfterRefresh = false;
+    setIsRefreshingRecords(true);
+    try {
+      await dispatch(
+        getMedicalRecordsDocuments({
+          patientId: ipdPatientId,
+          admissionId: ipdAdmissionId,
+          category: "medical_records",
+        })
+      ).unwrap();
+      clearUploadState();
+      setShowDeletePopup(false);
+      shouldCloseAfterRefresh = true;
+    } catch (error) {
+      message.error("Failed to refresh medical records");
+    } finally {
+      setIsRefreshingRecords(false);
+    }
+
+    if (shouldCloseAfterRefresh) {
+      if (onDirectClose) {
+        onDirectClose();
+      } else {
+        handleDrawerUploadDoc();
+      }
+    }
+  };
+
+  const renderMobileUploadQr = () => {
+    if (!isIPDMedicalRecords || isEditDocument) {
+      return null;
+    }
+
+    return (
+      <div className="upload-document-mobile-qr">
+        <div>
+          <div className="upload-document-mobile-qr-title">
+            Upload from mobile
+          </div>
+          <div className="upload-document-mobile-qr-description">
+            Scan this QR to add reports using camera or gallery.
+          </div>
+        </div>
+        <div className="upload-document-mobile-qr-stack">
+          <QRCodeGenerator data={mobileUploadQrUrl} size={112} />
+          <Button
+            type="text"
+            className="upload-document-mobile-refresh"
+            icon={<ReloadOutlined />}
+            loading={isRefreshingRecords}
+            onClick={handleRefreshRecords}
+          >
+            Refresh records
+          </Button>
+          {mobileUploadFullUrl ? (
+            <a
+              className="upload-document-mobile-shortlink"
+              href={mobileUploadFullUrl}
+              target="_blank"
+              rel="noreferrer"
+              title={mobileUploadFullUrl}
+            >
+              <LinkOutlined />
+              <span>
+                {mobileUploadQrUrl
+                  ? mobileUploadQrUrl.replace(/^https?:\/\//, "")
+                  : "Open upload link"}
+              </span>
+            </a>
+          ) : null}
+        </div>
+      </div>
+    );
+  };
+
+  const renderUploadOptionDivider = () => {
+    if (!isIPDMedicalRecords || isEditDocument) {
+      return null;
+    }
+
+    return (
+      <div className="upload-document-option-divider">
+        <span>or</span>
+      </div>
+    );
   };
 
   return (
@@ -657,33 +852,37 @@ const UploadDocument = ({
           </Button>
         </div>
 
-        <div style={{ padding: "20px" }}>
+        <div style={{ padding: "20px", display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
           {!isEditDocument ? (
-            <Button
-              className="btn-41 btn ant-btn-text btn-input"
-              style={{ display: "flex", alignItems: "center", gap: "5px" }}
-              onClick={handleFileInputClick}
-            >
-              {/* {isAndroid && !isBrowser ? (
-                <div
-                  ref={fileInputRef}
-                  onClick={handleUploadDocPopup}
-                  style={{ display: "none" }}
-                />
-              ) : ( */}
-                <input
-                  type="file"
-                  multiple
-                  ref={fileInputRef}
-                  onChange={handleFileUpload}
-                  accept="image/png, image/jpeg, image/jpg, image/gif, application/pdf, video/mp4, video/quicktime, video/x-msvideo"
-                  style={{ display: "none" }}
-                  disabled={filesData.length >= 5}
-                />
-              {/* )} */}
-              <i className="icon-upload" />
-              <span>Upload new report</span>
-            </Button>
+            <div className="upload-document-actions">
+              <Button
+                className="btn-41 btn ant-btn-text btn-input upload-document-local-upload"
+                style={{ display: "flex", alignItems: "center", gap: "5px" }}
+                onClick={handleFileInputClick}
+              >
+                {/* {isAndroid && !isBrowser ? (
+                  <div
+                    ref={fileInputRef}
+                    onClick={handleUploadDocPopup}
+                    style={{ display: "none" }}
+                  />
+                ) : ( */}
+                  <input
+                    type="file"
+                    multiple
+                    ref={fileInputRef}
+                    onChange={handleFileUpload}
+                    accept="image/png, image/jpeg, image/jpg, image/gif, application/pdf, video/mp4, video/quicktime, video/x-msvideo"
+                    style={{ display: "none" }}
+                    disabled={filesData.length >= 5}
+                  />
+                {/* )} */}
+                <i className="icon-upload" />
+                <span>Upload new report</span>
+              </Button>
+              {renderUploadOptionDivider()}
+              {renderMobileUploadQr()}
+            </div>
           ) : null}
         </div>
 

@@ -1,0 +1,113 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Mulish:wght@400;500;600;700;800&display=swap");
+
+// LayoutWithMenu renders auxPanel inside `.aux-rail` on `.patient-details-content.with-aux`.
+// shared_ui ships the markup but not these layout rules yet.
+.patient-details-menu-container .patient-details-content.with-aux {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) 381px;
+  column-gap: 24px;
+  align-items: start;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box;
+}
+
+.patient-details-menu-container .patient-details-content.with-aux > .sections {
+  grid-column: 1;
+  min-width: 0;
+}
+
+.patient-details-menu-container .patient-details-content.with-aux > .aux-rail {
+  grid-column: 2;
+  grid-row: 1 / -1;
+  position: sticky;
+  top: var(--sticky-top, 88px);
+  align-self: start;
+  width: 381px;
+  height: calc(100dvh - var(--sticky-top, 88px) - 16px);
+  max-height: calc(100dvh - var(--sticky-top, 88px) - 16px);
+  overflow: hidden;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow:
+    0 9.055px 20.374px -6.791px rgba(24, 39, 75, 0.12),
+    0 13.582px 47.539px -4.527px rgba(24, 39, 75, 0.12);
+  z-index: 2;
+}
+
+.patient-details-menu-container .patient-details-content.with-aux > :not(.sections):not(.aux-rail) {
+  grid-column: 1;
+}
+
+.patient-details-menu-container .aux-rail {
+  --tp-slate-100: #f1f1f5;
+  --tp-slate-200: #e2e2ea;
+  --tp-slate-400: #a2a2a8;
+  --tp-slate-600: #545460;
+  --tp-slate-700: #334155;
+  --tp-blue-500: #4b4ad5;
+  --tp-blue-600: #3c3bb5;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-heading: "Mulish", "Inter", system-ui, sans-serif;
+
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+
+  .vrx-canvas,
+  .vrx-canvas * {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .vrx-cn-secondary-blue {
+    background: #ffffff;
+    color: var(--tp-blue-600);
+    border: 1px solid var(--tp-blue-500);
+    transition: background 160ms ease, border-color 160ms ease;
+  }
+
+  .vrx-cn-secondary-blue:hover:not(:disabled) {
+    background: #eff6ff;
+    border-color: var(--tp-blue-600);
+  }
+
+  .vrx-canvas {
+    height: 100%;
+  }
+
+  .vrx-cn-tabs {
+    width: 100%;
+  }
+
+  .vrx-cn-emr-shell {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .vrx-canvas .emrShellInner {
+    padding: 8px 10px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .patient-details-menu-container .patient-details-content.with-aux {
+    grid-template-columns: 1fr;
+  }
+
+  .patient-details-menu-container .patient-details-content.with-aux > .aux-rail {
+    grid-column: 1;
+    grid-row: auto;
+    position: fixed;
+    top: 72px;
+    right: 0;
+    width: 100vw;
+    height: calc(100dvh - 72px);
+    max-height: calc(100dvh - 72px);
+    border-radius: 0;
+    z-index: 1001;
+  }
+}

@@ -1,58 +1,38 @@
-import React, {
-  useState,
-  useMemo,
-  useEffect,
-  useCallback,
-  useRef,
-} from "react";
+import React from "react";
 import { createRemoteComponent } from "../../../shared/remoteComponents";
 import { defaultIcons as otNotesIcons } from "../../../assets/images/indices";
-import { useDispatch, useSelector } from "react-redux";
-import { setPostOperativeNotes } from "../../../redux/ipd/otNotesSlice";
-import { fetchFilters } from "../../../redux/ipd/inPatientsSlice";
 import { Select } from "antd";
 import { isEmptyRichText, hasNoData } from "../../../utils/utils";
-import { useTemplateManagement } from "../../../hooks/useTemplateManagement";
 import { defaultIcons as defaultAssetIcons } from "../../../assets/images/icons";
-import { useLocation } from "react-router-dom";
-import { useVoiceAiRecordingComplete } from "../../../hooks/useVoiceAiRecordingComplete";
+import usePostOperativeNotesController from "./usePostOperativeNotesController";
+import { buildWardOptions } from "./otNotesHelpers";
 const CollapsibleWrapper = createRemoteComponent("CollapsibleWrapper");
 const RichTextEditWrapper = createRemoteComponent("RichTextEditWrapper");
 
 const PostOperativeNotes = (props) => {
-  const { isEditable = true, sectionData } = props || {};
-  const { state } = useLocation();
-  const { patientDetails } = state || {};
-  let { postOperativeNotes = {} } = useSelector((state) => state.otNotes);
-  postOperativeNotes = props.postOperativeNotes || postOperativeNotes;
-  const { profile } = useSelector((state) => state.doctors);
-  const [autoFillTextToAppend, setAutoFillTextToAppend] = useState({});
-  const dispatch = useDispatch();
+  // Behaviour (redux reads, wards, templates, Voice AI, erase) lives in
+  // usePostOperativeNotesController; the ward option list comes from otNotesHelpers.
   const {
-    filters: { ward: wardFilters },
-  } = useSelector((state) => state.inPatients);
-  const handleChange = useCallback(
-    (value, key) => {
-      dispatch(setPostOperativeNotes({ key, value }));
-    },
-    [dispatch]
-  );
-
-  const wards = useMemo(() => {
-    return (
-      wardFilters?.map((ward) => ({
-        id: ward.id,
-        name: ward.title,
-      })) || []
-    );
-  }, [wardFilters]);
+    isEditable,
+    sectionData,
+    postOperativeNotes,
+    autoFillTextToAppend,
+    wards,
+    handlePostOpDestinationChange,
+    patientId,
+    admissionId,
+    additionalInstructionsValue,
+    handleAdditionalInstructionsOnChange,
+    additionalInstructionsTemplate,
+    handleAdditionalInstructionsOnErase,
+    handleSetAutoFillTextToAppend,
+    handleAIRecordingComplete,
+  } = usePostOperativeNotesController(props);
 
   const renderPostOpDestination = (data) => {
-    const options = (wards || []).map((item) => ({
-      key: JSON.stringify(item),
-      value: item.name,
-      label: <div key={item.id || item.masterId}>{item.name}</div>,
-    }));
+    const options = buildWardOptions(wards, (item) => (
+      <div key={item.id || item.masterId}>{item.name}</div>
+    ));
     if (!isEditable) {
       return (
         <div className="ipdot-ion-metrics-container">
@@ -76,123 +56,12 @@ const PostOperativeNotes = (props) => {
           placeholder={data?.placeholder}
           options={options}
           value={postOperativeNotes?.[data?.id]?.value || undefined}
-          onChange={(val) =>
-            dispatch(setPostOperativeNotes({ key: data?.id, value: val }))
-          }
+          onChange={(val) => handlePostOpDestinationChange(data, val)}
         />
       </div>
     );
   };
 
-  const doctorId =
-    patientDetails?.doctor?.id || profile?.id || profile?.um_id || null;
-  const patientId = patientDetails?.details?.id || null;
-  const admissionId = patientDetails?.admissionId || null;
-  const { submitVoiceAiRecording } = useVoiceAiRecordingComplete({
-    patientId,
-    admissionId,
-  });
-  const defaultRichText = useMemo(
-    () => [
-      {
-        type: "paragraph",
-        children: [{ text: "" }],
-      },
-    ],
-    []
-  );
-
-  const getFieldValue = useCallback(
-    (key) => {
-      const value =
-        props.postOperativeNotes?.[key] ?? postOperativeNotes?.[key];
-      if (Array.isArray(value) && value.length) {
-        return value;
-      }
-      if (value?.value && Array.isArray(value.value) && value.value.length) {
-        return value.value;
-      }
-      return defaultRichText;
-    },
-    [postOperativeNotes, props.postOperativeNotes, defaultRichText]
-  );
-
-  // Memoize the initial value to prevent infinite loops
-  // Depend on actual Redux values, not the function
-  const additionalInstructionsValue = useMemo(() => {
-    const value =
-      props.postOperativeNotes?.["additionalInstructions"] ??
-      postOperativeNotes?.["additionalInstructions"];
-    if (Array.isArray(value) && value.length) {
-      return value;
-    }
-    if (value?.value && Array.isArray(value.value) && value.value.length) {
-      return value.value;
-    }
-    return defaultRichText;
-  }, [postOperativeNotes, props.postOperativeNotes, defaultRichText]);
-
-  // Use ref to store the latest handleChange to prevent callback recreation
-  const handleChangeRef = useRef(handleChange);
-  useEffect(() => {
-    handleChangeRef.current = handleChange;
-  }, [handleChange]);
-
-  // Memoize onChange callbacks to prevent infinite loops
-  // Use ref to avoid dependency on handleChange
-  const handleAdditionalInstructionsOnChange = useCallback(
-    (val) => {
-      handleChangeRef.current(val, "additionalInstructions");
-    },
-    [] // Empty deps - use ref to get latest handleChange
-  );
-
-  const getAdditionalInstructionsValue = useCallback(
-    () => additionalInstructionsValue,
-    [additionalInstructionsValue]
-  );
-
-  const additionalInstructionsTemplate = useTemplateManagement({
-    moduleName: "postOperativeAdditionalInstructions",
-    templateSite: "ipd",
-    doctorId,
-    isEditable,
-    moduleType: "richText",
-    getCurrentValue: getAdditionalInstructionsValue,
-    onValueChange: handleAdditionalInstructionsOnChange,
-  });
-
-  const handleAdditionalInstructionsOnErase = useCallback(() => {
-    handleChangeRef.current(defaultRichText, "additionalInstructions");
-    setAutoFillTextToAppend((prev) => ({
-      ...prev,
-      ["additionalInstructions"]: ["clear"],
-    }));
-  }, [defaultRichText]); // Remove handleChange from deps, use ref instead
-
-  const handleSetAutoFillTextToAppend = useCallback((value) => {
-    setAutoFillTextToAppend((prev) => ({
-      ...prev,
-      ["additionalInstructions"]: value,
-    }));
-  }, []);
-
-  const handleAIRecordingComplete = useCallback(
-    (payload, callback) =>
-      submitVoiceAiRecording({
-        payload,
-        schemaKey: "OT_NOTES.postOperativeNotes.additionalInstructions",
-        previousOutput: getAdditionalInstructionsValue(),
-        selector: (data) => data?.notes || data,
-        onSuccess: (updatedNotes) => {
-          if (!isEmptyRichText(updatedNotes)) {
-            handleChange(updatedNotes, "additionalInstructions");
-          }
-        },
-        callback,
-      }),
-    [getAdditionalInstructionsValue, handleChange, submitVoiceAiRecording]
-  );
 
   const renderRichTextEditorWrapper = (data) => {
     const templateHandlers =

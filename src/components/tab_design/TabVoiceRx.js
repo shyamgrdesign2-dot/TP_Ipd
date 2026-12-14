@@ -3,7 +3,7 @@ import arrow from "../../assets/images/shaded-arrow.svg";
 import tryGenRxIcon from "../../assets/images/try-gen-rx.svg";
 
 const TabVoiceRx = ({ handleGenRxKnowMore, setIsGenRxDrawerVisible }) => {
-  const cdssWallpaper = `${process.env.PUBLIC_URL || ""}/static-media/cdss-wallpaper.gif`;
+  const cdssWallpaper = `${process.env.PUBLIC_URL || ""}/static-media/cdss-wallpaper.webp`;
   return (
     <div
       style={{

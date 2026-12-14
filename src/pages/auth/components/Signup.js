@@ -4,6 +4,7 @@ import {checkPediaExists, getSpecialityList, onboardUser} from "../authService";
 import "../auth.scss"; // Assuming the provided styles are in this CSS file
 import {Spin} from "antd";
 import params from "lodash";
+import { buildCentralAuthRedirectUrl } from "../../../utils/authRedirect";
 
 const Signup = ({reason, handleView, number}) => {
     const [mobileNumber, setMobileNumber] = useState(number === "null" ? "" : number);
@@ -371,7 +372,10 @@ const Signup = ({reason, handleView, number}) => {
         if (userOnboard?.data?.body?.pm_id != null && userOnboard?.data?.body?.sso_url !== "") {
 
             // already exists on practice as an assistant doctor
-            window.location.href = userOnboard?.data?.body?.sso_url + "&device_type=desktop";
+            window.location.href = buildCentralAuthRedirectUrl(
+                userOnboard?.data?.body?.sso_url,
+                "desktop"
+            );
         } else {
             setLoading(false);
             handleSwitch({view: 'clinic-setup'});

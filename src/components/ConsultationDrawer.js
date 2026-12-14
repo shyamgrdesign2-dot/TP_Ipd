@@ -23,7 +23,7 @@ import {
 } from "../api/services/ApiGenRx";
 import tutorialIcon from "../assets/images/tutorial-icon.svg";
 import documentIcon from "../assets/images/digitise-rx.svg";
-import genRxBg from "../assets/images/gen-rx-bg.gif";
+import genRxBg from "../assets/images/gen-rx-bg.webp";
 import genRxRecordIcon from "../assets/images/gen-rx-record.svg";
 import tatvaAiStrip from "../assets/images/apexAI.svg";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -53,6 +53,7 @@ import { services } from "../redux/doctorsSlice";
 import { deviceType, osName } from "react-device-detect";
 import SCBanner from "./SCBanner";
 import { setSelectAutofill } from "../redux/ddxSlice";
+import { finishLatestNeoVoiceConsultationForPatient } from "../api/services/ApiNeoSapienVoice";
 
 const GenRxTips = lazy(() => import("./GenRxTips"));
 
@@ -912,6 +913,9 @@ const ConsultationDrawer = ({ visible, onClose, handleGenRxKnowMore, labReportID
         : await dispatch(editCaseManager(sendData));
 
     if (action.meta.requestStatus === "fulfilled") {
+      void finishLatestNeoVoiceConsultationForPatient(
+        patient_data?.patient_unique_id
+      );
       message.open({
         key: MESSAGE_KEY,
         type: "",

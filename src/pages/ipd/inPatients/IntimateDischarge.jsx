@@ -18,6 +18,7 @@ import { useInfiniteScroll } from "./hooks/useInfiniteScroll";
 import { usePatientsData } from "./hooks/usePatientsData";
 import { useFiltersData } from "./hooks/useFiltersData";
 import { isDischargedByDischargeInfo } from "./dischargeStatusUtils";
+import { filterPatients, resolveSearchTerm } from "./patientListFilters";
 import {
   loadIPDFilters,
   saveIPDFilters,
@@ -27,7 +28,12 @@ import "./InPatients.scss";
 import {
   fetchPatientUniqueId,
 } from "../../../redux/ipd/ipdSlice";
-import { getTokenData } from "../../../utils/utils";
+import {
+  getIpdShowOnlyDoctorIds,
+  isGenxIntegratedIpdHospital,
+  getTokenData,
+  shouldShowOnlyCurrentDoctorInIpd,
+} from "../../../utils/utils";
 import { env } from "../../../EnvironmentConfig";
 import { GB_ZYDUS_USER, GB_NEW_IPD_ZYDUS } from "../../../utils/constants";
 
@@ -43,7 +49,10 @@ function IntimateDischarge() {
   const izZydusUser =
     String(getTokenData()?.hospital_business_id) ===
       String(env.zydus_business_id) && isZydusUserAccessableFromGB;
-  const canAccess = izZydusUser && isNewIpdZydusEnabled;
+  // Zydus and MAHE share a business id now — access for any GenX-integrated hospital,
+  // not "GenX but not Zydus" (that was always false after the id merge).
+  const isMaheUser = isGenxIntegratedIpdHospital();
+  const canAccess = (izZydusUser && isNewIpdZydusEnabled) || isMaheUser;
 
   useEffect(() => {
     if (!canAccess) {
@@ -87,13 +96,20 @@ function IntimateDischarge() {
   );
   const [filterResetKey, setFilterResetKey] = useState(0);
   const lastFetchParamsRef = useRef(null);
+  const shouldRestrictDoctorFilter = useMemo(
+    () => shouldShowOnlyCurrentDoctorInIpd(),
+    []
+  );
+  const showOnlyDoctorIds = useMemo(() => getIpdShowOnlyDoctorIds(), []);
+  const showDoctorFilter = !shouldRestrictDoctorFilter;
+  const showOnlyDoctorIdsFilter = showOnlyDoctorIds.join(",");
 
   const saveFiltersToSession = useCallback(() => {
     const currentFilters = {
       dateStatus,
       dateRange,
       inputSearchQuery,
-      selectedDoctors,
+      selectedDoctors: showDoctorFilter ? selectedDoctors : [],
       selectedWards,
     };
 
@@ -101,7 +117,7 @@ function IntimateDischarge() {
       dateStatus !== null ||
       dateRange !== null ||
       inputSearchQuery !== "" ||
-      selectedDoctors.length > 0 ||
+      (showDoctorFilter && selectedDoctors.length > 0) ||
       selectedWards.length > 0;
 
     if (hasActiveFilters) {
@@ -109,7 +125,14 @@ function IntimateDischarge() {
     } else {
       clearIPDFilters();
     }
-  }, [dateStatus, dateRange, inputSearchQuery, selectedDoctors, selectedWards]);
+  }, [
+    dateStatus,
+    dateRange,
+    inputSearchQuery,
+    selectedDoctors,
+    selectedWards,
+    showDoctorFilter,
+  ]);
 
   const debouncedSearchQuery = useDebounce(inputSearchQuery, 500);
   const {
@@ -144,18 +167,41 @@ function IntimateDischarge() {
     saveFiltersToSession();
   }, [saveFiltersToSession]);
 
+  useEffect(() => {
+    if (!showDoctorFilter && selectedDoctors.length > 0) {
+      setSelectedDoctors([]);
+    }
+  }, [showDoctorFilter, selectedDoctors.length]);
+
+  // Search, ward and date are applied client-side (see
+  // intimateDischargePatientsData), so they are deliberately not sent to the
+  // API. Only the doctor scope is, because it also carries the caller's
+  // visibility permission.
   const fetchParams = useMemo(
     () => ({
       ...filterParams,
-      startDate: dateRange ? dateRange.startDate : "",
-      endDate: dateRange ? dateRange.endDate : "",
+      page: 1,
+      limit: 100,
+      search: "",
+      startDate: "",
+      endDate: "",
       doctorIdsFilter:
-        selectedDoctors.length > 0 ? selectedDoctors.join(",") : allDoctorIds,
-      ward: selectedWards.length > 0 ? selectedWards.join(",") : "",
+        !showDoctorFilter
+          ? showOnlyDoctorIdsFilter
+          : selectedDoctors.length > 0
+          ? selectedDoctors.join(",")
+          : allDoctorIds,
+      ward: "",
       isDischarged: false,
       isIntimateDischarged: true,
     }),
-    [filterParams, dateRange, selectedDoctors, selectedWards, allDoctorIds]
+    [
+      filterParams,
+      selectedDoctors,
+      allDoctorIds,
+      showOnlyDoctorIdsFilter,
+      showDoctorFilter,
+    ]
   );
 
   useEffect(() => {
@@ -169,11 +215,6 @@ function IntimateDischarge() {
     fetchData(fetchParams);
   }, [fetchParams, fetchData, loadingMore, patientsLoading, canAccess]);
 
-  useEffect(() => {
-    if (!canAccess) return;
-    resetData();
-    updateFilters({ search: debouncedSearchQuery });
-  }, [debouncedSearchQuery, resetData, updateFilters, canAccess]);
 
   const onSearch = useCallback((query) => {
     setInputSearchQuery(query);
@@ -199,7 +240,7 @@ function IntimateDischarge() {
                 patient_unique_id: res?.payload?.patientUniqueId,
               },
               isEditable: false,
-              activeTab: patientData?.referral ? "crossReferral" : "assessment",
+              activeTab: "assessment",
               fromTab: "intimateDischarge",
             },
           });
@@ -273,21 +314,16 @@ function IntimateDischarge() {
     setPickerModal(false);
   }, []);
 
-  const handleDoctorFilterChange = useCallback(
-    (doctorIds) => {
-      setSelectedDoctors(doctorIds);
-      resetData();
-    },
-    [resetData]
-  );
+  // Ward and date no longer form part of fetchParams, so resetting the store
+  // here would empty the table without triggering a refetch. The doctor scope
+  // still changes fetchParams, which refetches on its own.
+  const handleDoctorFilterChange = useCallback((doctorIds) => {
+    setSelectedDoctors(doctorIds);
+  }, []);
 
-  const handleWardFilterChange = useCallback(
-    (wardIds) => {
-      setSelectedWards(wardIds);
-      resetData();
-    },
-    [resetData]
-  );
+  const handleWardFilterChange = useCallback((wardIds) => {
+    setSelectedWards(wardIds);
+  }, []);
 
   const handleClearAllFilters = useCallback(() => {
     setSelectedDoctors([]);
@@ -297,19 +333,34 @@ function IntimateDischarge() {
     setInputSearchQuery("");
     setFilterResetKey((prev) => prev + 1);
     clearIPDFilters();
-    resetData();
-  }, [resetData]);
+  }, []);
 
   const hasActiveFilters =
-    selectedDoctors.length > 0 ||
+    (showDoctorFilter && selectedDoctors.length > 0) ||
     selectedWards.length > 0 ||
     dateRange !== null ||
     inputSearchQuery !== "";
 
   const intimateDischargePatientsData = useMemo(
     () =>
-      patientsData.filter((patient) => !isDischargedByDischargeInfo(patient)),
-    [patientsData]
+      filterPatients({
+        patients: patientsData,
+        search: resolveSearchTerm(inputSearchQuery, debouncedSearchQuery),
+        selectedDoctors,
+        selectedWards,
+        wards,
+        dateRange,
+        basePredicate: (patient) => !isDischargedByDischargeInfo(patient),
+      }),
+    [
+      patientsData,
+      inputSearchQuery,
+      debouncedSearchQuery,
+      selectedDoctors,
+      selectedWards,
+      wards,
+      dateRange,
+    ]
   );
 
   if (!canAccess) {
@@ -324,6 +375,7 @@ function IntimateDischarge() {
           <Row className="justify-content-between align-items-center filters">
             <FilterControls
               searchQuery={inputSearchQuery}
+              appliedSearchQuery={resolveSearchTerm(inputSearchQuery, debouncedSearchQuery)}
               onSearchChange={onSearch}
               onSearchClear={() => onSearch("")}
               doctors={doctors}
@@ -342,10 +394,12 @@ function IntimateDischarge() {
               filterResetKey={filterResetKey}
               hasActiveFilters={hasActiveFilters}
               onClearAllFilters={handleClearAllFilters}
+              showDoctorFilter={showDoctorFilter}
             />
           </Row>
 
           <PatientsTable
+            tableFilters={{ doctors, wards, selectedDoctors, selectedWards, showDoctorFilter, showWardFilter: true, onDoctorFilterChange: handleDoctorFilterChange, onWardFilterChange: handleWardFilterChange }}
             data={intimateDischargePatientsData}
             loading={patientsLoading}
             error={patientsError}

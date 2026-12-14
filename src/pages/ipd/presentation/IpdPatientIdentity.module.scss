@@ -1,0 +1,17 @@
+.avatar.avatar {
+  position: relative; width: 36px !important; height: 36px !important;
+  flex: 0 0 36px; border-radius: 50% !important; overflow: hidden;
+  background: var(--tesseract-slate-200) !important;
+  display: flex; align-items: center; justify-content: center;
+  :global(.badge) { display: none !important; }
+}
+.initials.initials {
+  font: 600 14px/20px var(--tesseract-font-body) !important;
+  color: var(--tesseract-slate-700) !important;
+}
+.identifier { font: 400 11px/15px var(--tesseract-font-body); color: var(--tesseract-fg-secondary); max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meta.meta:has(.demographics) > :global(.sub) { display: none !important; }
+.demographics.demographics { font-weight: 400 !important; color: var(--tesseract-fg-tertiary) !important; font-size: 12px !important; white-space: nowrap; }
+.pill.pill:has([data-ipd-identity]) > span:not([data-ipd-identity]) { display: none !important; }
+.context.context { color: var(--tesseract-fg-tertiary) !important; font-weight: 400 !important; }
+.context.context strong { color: var(--tesseract-fg-secondary) !important; font-weight: 500 !important; }

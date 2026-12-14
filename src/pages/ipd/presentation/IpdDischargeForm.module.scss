@@ -1,0 +1,79 @@
+/* Screen form and preview chrome only; no PDF document descendants are styled. */
+@media screen {
+  // Workspace restyle gate (docs/ipd-v2/SPEC.md 12): applies only under [data-ipd-workspace-restyle="on"], which nothing sets.
+  :global([data-ipd-workspace-restyle="on"]) {
+  .preview.preview.preview {
+    min-width: 0;
+    :global(.ipd-otnotes-editable-section-container) { padding: 0 !important; margin: 0 0 12px !important; min-width: 0; }
+    :global(.collapsible-wrapper-class) {
+      margin: 0 !important;
+      padding: 12px !important;
+      overflow: clip;
+      :global(.cw__bodyInner) { margin: 0 !important; gap: 12px !important; }
+    }
+    :global(.patient-info-chips-container) { gap: 8px; }
+    :global(.ipdpi-divider) { margin: 12px 0; }
+    :global(.ipdph-patient-history-container), :global(.diagnosis-and-surgery-container) { gap: 12px; }
+  }
+  .form.form.form.form.form.form.form.form.form.form[data-ipd-clinical-form="editable"] {
+    // Patient facts: a label and value grid, no tiles and no art.
+    :global(.patient-info-chips-container) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 12px 16px; }
+    :global(.team-member-chip) {
+      display: block; min-width: 0; padding: 0; border: 0; border-radius: 0; background: none; white-space: normal; overflow: visible;
+      :global(.team-member-icon) { display: none; }
+      :global(.chip-content) { gap: 2px; min-width: 0; }
+      :global(.team-member-label) { margin: 0; white-space: normal; font: 400 12px/16px var(--tesseract-font-body) !important; color: var(--tesseract-slate-600) !important; }
+      :global(.team-member-value) { margin: 0; white-space: normal; overflow-wrap: anywhere; font: 400 14px/20px var(--tesseract-font-body) !important; color: var(--tesseract-slate-900) !important; }
+    }
+    :global(.ipdpi-divider) { margin: 12px 0; }
+    :global(.ant-picker.w-25) { width: min(100%, 260px) !important; }
+
+    // Follow Up
+    :global(.followup-container) { gap: 0; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+    :global(.followup-rows-section) { gap: 12px; padding: 0 16px 12px; }
+    :global(.followup-additional-notes-section) { margin: 0; }
+    :global(.followup-row-container) { margin: 0; padding: 0; border: 0; background: none; }
+    :global(.followup-row-fields) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 12px 16px; align-items: start; }
+    :global(.followup-input-group), :global(.followup-doctor-group) { width: auto; min-width: 0; max-width: 100%; }
+    :global(.followup-date-input-wrapper) { display: flex; flex-wrap: wrap; gap: 8px; }
+    :global(.followup-date-options) { display: flex; flex-wrap: wrap; gap: 8px; }
+    :global(.followup-input-with-clear), :global(.followup-date-picker) { flex: 1 1 120px; width: auto; min-width: 0; }
+    :is(:global(.followup-input-field), :global(.followup-date-picker)) { height: 36px; border: 1px solid var(--tesseract-slate-200) !important; background: var(--tesseract-slate-0) !important; }
+    :global(.followup-date-picker) :global(.ant-picker-input) > input { text-align: left; color: var(--tesseract-slate-900) !important; font-family: var(--tesseract-font-body) !important; }
+    :global(.followup-doctor-select) { width: 100%; :global(.ant-select-selector) { min-height: 36px; padding: 2px 11px; border: 1px solid var(--tesseract-slate-200) !important; background: var(--tesseract-slate-0) !important; } }
+    :global(.followup-calculated-date) { margin-top: 4px; font: 400 12px/16px var(--tesseract-font-body) !important; color: var(--tesseract-slate-600) !important; }
+    :global(.followup-option-btn) {
+      height: 28px; padding: 0 12px; border-color: var(--tesseract-blue-200); border-radius: 8px;
+      &, > span { font: 500 12px/16px var(--tesseract-font-body) !important; color: var(--tesseract-blue-700) !important; }
+      &:hover { background: var(--tesseract-blue-50) !important; }
+    }
+    :global(.followup-action-group) { padding-top: 22px; } // label height, so it sits on the field line
+    :global(.followup-action-group):empty { display: none; }
+    @media (max-width: 820px) {
+      :global(.followup-row-fields) { grid-template-columns: minmax(0, 1fr) auto; }
+      :global(.followup-input-group) { grid-column: 1 / -1; }
+    }
+    :is(:global(.followup-add-btn), :global(.followup-remove-btn)) { width: 36px; min-width: 36px; height: 36px; border-radius: 8px; }
+    :global(.followup-add-btn) :global(.icon-plus) { color: #fff !important; }
+    :global(.followup-prepared-by-select.ant-select) { width: min(100%, 26rem) !important; min-width: 0; height: auto; min-height: 36px; }
+    :global(.followup-clear-icon) {
+      display: grid; place-items: center; min-width: 24px; min-height: 24px;
+      border: 0; border-radius: 6px; background: transparent; color: var(--tesseract-slate-600);
+    }
+    @media (pointer: coarse) {
+      :is(:global(.followup-input-field), :global(.followup-date-picker), :global(.followup-option-btn), :global(.followup-add-btn), :global(.followup-remove-btn)) { height: 44px; }
+      :global(.followup-clear-icon) { min-width: 32px; min-height: 32px; }
+    }
+  }
+  .preview.preview.preview :global(.ipd-generic-form-container) { padding: 0 !important; gap: 12px; }
+  .documentShell.documentShell {
+    :global(.discharge-summary-print-preview) { margin: 12px; padding: 12px; height: calc(100% - 24px); border-radius: 8px; }
+  }
+  @media (max-width: 820px) {
+    .preview.preview.preview {
+      :global(.collapsible-wrapper-class) > :global(.cw__header), :global(.collapsible-wrapper-class) :global(.cw__bodyInner) { padding-inline: 12px !important; }
+    }
+    .documentShell.documentShell :global(.discharge-summary-print-preview) { margin: 8px; padding: 8px; height: calc(100% - 16px); }
+  }
+  }
+}

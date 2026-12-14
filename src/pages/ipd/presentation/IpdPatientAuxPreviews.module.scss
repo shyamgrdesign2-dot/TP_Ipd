@@ -1,0 +1,137 @@
+/* Patient details chrome only. Shared OPD components opt in through this IPD host. */
+@media screen {
+  // Workspace restyle gate (docs/ipd-v2/SPEC.md 12): applies only under [data-ipd-workspace-restyle="on"], which nothing sets.
+  :global([data-ipd-workspace-restyle="on"]) {
+  .scope.scope.scope {
+    [data-ipd-clinical-data="labResults"], [data-ipd-clinical-data="records"] {
+      padding: 12px !important; min-width: 0;
+      > :global(.appointment-wrap) { padding: 0 !important; }
+      > :global(.appointment-wrap) > :global(.ant-card) { border: 0; border-radius: 0; box-shadow: none; }
+      > :global(.appointment-wrap) > :global(.ant-card) > :global(.ant-card-body) { padding: 0 !important; }
+      > :global(.appointment-wrap) > :global(.ant-card) > :global(.ant-card-body) > div {
+        padding: 0 0 12px !important; max-width: 100%;
+      }
+      :global(.medical-records) > :global(.row) {
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+        gap: 12px; width: 100% !important; margin: 0 !important; padding: 12px 0 0 !important;
+        > div { width: 100%; max-width: 100%; margin: 0; padding: 0 !important; }
+      }
+      :global(.medical-records) > :global(.d-flex.flex-wrap) { padding: 0 0 12px !important; gap: 8px !important; }
+      :global(.category-btn) { min-height: 36px; border-radius: 8px; }
+      :global(.category-label) { font: 400 14px/20px var(--tesseract-font-body) !important; }
+
+    }
+    [data-ipd-clinical-data="labResults"] {
+      :global(.medical-records) > :global(.row) {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 196px), 1fr));
+        gap: 10px;
+        padding-top: 0 !important;
+        > div { display: flex; }
+      }
+      :global(.ipd-lab-report-card) {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        min-width: 0;
+        overflow: clip;
+        border: 1px solid var(--tesseract-border-soft);
+        border-radius: 10px;
+      }
+      :global(.ipd-lab-report-card__header) {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 4px 8px 4px 10px;
+        background: var(--tesseract-slate-50);
+        border-bottom: 1px solid var(--tesseract-border-soft);
+
+        h2 {
+          margin: 0;
+          min-width: 0;
+          overflow-wrap: anywhere;
+          font: 600 14px/20px var(--tesseract-font-body);
+          color: var(--tesseract-fg-primary);
+        }
+      }
+      :global(.ipd-lab-report-card__preview) {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        width: 100%;
+        min-height: 86px;
+        padding: 10px;
+        background-color: white;
+        background-position: center;
+        background-size: cover;
+        border: 0;
+        color: var(--tesseract-blue-800);
+        font: 500 13px/18px var(--tesseract-font-body);
+        text-align: center;
+        cursor: pointer;
+
+        img { width: 36px; height: 36px; object-fit: contain; }
+        &:hover span { text-decoration: underline; }
+        &:focus-visible { outline: 2px solid var(--tesseract-blue-500); outline-offset: -3px; }
+      }
+    }
+    :global(.activity-logs-card) {
+      padding: 16px !important; border: 0; border-radius: 0; box-shadow: none !important;
+      display: flex; flex-direction: column; height: 100%; min-height: 0;
+      font-family: var(--tesseract-font-body);
+    }
+    :global(.activity-logs-card__header) { flex-shrink: 0; margin-bottom: 8px; }
+    :global(.activity-logs-card__search) { min-width: 0; width: min(100%, 420px); }
+    :global(.activity-logs-card__search) input { width: 100%; min-height: 0; }
+    :global(.activity-logs-card__search) > * { height: 36px; min-height: 36px; }
+    :global(.activity-logs-table) {
+      margin-top: 8px; min-height: 0; flex: 1; overflow: auto; overscroll-behavior: contain;
+      &:focus-visible { outline: 2px solid var(--tesseract-blue-500); outline-offset: 2px; }
+    }
+    :global(.activity-logs-table__row) {
+      display: grid; grid-template-columns: 32px 124px 124px minmax(180px, 1fr) 124px;
+      min-width: 640px; padding: 8px 12px; gap: 8px;
+      border-bottom: 1px solid var(--tesseract-border-soft); font: 400 14px/20px var(--tesseract-font-body);
+      > div { display: block; padding: 0; min-width: 0; overflow-wrap: anywhere; }
+    }
+    :global(.activity-logs-table__head) {
+      position: sticky; top: 0; z-index: 1; border-radius: 0; padding-block: 6px;
+      background: var(--tesseract-slate-100); color: var(--tesseract-slate-700); text-transform: uppercase;
+      > div { font: 600 12px/20px var(--tesseract-font-body); }
+    }
+    :global(.activity-logs-table__cell--muted) { color: var(--tesseract-slate-600); }
+    // Empty states whose markup is remote (records) or shared with OPD (certificate).
+    :global(.content-card) > :global(.empty-state), :global(.certificate-not) {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+      min-height: min(360px, 60vh); height: auto; margin: 0 !important; padding: 32px 16px !important; text-align: center;
+      > img { width: 56px; height: 56px; margin: 0; object-fit: contain; filter: grayscale(1) brightness(0.8); opacity: 1; }
+      > :global(.text-center) { margin: 0 !important; }
+      :global(.empty-text), :global(.empty-text-bold), > :global(.text-center) {
+        margin: 0; font: 400 14px/20px var(--tesseract-font-body) !important; color: var(--tesseract-fg-secondary) !important;
+      }
+    }
+    // Discharge summary tracker
+    :global(.sumtrack-full-container) {
+      padding-left: 12px;
+      :global(.sumtrack-headings) { padding: 12px 0 8px; }
+      :global(.sumtrack-title) { margin-bottom: 2px; font: 600 14px/20px var(--tesseract-font-body) !important; color: var(--tesseract-slate-900) !important; }
+      :global(.sumtrack-desc) { font: 400 12px/18px var(--tesseract-font-body) !important; color: var(--tesseract-slate-600) !important; }
+      :global(.asc-card__header) { padding: 6px 12px 6px 16px; }
+      :global(.asc-card__title) { font: 600 13px/18px var(--tesseract-font-body) !important; color: var(--tesseract-slate-900) !important; }
+      :global(.asc-list__row) { margin: 0; padding: 6px 12px 6px 24px; }
+      :global(.asc-list__title) { font: 400 13px/18px var(--tesseract-font-body) !important; color: var(--tesseract-slate-700) !important; }
+      :global(.success-info-pill) {
+        display: inline-block; padding: 2px 8px !important; border: 0 !important; border-radius: 999px !important;
+        font: 500 12px/16px var(--tesseract-font-body) !important;
+      }
+    }
+    @media (max-width: 820px) {
+      [data-ipd-clinical-data="labResults"], [data-ipd-clinical-data="records"],
+      :global(.activity-logs-card) { padding: 8px !important; }
+    }
+  }
+  }
+}

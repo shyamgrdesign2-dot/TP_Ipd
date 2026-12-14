@@ -135,6 +135,67 @@ export const showMedicineFrequency = createAsyncThunk(
   }
 );
 
+const mapZydusFrequency = (frequency = {}) => {
+  const frequencyId =
+    frequency?.frequencyId ??
+    frequency?.frequency_id ??
+    frequency?.id ??
+    frequency?.serviceId;
+  const title =
+    frequency?.frequencyName ||
+    frequency?.frequency_name ||
+    frequency?.frequencyTitle ||
+    frequency?.frequency_title ||
+    frequency?.name ||
+    frequency?.title ||
+    frequency?.frequency ||
+    frequency?.displayName ||
+    frequency?.display_name ||
+    frequency?.frequencyCode ||
+    frequency?.frequency_code ||
+    frequency?.code ||
+    (frequencyId !== undefined && frequencyId !== null ? String(frequencyId) : "");
+
+  return {
+    ...frequency,
+    genx_frequency_id: frequencyId,
+    tmf_id: frequencyId,
+    tmf_title: title,
+    tmf_block: 1,
+    tmf_block_val: frequencyId,
+  };
+};
+
+const getZydusFrequencyList = (result) => {
+  if (Array.isArray(result)) return result;
+  if (Array.isArray(result?.data)) return result.data;
+  if (Array.isArray(result?.data?.data)) return result.data.data;
+  if (Array.isArray(result?.data?.content)) return result.data.content;
+  if (Array.isArray(result?.data?.result)) return result.data.result;
+  if (Array.isArray(result?.data?.frequencies)) return result.data.frequencies;
+  if (Array.isArray(result?.data?.frequency)) return result.data.frequency;
+  if (Array.isArray(result?.content)) return result.content;
+  if (Array.isArray(result?.result)) return result.result;
+  if (Array.isArray(result?.result?.data)) return result.result.data;
+  if (Array.isArray(result?.payload)) return result.payload;
+  return [];
+};
+
+export const showZydusMedicineFrequency = createAsyncThunk(
+  "medication/showZydusMedicineFrequency",
+  async () => {
+    const result = await ApiMedication.showZydusMedicineFrequency();
+    const frequencies = getZydusFrequencyList(result);
+    const mappedFrequencies = frequencies.map(mapZydusFrequency).filter((frequency) => frequency.tmf_title);
+    console.log("[Zydus Frequency Debug]", {
+      responseKeys: result && typeof result === "object" ? Object.keys(result) : [],
+      count: mappedFrequencies.length,
+      first: mappedFrequencies[0],
+    });
+    return mappedFrequencies;
+  }
+);
+
 export const showMedicineTime = createAsyncThunk(
   "medication/showMedicineTime",
   async () => {
@@ -487,6 +548,12 @@ const doctorsSlice = createSlice({
         state.frequencyList = action.payload;
       })
       .addCase(showMedicineFrequency.rejected, (state) => {
+        state.frequencyList = [];
+      })
+      .addCase(showZydusMedicineFrequency.fulfilled, (state, action) => {
+        state.frequencyList = action.payload;
+      })
+      .addCase(showZydusMedicineFrequency.rejected, (state) => {
         state.frequencyList = [];
       })
       .addCase(showMedicineTime.fulfilled, (state, action) => {

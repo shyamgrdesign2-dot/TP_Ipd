@@ -1,0 +1,201 @@
+/* IPD-only screen furniture. No document/canvas descendants or behavior changes. */
+@media screen {
+  .auxiliaryScope {
+    :global(.ward-bed-management-content) {
+      min-height: 0;
+      border-color: var(--tesseract-border-soft);
+      border-radius: var(--tesseract-radius-12);
+    }
+
+    :global(.ward-bed-management-inner) {
+      padding: var(--tesseract-space-4) !important;
+      gap: var(--tesseract-space-4) !important;
+    }
+
+    :global(.ward-search-bar) {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+
+      :global(.ward-search-input) {
+        height: auto !important;
+        min-height: var(--tesseract-space-12);
+        color: var(--tesseract-fg-primary) !important;
+        font-family: var(--tesseract-font-body) !important;
+        font-size: var(--tesseract-text-body-sm) !important;
+      }
+    }
+
+    :global(.status-cards-container),
+    :global(.bed-summary-cards-container) {
+      flex-wrap: wrap;
+      gap: var(--tesseract-space-3);
+    }
+
+    :global(.status-cards-container) > * {
+      flex-basis: 9rem;
+    }
+
+    :global(.ward-table-cell) {
+      font-family: var(--tesseract-font-body) !important;
+      font-size: var(--tesseract-text-body-sm) !important;
+      line-height: var(--tesseract-text-body-sm-lh) !important;
+      overflow-wrap: anywhere;
+    }
+
+    // View/Edit Beds and its kebab stay on one line (owner, 09-Dec-2026).
+    :global(.ward-table-actions) {
+      gap: var(--tesseract-space-1) !important;
+      padding: var(--tesseract-space-2) 0 !important;
+      flex-wrap: nowrap;
+    }
+
+    :global(.create-admission-page) {
+      padding: var(--tesseract-space-4) !important;
+      background: var(--tesseract-bg-page);
+      border-radius: var(--tesseract-radius-12);
+
+      :global(.section-heading) {
+        flex-wrap: wrap;
+        gap: var(--tesseract-space-3);
+        margin-bottom: var(--tesseract-space-4);
+      }
+
+      :global(.section-heading) h1 {
+        font-family: var(--tesseract-font-heading) !important;
+        font-size: var(--tesseract-text-h5);
+        line-height: var(--tesseract-text-h5-lh);
+      }
+
+      :global(.patient-summary) {
+        flex-wrap: wrap;
+        gap: var(--tesseract-space-4);
+      }
+
+      :global(.patient-summary-card),
+      :global(.form-section-card) {
+        border-radius: var(--tesseract-radius-12) !important;
+        box-shadow: none;
+        margin-bottom: var(--tesseract-space-4);
+      }
+    }
+
+    :global(.ipd-patient-admission-form-container) {
+      padding: var(--tesseract-space-3);
+      min-width: 0;
+      font-family: var(--tesseract-font-body) !important;
+
+      :global(.form-actions) {
+        flex-wrap: wrap;
+        gap: var(--tesseract-space-2);
+      }
+
+      :global(.patient-strip) {
+        padding: var(--tesseract-space-3);
+        border-color: var(--tesseract-border-soft);
+        background: var(--tesseract-bg-page);
+        overflow-wrap: anywhere;
+      }
+    }
+
+    [data-ipd-discharge-config] {
+      padding: var(--tesseract-space-4) !important;
+      background: var(--tesseract-bg-page) !important;
+      min-height: 0 !important;
+      font-family: var(--tesseract-font-body) !important;
+
+      h3 {
+        font-family: var(--tesseract-font-heading) !important;
+        font-size: var(--tesseract-text-h5);
+        line-height: var(--tesseract-text-h5-lh);
+      }
+    }
+
+    [data-ipd-neo-toolbar] {
+      flex-wrap: wrap;
+      gap: var(--tesseract-space-3);
+
+      > * {
+        min-width: 0;
+        max-width: 100%;
+      }
+    }
+
+    :global(.nhcx-page) {
+      padding: var(--tesseract-space-4);
+      background: var(--tesseract-bg-page);
+      font-family: var(--tesseract-font-body) !important;
+    }
+
+    :global(.research-detail-header) {
+      padding: var(--tesseract-space-3);
+      gap: var(--tesseract-space-4);
+      border-color: var(--tesseract-border-soft);
+      background: var(--tesseract-bg-surface);
+
+      :global(.research-detail-header-item) {
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+    }
+
+    :global(.research-group-title) {
+      font-family: var(--tesseract-font-heading) !important;
+      font-size: var(--tesseract-text-h6);
+      line-height: var(--tesseract-text-h6-lh);
+      margin-block: var(--tesseract-space-4) var(--tesseract-space-3);
+    }
+
+    :global(.snap-rx-header) :global(.upload-more-btn) {
+      height: auto;
+      min-height: var(--tesseract-space-12);
+      border-radius: var(--tesseract-radius-8);
+      white-space: normal;
+      font-family: var(--tesseract-font-body) !important;
+    }
+
+    // The page wrap already carries the 16px gutter the other lists use.
+    :global(.ward-bed-management-page-wrap) { padding: 0; }
+    // 42px tall by default, which pushed this one hero 6px below the others.
+    :global(.add-bed-btn-separator) { height: 24px; }
+
+    :global(.billing-content-header) {
+      width: auto; margin-left: auto; padding: 0; align-items: center; justify-content: flex-end; gap: 8px;
+      :global(.billing-header-center) { position: static; }
+      :global(.billing-header-right) { margin: 0; }
+      // Advance Balance chip (owner, 09-Dec-2026): same 36px / button radius as the hero CTAs, a
+      // green tonal wallet icon, a quiet label and a strong amount, and the add action as its own
+      // blue tonal square inside the chip (not a bare circle icon).
+      :global(.advance-balance-container) {
+        height: 36px; min-width: 0; max-width: none; width: auto; padding: 0 4px 0 4px; gap: 8px; flex-wrap: nowrap;
+        border: 0; border-radius: var(--tesseract-btn-radius, var(--tesseract-radius-10)); background: var(--tesseract-slate-0);
+        :global(.advance-balance-icon) {
+          display: inline-flex; align-items: center; justify-content: center; flex: none;
+          width: 28px; height: 28px; border-radius: var(--tesseract-radius-8);
+          background: var(--tesseract-success-50); color: var(--tesseract-success-600) !important;
+        }
+        :global(.advance-balance-label) { font: 400 13px/20px var(--tesseract-font-body) !important; color: var(--tesseract-slate-600) !important; letter-spacing: 0; }
+        :global(.advance-balance-value) { font: 600 14px/20px var(--tesseract-font-body) !important; color: var(--tesseract-slate-900) !important; }
+        :global(.add-advance-btn) {
+          position: static; top: auto; flex: none; width: 28px; height: 28px; min-height: 28px; margin-left: 4px;
+          border-radius: var(--tesseract-radius-8); background: var(--tesseract-blue-50);
+          color: var(--tesseract-blue-600) !important;
+          &:hover { background: var(--tesseract-blue-100); }
+          &:focus-visible { outline: 2px solid var(--tesseract-blue-500); outline-offset: 1px; }
+          :global(.add-advance-icon-legacy) { display: none; }
+          :global(.add-advance-icon) { display: inline-flex; }
+        }
+        @media (pointer: coarse) {
+          height: 44px;
+          :global(.advance-balance-icon), :global(.add-advance-btn) { width: 36px; height: 36px; min-height: 36px; }
+        }
+      }
+      :global(.past-billing-history-btn) { height: 36px; min-height: 36px; padding: 0 12px; border-radius: 8px; background: var(--tesseract-slate-0); }
+    }
+
+    :global(.billing-page-wrap) {
+      min-width: 0;
+      max-width: 100%;
+    }
+  }
+}

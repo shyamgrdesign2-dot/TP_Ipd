@@ -7,7 +7,7 @@ import React, {
   useRef,
 } from "react";
 import { Drawer } from "antd";
-import addCircleIcon from "../../../assets/images/add-circle.svg";
+import { TPIcon } from "@dhspl-tatvacare/tesseract-ui";
 import "./styles.scss";
 import {
   fetchPatientWalletBalance,
@@ -185,6 +185,10 @@ const BillingHeaderActions = forwardRef(
         <div className="billing-content-header">
           <div className="billing-header-center">
             <div className="advance-balance-container">
+              {/* Shown only in the Tesseract presentation (hidden in the legacy styles). */}
+              <span className="advance-balance-icon" aria-hidden="true">
+                <TPIcon name="empty-wallet" variant="linear" size={16} />
+              </span>
               <span className="advance-balance-label">Advance Balance:</span>
               <span className="advance-balance-value">
                 {isLoadingBalance ? (
@@ -193,8 +197,13 @@ const BillingHeaderActions = forwardRef(
                   `₹${totalAdvanceBalance || "0"}`
                 )}
               </span>
-              <button className="add-advance-btn" onClick={onAddAdvanceClick}>
-                <img src={addCircleIcon} alt="add" />
+              <button type="button" className="add-advance-btn" aria-label="Add advance" title="Add advance" onClick={onAddAdvanceClick}>
+                <span className="add-advance-icon-legacy" aria-hidden="true">
+                  <TPIcon name="add-circle" variant="bold" size={20} />
+                </span>
+                <span className="add-advance-icon" aria-hidden="true">
+                  <TPIcon name="essential:add" variant="linear" size={16} />
+                </span>
               </button>
             </div>
           </div>
@@ -223,6 +232,7 @@ const BillingHeaderActions = forwardRef(
             width="1000px"
             push={false}
             title="Past IPD Billing History"
+            closeIcon={<TPIcon name="close-square" variant="bold" size={24} />}
             className="ipd-patient-billing-history-drawer"
           >
             <div style={{ marginTop: "24px" }}>

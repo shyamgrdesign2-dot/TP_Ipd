@@ -1,0 +1,121 @@
+/* ChoiceMenu (kit): trigger + portal popover with headed sections and hinted choices. */
+/* The kebab glyph (kit/Glyphs KebabGlyph) carries its own vertical rotation. */
+
+.trigger[data-open] {
+  background: var(--tesseract-blue-100);
+}
+
+.trigger[data-open][data-kebab] {
+  background: var(--tesseract-slate-200);
+}
+
+.menu {
+  position: fixed;
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  min-width: 220px;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: var(--tesseract-space-1);
+  border: 1px solid var(--tesseract-border-neutral);
+  border-radius: var(--tesseract-radius-10);
+  background: var(--tesseract-bg-surface);
+  box-shadow: var(--tesseract-shadow-lg);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+}
+
+.section[data-divided] {
+  margin-top: var(--tesseract-space-1);
+  padding-top: var(--tesseract-space-1);
+  border-top: 1px solid var(--tesseract-border-soft);
+}
+
+.heading {
+  margin: 0;
+  padding: var(--tesseract-space-2) var(--tesseract-space-3) var(--tesseract-space-1);
+  font-size: var(--v2-meta-size);
+  line-height: var(--v2-meta-lh);
+  font-weight: var(--tesseract-weight-semibold);
+  color: var(--v2-fg-meta) !important;
+}
+
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--tesseract-space-2);
+  width: 100%;
+  min-height: var(--tesseract-size-36);
+  padding: var(--tesseract-space-2) var(--tesseract-space-3);
+  border: 0;
+  border-radius: var(--tesseract-radius-10);
+  background: transparent;
+  color: var(--tesseract-fg-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.itemIcon {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding-top: var(--tesseract-space-0-5);
+  color: var(--tesseract-blue-500) !important;
+}
+
+.itemText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.itemLabel {
+  font-size: var(--v2-value-size);
+  line-height: var(--v2-value-lh);
+  font-weight: var(--tesseract-weight-medium);
+  color: var(--v2-fg-value) !important;
+  overflow-wrap: anywhere;
+}
+
+.itemHint {
+  font-size: var(--v2-meta-size);
+  line-height: var(--v2-meta-lh);
+  color: var(--v2-fg-meta) !important;
+  overflow-wrap: anywhere;
+}
+
+/* Destructive choice (Cancel this cross referral): red, last in the menu. */
+.item[data-danger] .itemLabel,
+.item[data-danger] .itemIcon {
+  color: var(--tesseract-error-600) !important;
+}
+
+.item:disabled {
+  cursor: not-allowed;
+}
+
+.item:disabled .itemLabel,
+.item:disabled .itemHint,
+.item:disabled .itemIcon {
+  color: var(--tesseract-fg-disabled) !important;
+}
+
+.item:focus-visible {
+  outline: 2px solid var(--tesseract-border-focus);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .item:not(:disabled):hover {
+    background: var(--tesseract-bg-surface-hover);
+  }
+}
+
+@media (pointer: coarse) {
+  .item {
+    min-height: var(--tesseract-size-42);
+  }
+}

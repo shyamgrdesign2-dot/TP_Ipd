@@ -1,447 +1,648 @@
-import React from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+// Print / download helpers for Tab Form entries.
+
 import dayjs from "dayjs";
 import { jsPDF } from "jspdf";
-import DigitizedContent from "../components/DigitizedContent";
+import { toTypedBody } from "../services/prescoToProgressNote";
+import { getFormAdapter, isWrittenNoteRow } from "../services/formAdapters";
+import { getPrescoFileUrl } from "../services/prescoApi";
+import { unwrapRowToTabRx } from "../services/writtenEntriesApi";
 import { TAB_RX_FORMS } from "../constants";
-import { isReviewedData } from "../review/reviewSchemas";
-import toast from "../components/tabRxToast";
-import { PAGE_SIZES, pageSizeMm } from "../canvas/utils/constants";
+import { loadDisplayMeta } from "./digitizedDisplay";
+import {
+  downloadDocument,
+  printDocument,
+} from "../../dischargeSummary/utils/helper";
 
-// Review bookkeeping (__reviewed, __values) is not part of the printed form.
-const withoutMeta = (data) =>
-  Object.fromEntries(Object.entries(data || {}).filter(([k]) => !k.startsWith("__")));
+export const TYPED_OUTPUT_MODULE = {
+  progress: "progressNotes",
+  assessment: "assessments",
+  // printDownload settings key is "consultationNotes" (not consultantNotes).
+  consultantNotes: "consultationNotes",
+  otNotes: "otNotes",
+  crossReferral: "crossReferral",
+  dischargeSummary: "dischargeSummary",
+};
+
+/** printModule documentType → Write Form formKey */
+export const FORM_KEY_BY_DOC_TYPE = {
+  progressNotes: "progress",
+  consultationNotes: "consultantNotes",
+  otNotes: "otNotes",
+  assessments: "assessment",
+  crossReferral: "crossReferral",
+};
+
+const bagKeyFor = (formKey) => getFormAdapter(formKey).bagKey;
+
+const isDirectUrl = (v) =>
+  typeof v === "string" &&
+  (v.startsWith("http://") ||
+    v.startsWith("https://") ||
+    v.startsWith("data:") ||
+    v.startsWith("blob:"));
 
 const blobToDataUrl = (blob) =>
   new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result);
-    reader.onerror = reject;
+    reader.onerror = () => reject(reader.error || new Error("FileReader failed"));
     reader.readAsDataURL(blob);
   });
 
-// ---- Page sizes ------------------------------------------------------------------
-// Each handwritten page prints on paper of its own size and orientation. Blank pages
-// carry their paper size; letterhead pages their ratio (canvasData.pagesMetadata).
-// Entries saved before sizes were stored fall back to the image's own ratio.
+/**
+ * react-pdf's <Image> often hangs forever on remote https URLs (CORS / auth).
+ * Convert to a data: URL first so PDF generation never blocks the page.
+ */
+export const urlToDataUrl = async (src, timeoutMs = 30000) => {
+  if (!src || typeof src !== "string") return null;
+  if (src.startsWith("data:")) return src;
 
-const loadImageSize = (src) =>
-  new Promise((resolve) => {
+  const work = (async () => {
+    const res = await fetch(src, { mode: "cors", credentials: "omit" });
+    if (!res.ok) {
+      throw new Error(`Image fetch failed (${res.status})`);
+    }
+    const blob = await res.blob();
+    if (!blob?.size) throw new Error("Empty image blob");
+    return blobToDataUrl(blob);
+  })();
+
+  let timer;
+  try {
+    return await Promise.race([
+      work,
+      new Promise((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error("Timed out loading handwritten page image")),
+          timeoutMs
+        );
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+};
+
+/** Signed / direct URLs only — no data-URL conversion (safe for HTML <img> print). */
+export const resolveSmartIpdPageUrls = async (fileNames = []) => {
+  const names = (Array.isArray(fileNames) ? fileNames : []).filter(Boolean);
+  return Promise.all(
+    names.map(async (name) => {
+      if (isDirectUrl(name)) return name;
+      try {
+        return await getPrescoFileUrl(name);
+      } catch (e) {
+        // eslint-disable-next-line no-console
+        console.warn("[tabRxExport] file-url failed", name, e);
+        return null;
+      }
+    })
+  );
+};
+
+/**
+ * Walk print payload and convert any writtenPageUrls to data: URLs.
+ * Needed when cards pass already-resolved https/blob URLs into printModule.
+ */
+export const hydrateWrittenImagesForPdf = async (node, stack) => {
+  if (!node || typeof node !== "object") return node;
+  const active = stack || new WeakSet();
+  // Only the objects currently being walked count. A back-edge is dropped so
+  // a circular note cannot recurse forever; a shared object later on is copied.
+  if (active.has(node)) return undefined;
+  active.add(node);
+
+  try {
+    if (Array.isArray(node)) {
+      return await Promise.all(
+        node.map((item) => hydrateWrittenImagesForPdf(item, active))
+      );
+    }
+
+    const out = { ...node };
+    if (Array.isArray(out.writtenPageUrls) && out.writtenPageUrls.length) {
+      const converted = await Promise.all(
+        out.writtenPageUrls.map(async (url) => {
+          if (!url) return null;
+          if (typeof url === "string" && url.startsWith("data:")) return url;
+          try {
+            return await urlToDataUrl(url);
+          } catch (e) {
+            // eslint-disable-next-line no-console
+            console.warn("[tabRxExport] hydrate written image failed", e);
+            return null;
+          }
+        })
+      );
+      out.writtenPageUrls = converted.filter(Boolean);
+    }
+
+    await Promise.all(
+      Object.keys(out).map(async (key) => {
+        if (key === "writtenPageUrls") return;
+        const val = out[key];
+        if (val && typeof val === "object") {
+          out[key] = await hydrateWrittenImagesForPdf(val, active);
+        }
+      })
+    );
+
+    return out;
+  } finally {
+    active.delete(node);
+  }
+};
+
+/** Digital tab print item from reviewed digitize values. */
+export const toTypedOutputItem = (entry) => {
+  const reviewed =
+    entry?.reviewedData ||
+    entry?.digitization?.data?.__values ||
+    null;
+  if (!reviewed) return null;
+  const formKey = entry?.formKey || "progress";
+  const bagKey = bagKeyFor(formKey);
+  const priorBag = entry?.[bagKey] || entry?.raw?.[bagKey] || {};
+  const typed =
+    formKey === "progress"
+      ? toTypedBody("progress", reviewed, {})
+      : formKey === "assessment" || reviewed?.root || reviewed?.vitals
+        ? toTypedBody(formKey, reviewed, {})
+        : reviewed;
+  // Keep every reviewed section. Typed print only knows a fixed set of keys,
+  // so a digitized medicine, fluid balance, or custom field would otherwise drop.
+  if (reviewed && typeof reviewed === "object") {
+    Object.entries(reviewed).forEach(([key, value]) => {
+      if (key === "root") return;
+      if (key === "vitals" && typed.vitals && Object.keys(typed.vitals).length) return;
+      const current = typed[key];
+      const emptyObject =
+        current &&
+        typeof current === "object" &&
+        !Array.isArray(current) &&
+        Object.keys(current).length === 0;
+      if (current == null || current === "" || emptyObject) typed[key] = value;
+    });
+  }
+  const filled = (base, over) => {
+    const next = { ...(base || {}) };
+    Object.entries(over || {}).forEach(([key, value]) => {
+      if (value == null || value === "" || (Array.isArray(value) && value.length === 0)) return;
+      next[key] = value;
+    });
+    return next;
+  };
+  const surgeryDetails = filled(priorBag.surgeryDetails, typed?.surgeryDetails);
+  const surgeryTeam = filled(priorBag.surgeryTeam, typed?.surgeryTeam);
+  return {
+    _id: entry.id || entry._id,
+    createdByName: entry.createdBy?.name || entry.createdByName,
+    createdByRole: entry.createdBy?.role || entry.createdByRole,
+    createdAt: entry.createdAt || entry.entryDate,
+    [bagKey]: {
+      ...typed,
+      date: typed?.date ? typed.date : entry.entryDate,
+      time: typed?.time ? typed.time : entry.entryDate,
+      period: entry.timePeriod,
+      prescoTemplateId: entry?.prescoTemplateId || undefined,
+      isDigitized: true,
+      ...(formKey === "otNotes"
+        ? {
+            isDigitized: true,
+            ...(Object.keys(surgeryDetails).length ? { surgeryDetails } : {}),
+            ...(Object.keys(surgeryTeam).length ? { surgeryTeam } : {}),
+          }
+        : {}),
+    },
+  };
+};
+
+/** Written tab print item — handwritten page images under date / Filled By. */
+export const toWrittenOutputItem = (entry, pageUrls = []) => {
+  const urls = (pageUrls || []).filter(Boolean);
+  if (!urls.length) return null;
+  const formKey = entry?.formKey || "progress";
+  const bagKey = bagKeyFor(formKey);
+  const priorBag = entry?.[bagKey] || entry?.raw?.[bagKey] || {};
+  return {
+    _id: entry.id || entry._id,
+    createdByName: entry.createdBy?.name || entry.createdByName,
+    createdByRole: entry.createdBy?.role || entry.createdByRole,
+    [bagKey]: {
+      date: entry.entryDate,
+      time: entry.entryDate,
+      period: entry.timePeriod,
+      isWritten: true,
+      writtenPageUrls: urls,
+      ...(formKey === "otNotes" && priorBag.surgeryDetails
+        ? { surgeryDetails: priorBag.surgeryDetails }
+        : {}),
+      ...(formKey === "otNotes" && priorBag.surgeryTeam
+        ? { surgeryTeam: priorBag.surgeryTeam }
+        : {}),
+    },
+  };
+};
+
+const isAlreadyWrittenPrintItem = (row, bagKey) => {
+  const bag = row?.[bagKey];
+  return (
+    !!bag?.isWritten &&
+    Array.isArray(bag.writtenPageUrls) &&
+    bag.writtenPageUrls.some(Boolean)
+  );
+};
+
+/**
+ * Map raw API note rows into printModule / downloadModule payloads.
+ * Digitized → typed body; written-only → page images; plain typed → pass through.
+ * One output item per input id (no written + digital double).
+ *
+ * @param {"auto"|"written"|"digital"} [options.mode]
+ *   auto    — digitized → typed; else handwritten pages; else typed pass-through
+ *   written — only handwritten page images (skip undigitized typed)
+ *   digital — only typed / digitized (skip pure handwritten)
+ */
+export const mapNotesForPrint = async (
+  rows = [],
+  formKey = "progress",
+  options = {}
+) => {
+  const mode = options?.mode === "written" || options?.mode === "digital"
+    ? options.mode
+    : "auto";
+  const list = Array.isArray(rows) ? rows.filter(Boolean) : rows ? [rows] : [];
+  const bagKey = bagKeyFor(formKey);
+  const out = [];
+
+  for (const row of list) {
+    if (isAlreadyWrittenPrintItem(row, bagKey)) {
+      if (mode === "digital") continue;
+      out.push(row);
+      continue;
+    }
+
+    // Timeline cards may wrap the API row; prefer the raw document.
+    const source = row?.raw && typeof row.raw === "object" ? row.raw : row;
+
+    if (isAlreadyWrittenPrintItem(source, bagKey)) {
+      if (mode === "digital") continue;
+      out.push(source);
+      continue;
+    }
+
+    const needsUnwrap =
+      isWrittenNoteRow(source, bagKey) ||
+      !!(source?.reviewedData || source?.[bagKey]?.reviewedData);
+
+    if (!needsUnwrap) {
+      // Classic typed note — renderer already understands this shape.
+      if (mode === "written") continue;
+      out.push(source);
+      continue;
+    }
+
+    const entry =
+      source?.formKey && Array.isArray(source?.smartIpdFiles)
+        ? source
+        : unwrapRowToTabRx(source, formKey);
+
+    if (!entry) {
+      if (mode === "written") continue;
+      out.push(source);
+      continue;
+    }
+
+    const reviewed =
+      entry.reviewedData ||
+      entry.digitization?.data?.__values ||
+      null;
+    const files = entry.smartIpdFiles || [];
+
+    if (mode === "written") {
+      if (!files.length) continue;
+      const urls = await resolveSmartIpdPageUrls(files);
+      const written = toWrittenOutputItem(
+        { ...entry, formKey: entry.formKey || formKey },
+        urls
+      );
+      if (written) out.push(written);
+      continue;
+    }
+
+    if (mode === "digital") {
+      if (reviewed) {
+        const typed = toTypedOutputItem({
+          ...entry,
+          formKey: entry.formKey || formKey,
+          reviewedData: reviewed,
+        });
+        if (typed) out.push(typed);
+      }
+      // Pure handwritten (not digitized) is excluded from Digital.
+      continue;
+    }
+
+    // Prefer digitized content when present (date/page print of a digitized note).
+    if (reviewed) {
+      const typed = toTypedOutputItem({
+        ...entry,
+        formKey: entry.formKey || formKey,
+        reviewedData: reviewed,
+      });
+      if (typed) {
+        out.push(typed);
+        continue;
+      }
+    }
+
+    if (files.length) {
+      const urls = await resolveSmartIpdPageUrls(files);
+      const written = toWrittenOutputItem(
+        { ...entry, formKey: entry.formKey || formKey },
+        urls
+      );
+      if (written) {
+        out.push(written);
+        continue;
+      }
+    }
+
+    out.push(source);
+  }
+
+  return Promise.all(
+    out.map(async (item) => {
+      const bag = item?.[bagKey];
+      if (!bag || typeof bag !== "object" || bag.displayMeta) return item;
+      if (!bag.isDigitized && !bag.prescoTemplateId) return item;
+      try {
+        bag.displayMeta = await loadDisplayMeta(formKey, bag.prescoTemplateId);
+      } catch (error) {
+        console.warn("[tabRxExport] display meta failed", error);
+      }
+      return item;
+    })
+  );
+};
+
+/** True when any row has handwritten pages (smartIpdFiles). */
+export const hasWrittenNotes = (rows = [], formKey = "progress") => {
+  const list = Array.isArray(rows) ? rows : rows ? [rows] : [];
+  const bagKey = bagKeyFor(formKey);
+  return list.some((row) => {
+    const source = row?.raw && typeof row.raw === "object" ? row.raw : row;
+    return (
+      isAlreadyWrittenPrintItem(source, bagKey) ||
+      isWrittenNoteRow(source, bagKey)
+    );
+  });
+};
+
+const noteSource = (row) => {
+  if (!row || typeof row !== "object") return null;
+  if (row.raw && typeof row.raw === "object") return row.raw;
+  if (row.tabRxEntry && typeof row.tabRxEntry === "object") return row.tabRxEntry;
+  if (row.originalEntry && typeof row.originalEntry === "object") return row.originalEntry;
+  return row;
+};
+
+const reviewedValues = (obj) => {
+  if (!obj || typeof obj !== "object") return null;
+  if (obj.digitization?.data?.__reviewed && obj.digitization.data.__values) {
+    return obj.digitization.data.__values;
+  }
+  return obj.reviewedData || null;
+};
+
+const hasReviewValues = (value) =>
+  !!value && typeof value === "object" && Object.keys(value).length > 0;
+
+/**
+ * True when Digital print has something to include: a typed note, or a
+ * handwritten note that has been digitized and saved.
+ */
+export const hasDigitalNotes = (rows = [], formKey = "progress") => {
+  const list = Array.isArray(rows) ? rows : rows ? [rows] : [];
+  const bagKey = bagKeyFor(formKey);
+  return list.some((row) => {
+    const source = noteSource(row);
+    if (!source) return false;
+    const bag = source[bagKey];
+    if (
+      hasReviewValues(reviewedValues(source)) ||
+      hasReviewValues(reviewedValues(bag))
+    ) {
+      return true;
+    }
+    return !(
+      isWrittenNoteRow(source, bagKey) ||
+      isAlreadyWrittenPrintItem(source, bagKey)
+    );
+  });
+};
+
+/**
+ * Collect handwritten entries only. Typed / non-image notes are skipped.
+ * Each item: { entry, pageUrls?: string[], fileNames?: string[] }
+ */
+export const collectWrittenEntries = (rows = [], formKey = "progress") => {
+  const list = Array.isArray(rows) ? rows.filter(Boolean) : rows ? [rows] : [];
+  const bagKey = bagKeyFor(formKey);
+  const out = [];
+
+  for (const row of list) {
+    const source = row?.raw && typeof row.raw === "object" ? row.raw : row;
+    if (!source || typeof source !== "object") continue;
+
+    // Already-mapped print item with page URLs.
+    if (isAlreadyWrittenPrintItem(source, bagKey)) {
+      out.push({
+        entry: {
+          formKey,
+          entryDate: source[bagKey]?.date || source.entryDate,
+          createdBy: {
+            name: source.createdByName || source.createdBy?.name,
+          },
+        },
+        pageUrls: (source[bagKey].writtenPageUrls || []).filter(Boolean),
+      });
+      continue;
+    }
+
+    // Pure typed note — ignore for Written print.
+    if (!isWrittenNoteRow(source, bagKey)) continue;
+
+    const entry =
+      source?.formKey && Array.isArray(source?.smartIpdFiles)
+        ? source
+        : unwrapRowToTabRx(source, formKey);
+
+    if (!entry) continue;
+
+    const fileNames = (entry.smartIpdFiles || []).filter(Boolean);
+    const existingUrls = (
+      entry.pageUrls ||
+      entry.pageImages ||
+      []
+    ).filter((u) => typeof u === "string" && u);
+
+    if (!fileNames.length && !existingUrls.length) continue;
+
+    out.push({
+      entry: { ...entry, formKey: entry.formKey || formKey },
+      fileNames,
+      pageUrls: existingUrls.length ? existingUrls : undefined,
+    });
+  }
+
+  return out;
+};
+
+/** Resolve page image URLs for collected written entries (signed https). */
+const resolveCollectedPageUrls = async (collected = []) => {
+  const pages = [];
+  for (const item of collected) {
+    let urls = (item.pageUrls || []).filter(Boolean);
+    if (!urls.length && item.fileNames?.length) {
+      urls = (await resolveSmartIpdPageUrls(item.fileNames)).filter(Boolean);
+    }
+    urls.forEach((src) => {
+      if (src) pages.push({ src, entry: item.entry });
+    });
+  }
+  return pages;
+};
+
+const entryWhen = (entry) => {
+  const d = dayjs(entry?.entryDate || entry?.createdAt);
+  return d.isValid() ? d.format("DD MMM YYYY, hh:mm A") : "";
+};
+
+const loadImageForPdf = (src) =>
+  new Promise((resolve, reject) => {
     const img = new Image();
-    img.onload = () => resolve(img.naturalWidth && img.naturalHeight ? { w: img.naturalWidth, h: img.naturalHeight } : null);
-    img.onerror = () => resolve(null);
+    img.crossOrigin = "anonymous";
+    const timer = setTimeout(
+      () => reject(new Error("Image load timed out")),
+      20000
+    );
+    img.onload = () => {
+      clearTimeout(timer);
+      resolve(img);
+    };
+    img.onerror = () => {
+      clearTimeout(timer);
+      reject(new Error("Image load failed"));
+    };
     img.src = src;
   });
 
-// Paper (mm, [width, height]) for a page ratio (height / width): a standard size when
-// the ratio matches one (A-series pages share one ratio, so A4), else A4 width.
-const paperForAspect = (aspect) => {
-  if (!Number.isFinite(aspect) || aspect <= 0) return [210, 297];
-  const landscape = aspect < 1;
-  const candidates = ["A4", "Letter"].map((key) => pageSizeMm({ key, orientation: landscape ? "landscape" : "portrait" }));
-  const match = candidates.find(([w, h]) => Math.abs(h / w - aspect) / aspect < 0.02);
-  if (match) return match;
-  return landscape ? [297, 297 * aspect] : [210, 210 * aspect];
+const buildWrittenNotesPdf = async (rows, formKey, patientDetails) => {
+  const collected = collectWrittenEntries(rows, formKey);
+  const pages = await resolveCollectedPageUrls(collected);
+  if (!pages.length) {
+    throw new Error("There are no handwritten pages to print.");
+  }
+
+  const form = TAB_RX_FORMS[formKey] || TAB_RX_FORMS.progress;
+  const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
+  const pageW = pdf.internal.pageSize.getWidth();
+  const pageH = pdf.internal.pageSize.getHeight();
+  const margin = 10;
+  const headerH = 12;
+
+  for (let i = 0; i < pages.length; i += 1) {
+    if (i > 0) pdf.addPage();
+    const { src, entry } = pages[i];
+    const when = entryWhen(entry);
+    pdf.setFontSize(10);
+    pdf.text(
+      `${form.entryLabel || "Progress Note"}${when ? ` · ${when}` : ""}`,
+      margin,
+      margin + 4
+    );
+
+    try {
+      const dataUrl = src.startsWith("data:")
+        ? src
+        : await urlToDataUrl(src, 20000);
+      if (!dataUrl) throw new Error("No image data");
+      const img = await loadImageForPdf(dataUrl);
+      const maxW = pageW - margin * 2;
+      const maxH = pageH - margin * 2 - headerH;
+      const ratio = Math.min(maxW / img.width, maxH / img.height);
+      const w = img.width * ratio;
+      const h = img.height * ratio;
+      pdf.addImage(
+        dataUrl,
+        "JPEG",
+        margin + (maxW - w) / 2,
+        margin + headerH,
+        w,
+        h
+      );
+    } catch (e) {
+      // eslint-disable-next-line no-console
+      console.warn("[tabRxExport] skip page for download", e);
+      pdf.setFontSize(12);
+      pdf.text("Could not load this handwritten page.", margin, margin + 20);
+    }
+  }
+
+  return pdf.output("blob");
 };
 
-// The canvas pages that were flattened into entry.pageImages, in order: only pages
-// with ink are stored (same rule as the editor's save).
-const inkedPagesMeta = (entry) => {
-  const pages = entry?.canvasData?.pagesMetadata || [];
-  const strokes = entry?.canvasData?.strokesByPage || {};
-  return pages.filter((p) => (strokes[p?.id] || []).length > 0);
-};
-
-// [{ w, h }] in mm, one per image.
-const pageFormatsFor = async (entry, images) => {
-  const metas = inkedPagesMeta(entry);
-  const aligned = metas.length === images.length;
-  return Promise.all(
-    images.map(async (src, i) => {
-      const meta = aligned ? metas[i] : null;
-      if (meta?.type === "blank" && !meta.customImage && meta.pageSize && PAGE_SIZES.some((s) => s.key === meta.pageSize.key)) {
-        const [w, h] = pageSizeMm(meta.pageSize);
-        return { w, h };
-      }
-      let aspect = Number(meta?.aspect);
-      if (!Number.isFinite(aspect) || aspect <= 0) {
-        const size = await loadImageSize(src);
-        aspect = size ? size.h / size.w : 297 / 210;
-      }
-      const [w, h] = paperForAspect(aspect);
-      return { w, h };
-    })
-  );
-};
-
-const escapeHtml = (s = "") =>
-  String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-export const formatEntryWhen = (entry) => {
-  const d = dayjs(entry?.entryDate || entry?.createdAt);
-  return {
-    date: d.format("DD MMM YYYY"),
-    time: d.format("hh:mm A"),
-  };
-};
-
-const patientLine = (patientDetails) => {
-  const d = patientDetails?.details || {};
-  return [d.name, d.gender, d.age ? `${d.age}y` : null, patientDetails?.admissionId ? `Admission ${patientDetails.admissionId}` : null]
-    .filter(Boolean)
-    .join(" · ");
-};
-
-const PRINT_STYLES = `
-  @page { size: A4; margin: 10mm; }
-  body { font-family: Poppins, Arial, sans-serif; color: #454551; margin: 0; }
-  .hdr { font-size: 12px; margin-bottom: 8px; display: flex; justify-content: space-between; gap: 12px; }
-  .hdr strong { font-size: 14px; color: #171725; }
-  .page { page-break-after: always; text-align: center; }
-  .page img { max-width: 100%; max-height: 260mm; border: 1px solid #eaecf0; }
-  .page img.fit { max-height: none; }
-  .dg { font-size: 12px; }
-  .dg h3 { font-size: 14px; margin: 0 0 8px; }
-  .tabrx-dg-section { margin-bottom: 10px; }
-  .tabrx-dg-section-title { font-size: 13px; margin: 0 0 4px; color: #581c87; }
-  .tabrx-dg-label, .tabrx-dg-group-title { font-weight: 600; margin-top: 4px; }
-  .tabrx-dg-text, .tabrx-dg-inline { margin: 2px 0; white-space: pre-wrap; }
-  .tabrx-dg-list { margin: 2px 0; padding-left: 18px; }
-  .typed { font-size: 12px; white-space: pre-wrap; margin-top: 10px; }
-`;
-
-// Who wrote the entry, for the page header: "By Dr X".
-const authorLine = (entry) => (entry?.createdBy?.name ? `By ${entry.createdBy.name}` : "");
-
-// Named @page rules so each printed sheet takes its page's size and orientation
-// (browsers without named pages print on the default sheet, image still fitted).
-const pageSizeCss = (formats) =>
-  formats
-    .map(
-      ({ w, h }, i) =>
-        `@page p${i} { size: ${w.toFixed(1)}mm ${h.toFixed(1)}mm; margin: 10mm; } .page.p${i} { page: p${i}; }`
-    )
-    .join("\n");
-
-// Every handwritten page carries its own header (form, patient, date and time,
-// author, page n of N), so a printed sheet always says which note it belongs to.
-// `formats` ([{ w, h }] mm) and `offset` (index of the first page in the document)
-// give each page its own sheet size.
-const pagesHtml = (entry, images, patientDetails, formats = null, offset = 0) => {
-  const form = TAB_RX_FORMS[entry.formKey];
-  const { date, time } = formatEntryWhen(entry);
-  const left = [form?.entryLabel || "", patientLine(patientDetails)].filter(Boolean);
-  return images
-    .map((src, i) => {
-      const right = [`${date}, ${time}`, authorLine(entry), `Page ${i + 1} of ${images.length}`].filter(Boolean);
-      const fmt = formats?.[i];
-      // Sheet height less the margins and the header line.
-      const img = fmt
-        ? `<img class="fit" src="${src}" style="max-height:${Math.max(40, fmt.h - 30).toFixed(1)}mm" />`
-        : `<img src="${src}" />`;
-      return `<div class="page${fmt ? ` p${offset + i}` : ""}"><div class="hdr"><span><strong>${escapeHtml(left[0] || "")}</strong>${
-        left[1] ? ` · ${escapeHtml(left[1])}` : ""
-      }</span><span>${escapeHtml(right.join(" · "))}</span></div>${img}</div>`;
-    })
-    .join("");
-};
-
-// Prints an HTML document through a hidden iframe. The iframe stays until the
-// print dialog is done (afterprint), with a long fallback for browsers that do not
-// fire it, so the dialog is never cancelled or blanked by an early removal.
-const printHtml = async (title, body, extraCss = "") => {
-  const html = `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>
-<style>${PRINT_STYLES}${extraCss}</style></head><body>${body}</body></html>`;
-  const iframe = document.createElement("iframe");
-  iframe.setAttribute("aria-hidden", "true");
-  iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;";
-  document.body.appendChild(iframe);
-  const win = iframe.contentWindow;
-  const doc = win.document;
-  doc.open();
-  doc.write(html);
-  doc.close();
-  await Promise.all(
-    [...doc.images].map((img) => (img.complete ? null : new Promise((r) => { img.onload = r; img.onerror = r; })))
-  );
-  let removed = false;
-  const cleanup = () => {
-    if (removed) return;
-    removed = true;
-    iframe.remove();
-  };
-  win.addEventListener("afterprint", () => setTimeout(cleanup, 500));
-  setTimeout(cleanup, 120000);
-  win.focus();
-  win.print();
-};
-
-// Header for a digitized-only print: form, patient, date, author and who digitized it.
-const digitizedHeaderHtml = (entry, patientDetails) => {
-  const form = TAB_RX_FORMS[entry.formKey];
-  const { date, time } = formatEntryWhen(entry);
-  const reviewer = entry.digitization?.reviewedBy?.name;
-  const right = [
-    `${date}, ${time}`,
-    authorLine(entry),
-    reviewer && reviewer !== entry.createdBy?.name ? `Digitized by ${reviewer}` : "",
-  ].filter(Boolean);
-  const patient = patientLine(patientDetails);
-  return `<div class="hdr"><span><strong>${escapeHtml(form?.entryLabel || "")}</strong>${
-    patient ? ` · ${escapeHtml(patient)}` : ""
-  }</span><span>${escapeHtml(right.join(" · "))}</span></div>`;
-};
-
-// Prints handwritten pages (one per sheet) followed by the digitized text, if any.
-// includePages false prints only the digitized form (with its own header).
-export const printTabRxEntry = async (
-  entry,
-  { patientDetails, includeDigitized = true, includePages = true } = {}
+/**
+ * Handwritten pages as a PDF, then the same print path as typed notes.
+ * The tablet app gets the native print bridge. Android tablets and iPad
+ * open the PDF. Desktop keeps the hidden-frame print dialog.
+ */
+export const printWrittenNotes = async (
+  rows = [],
+  formKey = "progress",
+  patientDetails = null
 ) => {
-  const form = TAB_RX_FORMS[entry.formKey];
-  const images = includePages
-    ? await Promise.all((entry.pageImages || []).filter(Boolean).map(blobToDataUrl))
-    : [];
-  const digitized =
-    includeDigitized && isReviewedData(entry.digitization?.data)
-      ? renderToStaticMarkup(<DigitizedContent data={withoutMeta(entry.digitization.data)} />)
-      : "";
-  const formats = includePages ? await pageFormatsFor(entry, images) : [];
-  const body = includePages
-    ? `${pagesHtml(entry, images, patientDetails, formats)}
-${entry.typedNotes ? `<div class="typed"><h3>Typed notes</h3>${escapeHtml(entry.typedNotes)}</div>` : ""}
-${digitized ? `<div class="dg"><h3>Digitized form</h3>${digitized}</div>` : ""}`
-    : `${digitizedHeaderHtml(entry, patientDetails)}<div class="dg">${digitized}</div>`;
-  await printHtml(form?.entryLabel || "Form", body, includePages ? pageSizeCss(formats) : "");
+  const blob = await buildWrittenNotesPdf(rows, formKey, patientDetails);
+  await printDocument(blob);
+  return true;
 };
 
-// The typed print modules (printModule / downloadModule) per form.
-export const TYPED_OUTPUT_MODULE = {
-  progress: "progressNotes",
-  consultantNotes: "consultationNotes",
-  otNotes: "otNotes",
-  crossReferral: "crossReferral",
-};
-
-// A written entry saved from the review page, in the shape the typed print modules
-// read (the same mapping the Digital tab renders and the page-level Digital print uses).
-export const toTypedOutputItem = (entry) => {
-  const { __reviewed, __values, ...data } = entry?.digitization?.data || {};
-  if (Array.isArray(data.customModules)) {
-    data.customModules = data.customModules.filter((m) => Array.isArray(m?.content));
-  }
-  const base = {
-    _id: entry.id,
-    createdByName: entry.createdBy?.name || "",
-    createdByRole: entry.createdBy?.role || "",
-    createdAt: entry.entryDate || entry.createdAt,
-    updates: [],
-  };
-  const nested = (key) => (data[key] && typeof data[key] === "object" ? data[key] : data);
-  switch (entry.formKey) {
-    case "progress":
-      return {
-        ...base,
-        progressNotes: {
-          ...data,
-          date: entry.entryDate,
-          time: entry.entryDate,
-          period: entry.timePeriod,
-          createdAt: entry.createdAt,
-        },
-      };
-    case "consultantNotes":
-      return { ...base, consultationNotes: data };
-    case "otNotes":
-      return { ...base, otNotes: nested("otNotes") };
-    case "crossReferral":
-      return { ...base, crossReferral: nested("crossReferral") };
-    default:
-      return null;
-  }
-};
-
-// ---- PDF -------------------------------------------------------------------------
-const PDF_HEADER_H = 10; // mm reserved at the top of each PDF page for the header
-const PDF_MARGIN = 6; // mm
-
-const pdfOrientation = ({ w, h }) => (w > h ? "landscape" : "portrait");
-
-// A PDF whose first page has the given size (mm).
-const newPdf = (fmt) => new jsPDF({ unit: "mm", format: [fmt.w, fmt.h], orientation: pdfOrientation(fmt) });
-
-// Adds one entry's handwritten pages to the PDF, each on a page of its own size and
-// orientation, with a small header strip and the image fitted below it (ratio kept).
-const addEntryPages = (pdf, entry, images, patientDetails, isFirst, formats = []) => {
-  const form = TAB_RX_FORMS[entry.formKey];
-  const { date, time } = formatEntryWhen(entry);
-  const left = [form?.entryLabel || "", patientLine(patientDetails)].filter(Boolean).join(" · ");
-  images.forEach((src, i) => {
-    const fmt = formats[i] || { w: 210, h: 297 };
-    if (!(isFirst && i === 0)) pdf.addPage([fmt.w, fmt.h], pdfOrientation(fmt));
-    const pageW = pdf.internal.pageSize.getWidth();
-    const pageH = pdf.internal.pageSize.getHeight();
-    const right = [`${date}, ${time}`, authorLine(entry), `Page ${i + 1} of ${images.length}`]
-      .filter(Boolean)
-      .join(" · ");
-    pdf.setFontSize(8);
-    pdf.setTextColor(69, 69, 81);
-    const rightW = pdf.getTextWidth(right);
-    const leftMax = Math.max(20, pageW - PDF_MARGIN * 2 - rightW - 6);
-    const leftText = pdf.splitTextToSize(left, leftMax)[0] || "";
-    pdf.text(leftText, PDF_MARGIN, 6.5);
-    pdf.text(right, pageW - PDF_MARGIN - rightW, 6.5);
-
-    const areaW = pageW - PDF_MARGIN * 2;
-    const areaH = pageH - PDF_HEADER_H - PDF_MARGIN;
-    let w = areaW;
-    let h = areaH;
-    try {
-      const props = pdf.getImageProperties(src);
-      if (props?.width && props?.height) {
-        const scale = Math.min(areaW / props.width, areaH / props.height);
-        w = props.width * scale;
-        h = props.height * scale;
-      }
-    } catch (e) {
-      // Unknown size: fill the area.
-    }
-    pdf.addImage(src, "JPEG", (pageW - w) / 2, PDF_HEADER_H, w, h);
-  });
-};
-
-// The handwritten pages as one PDF (one page per canvas page, each at its own size).
-export const buildTabRxPdfBlob = async (entry, { patientDetails } = {}) => {
-  const images = await Promise.all((entry.pageImages || []).filter(Boolean).map(blobToDataUrl));
-  if (!images.length) return null;
-  const formats = await pageFormatsFor(entry, images);
-  const pdf = newPdf(formats[0]);
-  addEntryPages(pdf, entry, images, patientDetails, true, formats);
-  return pdf.output("blob");
-};
-
-export const tabRxPdfFileName = (entry, patientDetails) => {
-  const form = TAB_RX_FORMS[entry.formKey];
-  const { date } = formatEntryWhen(entry);
-  const name = (patientDetails?.details?.name || "patient").replace(/\s+/g, "_");
-  return `${name}_${(form?.entryLabel || "Form").replace(/\s+/g, "_")}_${date.replace(/\s+/g, "-")}.pdf`;
-};
-
-const saveBlob = (blob, fileName) => {
+/**
+ * Download handwritten pages through the same download path as typed notes.
+ */
+export const downloadWrittenNotes = async (
+  rows = [],
+  formKey = "progress",
+  patientDetails = null
+) => {
+  const blob = await buildWrittenNotesPdf(rows, formKey, patientDetails);
   const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = fileName;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
-};
-
-// Downloads the handwritten pages as a PDF.
-export const downloadTabRxEntryPdf = async (entry, { patientDetails } = {}) => {
-  const blob = await buildTabRxPdfBlob(entry, { patientDetails });
-  if (!blob) return;
-  saveBlob(blob, tabRxPdfFileName(entry, patientDetails));
-};
-
-// ---- All written entries of a form (page-level Print / Preview / Download) ---------
-const sortedByDate = (entries = []) =>
-  [...entries].sort((a, b) => dayjs(a.entryDate || a.createdAt).valueOf() - dayjs(b.entryDate || b.createdAt).valueOf());
-
-const entriesWithImages = async (entries = []) =>
-  (
-    await Promise.all(
-      sortedByDate(entries).map(async (entry) => {
-        const images = await Promise.all((entry.pageImages || []).filter(Boolean).map(blobToDataUrl));
-        return { entry, images, formats: await pageFormatsFor(entry, images) };
-      })
-    )
-  ).filter((row) => row.images.length);
-
-// One PDF with every written page of the given entries, oldest first, each page
-// stamped with its entry's header.
-export const buildTabRxEntriesPdfBlob = async (entries = [], { patientDetails } = {}) => {
-  const rows = await entriesWithImages(entries);
-  if (!rows.length) return null;
-  const pdf = newPdf(rows[0].formats[0]);
-  rows.forEach(({ entry, images, formats }, i) => addEntryPages(pdf, entry, images, patientDetails, i === 0, formats));
-  return pdf.output("blob");
-};
-
-// e.g. Patient_Progress_Notes_written_12-Sep-2026.pdf, or with a range when the
-// entries span several days.
-const writtenFileName = (formKey, patientDetails, entries = []) => {
-  const form = TAB_RX_FORMS[formKey];
-  const name = (patientDetails?.details?.name || "patient").replace(/\s+/g, "_");
-  const days = sortedByDate(entries).map((e) => formatEntryWhen(e).date.replace(/\s+/g, "-"));
-  const first = days[0];
-  const last = days[days.length - 1];
-  const range = first ? `_${first}${last && last !== first ? `_to_${last}` : ""}` : "";
-  return `${name}_${(form?.title || "Written").replace(/\s+/g, "_")}_written${range}.pdf`;
-};
-
-// Opens the PDF in a new tab. The tab is opened straight away, inside the click,
-// so pop-up blockers (iPad Safari) allow it; the PDF loads into it once built.
-export const previewTabRxEntries = async (entries, { patientDetails } = {}) => {
-  const win = window.open("", "_blank");
-  if (win) {
-    try {
-      win.opener = null;
-      win.document.title = "Preparing preview";
-      win.document.body.style.cssText = "font-family: Poppins, Arial, sans-serif; color: #454551; padding: 24px;";
-      win.document.body.textContent = "Preparing the preview...";
-    } catch (e) {
-      // Cross-origin or closed: the PDF still loads below.
-    }
-  }
-  let blob;
   try {
-    blob = await buildTabRxEntriesPdfBlob(entries, { patientDetails });
-  } catch (e) {
-    win?.close();
-    throw e;
+    await downloadDocument(
+      url,
+      blob,
+      patientDetails,
+      TYPED_OUTPUT_MODULE[formKey] || "progressNotes"
+    );
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
   }
-  if (!blob) {
-    win?.close();
-    return false;
-  }
-  if (!win || win.closed) {
-    toast.info("Allow pop-ups for this site to open the preview.");
-    return true;
-  }
-  const url = URL.createObjectURL(blob);
-  win.location.href = url;
-  // Long enough for the tab to load the PDF.
-  setTimeout(() => URL.revokeObjectURL(url), 5 * 60 * 1000);
   return true;
 };
 
-// Prints every written page as HTML (not a PDF in a hidden frame, which iPad
-// Safari does not print reliably).
-export const printTabRxEntries = async (entries, { formKey, patientDetails } = {}) => {
-  const rows = await entriesWithImages(entries);
-  if (!rows.length) return false;
-  const form = TAB_RX_FORMS[formKey || rows[0].entry.formKey];
-  let offset = 0;
-  const body = rows
-    .map(({ entry, images, formats }) => {
-      const html = pagesHtml(entry, images, patientDetails, formats, offset);
-      offset += images.length;
-      return html;
-    })
-    .join("");
-  await printHtml(
-    form?.title || "Written forms",
-    body,
-    pageSizeCss(rows.flatMap(({ formats }) => formats))
-  );
-  return true;
-};
+export const printTabRxEntry = async (entry, { patientDetails } = {}) =>
+  printWrittenNotes([entry], entry?.formKey || "progress", patientDetails);
 
-export const downloadTabRxEntries = async (entries, { formKey, patientDetails } = {}) => {
-  const blob = await buildTabRxEntriesPdfBlob(entries, { patientDetails });
-  if (!blob) return false;
-  saveBlob(blob, writtenFileName(formKey, patientDetails, entries));
-  return true;
-};
+export const downloadTabRxEntryPdf = async (entry, { patientDetails } = {}) =>
+  downloadWrittenNotes([entry], entry?.formKey || "progress", patientDetails);
+
+export const printTabRxEntries = async (
+  entries,
+  { formKey, patientDetails } = {}
+) => printWrittenNotes(entries, formKey || "progress", patientDetails);
+
+export const downloadTabRxEntries = async (
+  entries,
+  { formKey, patientDetails } = {}
+) => downloadWrittenNotes(entries, formKey || "progress", patientDetails);

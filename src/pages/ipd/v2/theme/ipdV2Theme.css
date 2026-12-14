@@ -1,0 +1,13 @@
+/*
+ * IPD v2 theme: the one global stylesheet for the Tesseract v2 UI (owner, 07-Dec-2026). Loaded once
+ * at app start (src/App.js) so the v2 fonts are declared before any v2 screen mounts; the token
+ * aliases and type scale live on the scope root (kit/ScopeRoot.module.css).
+ *
+ * Fonts are bundled (no CDN) and the files are the same Inter / Mulish the IPD home pages use.
+ */
+@font-face { font-family: "IPD V2 Inter"; src: url("../../presentation/fonts/Inter-400.ttf") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "IPD V2 Inter"; src: url("../../presentation/fonts/Inter-500.ttf") format("truetype"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "IPD V2 Inter"; src: url("../../presentation/fonts/Inter-600.ttf") format("truetype"); font-weight: 600 800; font-style: normal; font-display: swap; }
+@font-face { font-family: "IPD V2 Mulish"; src: url("../../presentation/fonts/Mulish-400.ttf") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "IPD V2 Mulish"; src: url("../../presentation/fonts/Mulish-500.ttf") format("truetype"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "IPD V2 Mulish"; src: url("../../presentation/fonts/Mulish-700.ttf") format("truetype"); font-weight: 600 800; font-style: normal; font-display: swap; }

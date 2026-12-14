@@ -16,6 +16,7 @@ import { useInfiniteScroll } from "./hooks/useInfiniteScroll";
 import { usePatientsData } from "./hooks/usePatientsData";
 import { useFiltersData } from "./hooks/useFiltersData";
 import { isDischargedByDischargeInfo } from "./dischargeStatusUtils";
+import { filterPatients, resolveSearchTerm } from "./patientListFilters";
 import {
   loadIPDFilters,
   saveIPDFilters,
@@ -28,7 +29,10 @@ import {
   storePatientDetails,
 } from "../../../redux/ipd/ipdSlice";
 import { useDispatch } from "react-redux";
-import { trackMoEngageEvent } from "../../../utils/utils";
+import {
+  isGenxIntegratedIpdHospital,
+  trackMoEngageEvent,
+} from "../../../utils/utils";
 
 const dateFormat = "YYYY-MM-DD";
 const showDateFormat = "DD-MM-YYYY";
@@ -75,6 +79,8 @@ function InPatients() {
   );
   const [filterResetKey, setFilterResetKey] = useState(0);
   const lastFetchParamsRef = useRef(null);
+  const showDoctorFilter = true;
+  const showWardFilter = !isGenxIntegratedIpdHospital();
 
   // const [stateValue, funcToUpdateState] = useState(initialState)
 
@@ -84,8 +90,8 @@ function InPatients() {
       dateStatus,
       dateRange,
       inputSearchQuery,
-      selectedDoctors,
-      selectedWards,
+      selectedDoctors: showDoctorFilter ? selectedDoctors : [],
+      selectedWards: showWardFilter ? selectedWards : [],
     };
 
     // Only save if there are active filters
@@ -93,15 +99,23 @@ function InPatients() {
       dateStatus !== null ||
       dateRange !== null ||
       inputSearchQuery !== "" ||
-      selectedDoctors.length > 0 ||
-      selectedWards.length > 0;
+      (showDoctorFilter && selectedDoctors.length > 0) ||
+      (showWardFilter && selectedWards.length > 0);
 
     if (hasActiveFilters) {
       saveIPDFilters(currentFilters);
     } else {
       clearIPDFilters();
     }
-  }, [dateStatus, dateRange, inputSearchQuery, selectedDoctors, selectedWards]);
+  }, [
+    dateStatus,
+    dateRange,
+    inputSearchQuery,
+    selectedDoctors,
+    selectedWards,
+    showDoctorFilter,
+    showWardFilter,
+  ]);
 
   // Custom hooks
   const debouncedSearchQuery = useDebounce(inputSearchQuery, 500);
@@ -116,7 +130,6 @@ function InPatients() {
     filterParams,
     loadingMore,
     fetchData,
-    resetData,
     loadMore,
     updateFilters,
   } = usePatientsData();
@@ -130,10 +143,10 @@ function InPatients() {
     onLoadMore: loadMore,
   });
 
-  // Memoize doctor IDs to prevent infinite loops
-  const allDoctorIds = useMemo(() => {
-    return doctors.map((doctor) => doctor.id).join(",");
-  }, [doctors]);
+  const allDoctorIds = useMemo(
+    () => doctors.map((doctor) => doctor.id).join(","),
+    [doctors]
+  );
 
   useEffect(() => {
     const patientData = location.state?.patientDetails || null;
@@ -157,19 +170,23 @@ function InPatients() {
   const fetchParams = useMemo(
     () => ({
       ...filterParams,
-      startDate: dateRange ? dateRange.startDate : "",
-      endDate: dateRange ? dateRange.endDate : "",
+      page: 1,
+      limit: 100,
+      search: "",
+      startDate: "",
+      endDate: "",
       doctorIdsFilter:
         selectedDoctors.length > 0 ? selectedDoctors.join(",") : allDoctorIds,
-      ward: selectedWards.length > 0 ? selectedWards.join(",") : "",
+      ward: "",
       isDischarged: false,
       isIntimateDischarged: false,
     }),
-    [filterParams, dateRange, selectedDoctors, selectedWards, allDoctorIds]
+    [filterParams, selectedDoctors, allDoctorIds]
   );
 
   useEffect(() => {
     if (loadingMore || patientsLoading) return;
+    if (!allDoctorIds && selectedDoctors.length === 0) return;
 
     // Check if parameters have actually changed
     const paramsString = JSON.stringify(fetchParams);
@@ -177,12 +194,14 @@ function InPatients() {
 
     lastFetchParamsRef.current = paramsString;
     fetchData(fetchParams);
-  }, [fetchParams, fetchData, loadingMore, patientsLoading]);
-
-  useEffect(() => {
-    resetData();
-    updateFilters({ search: debouncedSearchQuery });
-  }, [debouncedSearchQuery, resetData, updateFilters]);
+  }, [
+    allDoctorIds,
+    selectedDoctors.length,
+    fetchParams,
+    fetchData,
+    loadingMore,
+    patientsLoading,
+  ]);
 
   // Event handlers
   const onSearch = useCallback((query) => {
@@ -211,7 +230,7 @@ function InPatients() {
                   res?.payload?.patientUniqueId || patientData?.details?.id,
               },
               isEditable: false,
-              activeTab: patientData?.referral ? "crossReferral" : "assessment",
+              activeTab: "assessment",
               fromTab: 'inPatients'
             },
           });
@@ -245,14 +264,31 @@ function InPatients() {
     return current && current >= moment().add(1, "days").startOf("day");
   }, []);
 
-  const onRangeChange = useCallback((dates, dateStrings) => {
+  const onRangeChange = useCallback((dates, dateStrings = []) => {
     if (dates) {
       // Determine date status based on selected dates
       const today = moment().format(dateFormat);
-      const startDate = moment(dateStrings[0], showDateFormat).format(
-        dateFormat
-      );
-      const endDate = moment(dateStrings[1], showDateFormat).format(dateFormat);
+      const startMoment = moment.isMoment(dates?.[0])
+        ? dates[0]
+        : moment(dates?.[0]?.toDate?.() || dateStrings?.[0], [
+            showDateFormat,
+            dateFormat,
+          ]);
+      const endMoment = moment.isMoment(dates?.[1])
+        ? dates[1]
+        : moment(dates?.[1]?.toDate?.() || dateStrings?.[1], [
+            showDateFormat,
+            dateFormat,
+          ]);
+
+      if (!startMoment.isValid() || !endMoment.isValid()) {
+        setDateStatus(null);
+        setDateRange(null);
+        return;
+      }
+
+      const startDate = startMoment.format(dateFormat);
+      const endDate = endMoment.format(dateFormat);
 
       let newDateStatus = null;
       if (startDate === today && endDate === today) {
@@ -312,7 +348,6 @@ function InPatients() {
   const handleDoctorFilterChange = useCallback(
     (doctorIds) => {
       setSelectedDoctors(doctorIds);
-      resetData();
 
       // Track doctor filter change
       const patientData = location.state?.patientDetails || null;
@@ -326,13 +361,12 @@ function InPatients() {
         patientData
       );
     },
-    [resetData]
+    [location.state]
   );
 
   const handleWardFilterChange = useCallback(
     (wardIds) => {
       setSelectedWards(wardIds);
-      resetData();
 
       // Track ward filter change
       const patientData = location.state?.patientDetails || null;
@@ -346,7 +380,7 @@ function InPatients() {
         patientData
       );
     },
-    [resetData]
+    [location.state]
   );
 
   const handleClearAllFilters = useCallback(() => {
@@ -357,28 +391,46 @@ function InPatients() {
     setInputSearchQuery("");
     setFilterResetKey((prev) => prev + 1);
     clearIPDFilters(); // Clear session storage
-    resetData();
-  }, [resetData]);
+  }, []);
 
-  // Computed values
   const hasActiveFilters =
-    selectedDoctors.length > 0 ||
-    selectedWards.length > 0 ||
+    (showDoctorFilter && selectedDoctors.length > 0) ||
+    (showWardFilter && selectedWards.length > 0) ||
     dateRange !== null ||
     inputSearchQuery !== "";
+
   const inPatientsData = useMemo(
-    () => patientsData.filter((patient) => !isDischargedByDischargeInfo(patient)),
-    [patientsData]
-  );
+    () =>
+      filterPatients({
+        patients: patientsData,
+        search: resolveSearchTerm(inputSearchQuery, debouncedSearchQuery),
+        selectedDoctors,
+        selectedWards,
+        wards,
+        dateRange,
+        applyWardFilter: showWardFilter,
+        basePredicate: (patient) => !isDischargedByDischargeInfo(patient),
+      }),
+    [
+      patientsData,
+      inputSearchQuery,
+      debouncedSearchQuery,
+      selectedDoctors,
+      selectedWards,
+      wards,
+      dateRange,
+      showWardFilter,
+  ]);
 
   return (
     <>
-      <SubHeader headerTitle={"InPatients"} />
+      <SubHeader headerTitle="InPatients" />
       <div className="border rounded-4 appointment-wrap ipd-inpatients-page-wrap dateborder">
         <div className="inpatients-main">
           <Row className="justify-content-between align-items-center filters">
             <FilterControls
               searchQuery={inputSearchQuery}
+              appliedSearchQuery={resolveSearchTerm(inputSearchQuery, debouncedSearchQuery)}
               onSearchChange={onSearch}
               onSearchClear={() => onSearch("")}
               doctors={doctors}
@@ -397,10 +449,13 @@ function InPatients() {
               filterResetKey={filterResetKey}
               hasActiveFilters={hasActiveFilters}
               onClearAllFilters={handleClearAllFilters}
+              showDoctorFilter={showDoctorFilter}
+              showWardFilter={showWardFilter}
             />
           </Row>
 
           <PatientsTable
+            tableFilters={{ doctors, wards, selectedDoctors, selectedWards, showDoctorFilter, showWardFilter, onDoctorFilterChange: handleDoctorFilterChange, onWardFilterChange: handleWardFilterChange }}
             data={inPatientsData}
             loading={patientsLoading}
             error={patientsError}

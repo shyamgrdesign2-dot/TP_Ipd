@@ -12,6 +12,15 @@ import RichTextPrintRendererSection from "./components/RichTextPrintRendererSect
 import { isValidMongoId } from "../../../../utils/utils";
 import CustomModuleRenderer from "../../components/CustomModuleRenderer";
 import { Text } from "../../components/MultilingualText";
+import { renderWrittenNotePages } from "../../components/WrittenNotePages";
+import { renderDigitizedDynamicSections } from "../../components/DigitizedDynamicSections";
+
+const isLoadableImageSrc = (src) =>
+  typeof src === "string" &&
+  (src.startsWith("http://") ||
+    src.startsWith("https://") ||
+    src.startsWith("data:") ||
+    src.startsWith("blob:"));
 
 const styles = StyleSheet.create({
   sectionContainer: {
@@ -30,16 +39,32 @@ const renderReferralInformation = (data, formatSettings, status) => {
   );
 };
 
+/** Typed CR stores an array; digitize/print mapping may yield a single object. */
+const asConsultantNotesList = (data) => {
+  if (Array.isArray(data)) return data;
+  if (data && typeof data === "object") return [data];
+  return [];
+};
+
 const renderConsultantNotes = (data, formatSettings) => {
+  const notes = asConsultantNotesList(data);
+  if (!notes.length) return null;
+
   return (
     <View style={styles.sectionContainer}>
-      {data.map((consultantNote, consultantNoteIndex) => {
-        if (Object.keys(consultantNote)?.length === 0) return null;
+      {notes.map((consultantNote, consultantNoteIndex) => {
+        if (
+          !consultantNote ||
+          typeof consultantNote !== "object" ||
+          Object.keys(consultantNote).length === 0
+        ) {
+          return null;
+        }
         return (
-          <View>
+          <View key={consultantNoteIndex}>
             <SectionTitle
               title={`Consultant Notes ${
-                data.length > 1 ? consultantNoteIndex + 1 : ""
+                notes.length > 1 ? consultantNoteIndex + 1 : ""
               }`}
             />
             <RichTextPrintRendererSection
@@ -58,8 +83,41 @@ export const renderCrossReferral = (data, formatSettings) => {
   const sortedSections = getAllVisibleSections(formatSettings || null);
   if (!data || !formatSettings) return [];
 
-  const allSections = data.map((note, noteIndex) => {
+  const noteList = Array.isArray(data) ? data : [data];
+  const allSections = noteList.flatMap((note, noteIndex) => {
     const crossReferralData = note?.crossReferral || {};
+    if (
+      crossReferralData?.isWritten &&
+      Array.isArray(crossReferralData.writtenPageUrls) &&
+      crossReferralData.writtenPageUrls.some(isLoadableImageSrc)
+    ) {
+      return (
+        renderWrittenNotePages({
+          noteId: note._id,
+          noteIndex,
+          filledBy: note.createdByName,
+          filledOn: crossReferralData.date || note.createdAt,
+          pageUrls: crossReferralData.writtenPageUrls,
+        }) || []
+      );
+    }
+
+    if (crossReferralData?.isDigitized) {
+      const dynamic = renderDigitizedDynamicSections(
+        crossReferralData,
+        `cr-${note._id || noteIndex}`
+      );
+      return [
+        <View key={note._id || noteIndex}>
+          <FilledByCard
+            filledBy={note.createdByName}
+            filledOn={note.createdAt || crossReferralData.date}
+          />
+          {dynamic}
+        </View>,
+      ];
+    }
+
     const status = note?.status;
     const sectionRenderers = {
       referralInformation: () =>
@@ -94,13 +152,13 @@ export const renderCrossReferral = (data, formatSettings) => {
       })
       .filter(Boolean);
 
-    return (
+    return [
       <View key={note._id || noteIndex}>
         <FilledByCard filledBy={note.createdByName} filledOn={note.createdAt} />
         {/* Content */}
         {sections}
-      </View>
-    );
+      </View>,
+    ];
   });
   return allSections;
 };

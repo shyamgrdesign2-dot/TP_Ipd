@@ -21,7 +21,7 @@ import playIcons from '../assets/images/tube-icon.svg';
 import qrIcon from '../assets/images/qr-icon.svg';
 import logoIcom from '../assets/images/text-logo.svg';
 import VideoModal from "./VideoModal";
-import videorotate from '../assets/images/videorotate.gif';
+import videorotate from '../assets/images/videorotate.webp';
 import billingsIcon from "../assets/images/billings.svg";
 import upgradeIcon from "../assets/images/upgrade.svg";
 import profileBg from "../assets/images/profile-bg.svg";
@@ -58,6 +58,7 @@ import {
   sendMessageToParent
 } from "../utils/utils";
 import { clearTpmlReferenceIdCache } from "../hooks/useTpmlReferenceId";
+import { getGenxAccessToken } from "../utils/genxToken";
 const CUSTOMIZED_PAD_SENDDATA = { data: { default: false, reset: true } }
 
 function Header({ locationPath, isIPD = false }) {
@@ -104,6 +105,7 @@ function Header({ locationPath, isIPD = false }) {
 
   const { profile, loading, videoList, siteId, empNo, hasLocation } = useSelector((state) => state.doctors);
   const { planDetails } = useSelector((state) => state.subscription);
+  const { roles: genxRoles = [] } = useSelector((state) => state.permissions || {});
   const dispatch = useDispatch();
 
   const [clinicOptions, setClinicOptions] = useState([]);
@@ -151,7 +153,7 @@ function Header({ locationPath, isIPD = false }) {
 
   useEffect(() => {
     if (profile) {
-      if (profile.moengage_b2c_send === undefined) {
+      if (profile.moengage_b2c_send === undefined && typeof window.Moengage?.add_unique_user_id === "function") {
         window.Moengage.add_unique_user_id(profile?.b2c)
         dispatch(updateStatusMoengageB2C());
       }
@@ -669,6 +671,20 @@ function Header({ locationPath, isIPD = false }) {
   };
 
   const getIPDMenuItems = () => {
+    const canOpenGenxMasters = genxRoles.some((role) =>
+      ["GROUP_ADMIN", "PRODUCT_ADMIN"].includes(String(role))
+    );
+    const handleOpenGenxMasters = () => {
+      const token = getGenxAccessToken();
+      if (!config.genx_master_url || !token) {
+        errorMessage("GenX Masters is unavailable. Please re-login.");
+        return;
+      }
+      window.open(
+        `${config.genx_master_url}?token=${encodeURIComponent(token)}`,
+        "_blank"
+      );
+    };
     const ipdItems = [
       {
         label: (
@@ -700,6 +716,23 @@ function Header({ locationPath, isIPD = false }) {
       {
         type: "divider",
       },
+      ...(canOpenGenxMasters
+        ? [
+            {
+              label: (
+                <div className="title-common d-flex align-items-center">
+                  <i className="icon-settings me-3"></i>
+                  <span>GenX Masters</span>
+                </div>
+              ),
+              key: "genx-masters",
+              onClick: handleOpenGenxMasters,
+            },
+            {
+              type: "divider",
+            },
+          ]
+        : []),
       {
         label: (
           <div className="header-dropdown-ipd-myprofile" onClick={() => setUpWebsiteUrl(1)}>

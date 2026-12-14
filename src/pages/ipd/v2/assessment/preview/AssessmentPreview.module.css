@@ -1,0 +1,466 @@
+/* Admission Assessment preview (v2). Tokens only; no shadows; breakpoints are container based
+   (the kit ValueGrid / ActionGroup / ClinicalTableFrame own theirs). Classed span / div / p / td
+   carry `!important` on colour because of the legacy global text rule (SPEC 17.1). */
+
+/* Workspace tab root: one flex column that fills the shell region; the last card clears the
+   floating glass toolbar (SPEC 17.10). */
+.root {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--v2-space);
+  width: 100%;
+  margin: 0 auto;
+  /* Compact (owner, 07-Dec-2026): the shell card already pads 8px. */
+  padding: var(--tesseract-space-1) var(--tesseract-space-1) 96px;
+  min-width: 0;
+}
+
+/* The Filled by band bleeds to the workspace card's edges (this root's padding plus the card's). */
+.root [data-kit="info-strip"][data-variant="fade"] {
+  margin: calc((var(--tesseract-space-1) + var(--shell-card-pad, var(--tesseract-space-2))) * -1);
+  margin-bottom: 0;
+}
+
+.typed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v2-space);
+  min-width: 0;
+}
+
+/* Digitized assessment (inside the Written | Digital card body). */
+.digital {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v2-space);
+  min-width: 0;
+}
+
+.digitalImage {
+  display: block;
+  max-width: 100%;
+  max-height: 160px;
+  border: 1px solid var(--tesseract-border-soft);
+  border-radius: var(--tesseract-radius-12);
+  background: var(--tesseract-bg-surface);
+}
+
+.digitalValue {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tesseract-space-2);
+  min-width: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* A fact whose value is followed by its rich-text note (examination items). */
+.noteValue {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tesseract-space-1);
+  min-width: 0;
+  max-width: 1100px;
+}
+
+/* Clinical paragraphs keep a readable measure on large screens (SPEC 7: never stretch one line
+   of text past ~1100px); narrower containers are unaffected. */
+.prose {
+  max-width: 1100px;
+}
+
+/* Plain lists (past medical history items, "No ..." items). */
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--tesseract-space-2);
+}
+
+.listItem {
+  margin: 0;
+  font-size: var(--v2-value-size);
+  line-height: var(--v2-value-lh);
+  color: var(--v2-fg-value);
+  overflow-wrap: anywhere;
+}
+
+.itemTitle {
+  font-weight: var(--tesseract-weight-medium);
+  color: var(--v2-fg-value) !important;
+}
+
+.partLabel {
+  color: var(--v2-fg-label) !important;
+}
+
+.partValue {
+  color: var(--v2-fg-value) !important;
+}
+
+.history {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v2-space-tight);
+  min-width: 0;
+}
+
+/* A group title INSIDE a SubGroup (history groups, obstetric parts): one level below the
+   12/16 600 sub group label, so it uses the field label level (12/16 400 slate-600, SPEC 2). */
+/* History groups (Medical Condition, Allergies, Lifestyle ...) as short tags (owner, 07-Dec-2026):
+   neutral tonal, no ring, one step quieter than the grey "Past Medical History" tag above them. */
+.historyTitle {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  height: var(--tesseract-size-20, 20px);
+  margin: 0;
+  padding-inline: var(--tesseract-space-1-5);
+  border-radius: var(--tesseract-radius-10);
+  /* Tonal, no stroke (owner, 09-Dec-2026). */
+  background: var(--tesseract-slate-100);
+  box-shadow: none;
+  font-family: var(--tesseract-font-body);
+  font-size: var(--tesseract-text-caption);
+  line-height: var(--tesseract-text-caption-lh);
+  font-weight: var(--tesseract-weight-medium);
+  color: var(--tesseract-slate-700) !important;
+}
+
+/* Self-drawn tables inside the kit ClinicalTableFrame (row spans, group rows, sticky column). */
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--v2-value-size);
+  line-height: var(--v2-value-lh);
+}
+
+.th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--tesseract-space-2) var(--tesseract-space-3);
+  background: var(--tesseract-slate-50);
+  border-bottom: 1px solid var(--tesseract-border-neutral);
+  text-align: left;
+  vertical-align: bottom;
+  white-space: nowrap;
+  font-size: var(--v2-label-size);
+  line-height: var(--v2-label-lh);
+  font-weight: var(--tesseract-weight-semibold);
+  color: var(--v2-fg-sub) !important;
+}
+
+.td {
+  min-width: 96px;
+  padding: var(--tesseract-space-2) var(--tesseract-space-3);
+  border-bottom: 1px solid var(--tesseract-border-soft);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  color: var(--v2-fg-value) !important;
+}
+
+.table tbody tr:last-child > .td {
+  border-bottom: 0;
+}
+
+/* A grouped medicine spans several rows: its last row keeps the divider under the group. */
+.td[data-span] {
+  border-bottom: 1px solid var(--tesseract-border-soft);
+}
+
+.serial {
+  min-width: 56px;
+  width: 56px;
+}
+
+.medicine {
+  min-width: 200px;
+}
+
+.medicineName {
+  color: var(--v2-fg-value) !important;
+  font-weight: var(--tesseract-weight-medium);
+}
+
+.generic {
+  margin-top: var(--tesseract-space-0-5);
+  font-size: var(--v2-meta-size);
+  line-height: var(--v2-meta-lh);
+  color: var(--v2-fg-label) !important;
+}
+
+.td[data-empty] {
+  color: var(--v2-fg-empty) !important;
+}
+
+/* Lab grid: the test name column stays put while dates scroll. */
+.sticky {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  min-width: 200px;
+  background: var(--tesseract-bg-surface);
+  border-right: 1px solid var(--tesseract-border-soft);
+}
+
+.th.sticky {
+  z-index: 3;
+  background: var(--tesseract-slate-50);
+}
+
+.groupRow > .td {
+  background: var(--tesseract-slate-50);
+  font-size: var(--v2-sub-size);
+  line-height: var(--v2-sub-lh);
+  font-weight: var(--tesseract-weight-semibold);
+  color: var(--v2-fg-sub) !important;
+}
+
+.flagged {
+  color: var(--tesseract-fg-error) !important;
+}
+
+.flagCell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tesseract-space-1);
+}
+
+.flagIcon {
+  display: inline-flex;
+  flex: none;
+  color: var(--tesseract-fg-error) !important;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Obstetric remarks / diagnosis notes under a table. */
+.tableNote {
+  margin: var(--tesseract-space-2) 0 0;
+  font-size: var(--v2-value-size);
+  line-height: var(--v2-value-lh);
+  color: var(--v2-fg-value) !important;
+  overflow-wrap: anywhere;
+}
+
+.tableNoteLabel {
+  color: var(--v2-fg-label) !important;
+}
+
+/* Pregnancy history rows: a small neutral tag, then the row's facts; rows split by a hairline. */
+.recordRows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recordRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tesseract-space-1);
+  padding: var(--tesseract-space-2) 0;
+  min-width: 0;
+}
+
+.recordRow + .recordRow {
+  border-top: 1px solid color-mix(in srgb, var(--tesseract-slate-200) 60%, transparent);
+}
+
+.recordRow:first-child {
+  padding-top: 0;
+}
+
+.recordTag {
+  align-self: flex-start;
+  padding: 0 var(--tesseract-space-2);
+  border-radius: var(--tesseract-radius-10);
+  /* Tonal, no stroke (owner, 09-Dec-2026). */
+  background: var(--tesseract-slate-100);
+  box-shadow: none;
+  font-size: var(--tesseract-text-caption);
+  line-height: var(--tesseract-text-caption-lh, 18px);
+  font-weight: var(--tesseract-weight-medium);
+  color: var(--tesseract-fg-heading) !important;
+}
+
+.obstetricGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tesseract-space-2);
+  min-width: 0;
+}
+
+/* Filled-by footer of the record: who last filled and who created it. */
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tesseract-space-1);
+  min-width: 0;
+}
+
+/* Lab results as inline "Test: value" lines, one block per report (owner, 07-Dec-2026). */
+.labGroups {
+  container: v2-labs / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--tesseract-space-2);
+  min-width: 0;
+}
+
+/* Each report reads as one sentence (owner, 09-Dec-2026, latest): the report name, then its
+   tests inline on the same line, wrapping like text. */
+.labGroup {
+  display: block;
+  min-width: 0;
+  font-size: var(--tesseract-text-body-sm);
+  line-height: var(--tesseract-text-body-sm-lh, 20px);
+}
+
+.labGroup > * {
+  display: inline;
+}
+
+.labGroupName {
+  /* !important: the legacy global p margin reset zeroes it, and the name ran into its first test. */
+  margin: 0 var(--tesseract-space-2) 0 0 !important;
+  font-size: var(--tesseract-text-body-sm);
+  line-height: var(--tesseract-text-body-sm-lh, 20px);
+  font-weight: var(--tesseract-weight-medium);
+  color: var(--tesseract-fg-heading) !important;
+}
+
+/* Created by / Last filled by strips on the typed assessment (owner, 07-Dec-2026): the violet
+   card, toned down to a faint wash and a light stroke. */
+.subtleStrip[data-variant="card"] {
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--tesseract-violet-50) 85%, var(--tesseract-bg-surface)) 0%, var(--tesseract-bg-surface) 100%) padding-box,
+    linear-gradient(90deg, color-mix(in srgb, var(--tesseract-violet-200) 55%, transparent), color-mix(in srgb, var(--tesseract-violet-200) 20%, transparent)) border-box;
+}
+
+/* General Examination note in brackets after its finding: quieter than the finding itself. */
+.examNote {
+  color: var(--tesseract-fg-secondary) !important;
+}
+
+/* Basic Info preview reads in blocks (owner, 09-Dec-2026, revised): it follows the section
+   card pattern. Each block (Informant, Presenting Complaints, Meds, Lab Results, Past Medical
+   History, Obstetric, Gynaec) is a full-width white cluster with NO stroke and a soft violet wash
+   at the top, like the section cards, on the violet Basic Info card. Content and order unchanged. */
+.typed :global([data-section="basicInfo"]) :global([data-kit="section-stack"]) {
+  gap: var(--tesseract-space-2-5) !important;
+}
+
+.typed :global([data-section="basicInfo"]) :global([data-kit="section-stack"]) > * {
+  max-width: none !important;
+  margin: 0 !important;
+  padding: var(--tesseract-space-2-5) var(--tesseract-space-3) var(--tesseract-space-3) !important;
+  border: 0 !important;
+  border-radius: var(--tesseract-radius-12) !important;
+  corner-shape: squircle;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--tesseract-violet-50) 80%, var(--tesseract-bg-surface)) 0%,
+    var(--tesseract-bg-surface) 48px
+  ) !important;
+}
+
+.typed :global([data-section="basicInfo"]) :global([data-kit="section-stack"]) > *::before,
+.typed :global([data-section="basicInfo"]) :global([data-kit="section-stack"]) > *::after {
+  display: none !important;
+}
+
+/* Rich text (Presenting Complaints, HPI) keeps its ~1100px reading measure inside the card. */
+.typed :global([data-section="basicInfo"]) :global([data-kit="section-stack"]) > .prose > * {
+  max-width: 1100px;
+}
+
+/* Inner groups inside a block (Past Medical History groups, Obstetric parts): one below the
+   other, each a flat neutral card, no stroke, no wash; the group name is a short semibold
+   heading (a tag would vanish on the neutral fill). */
+.typed :global([data-section="basicInfo"]) :global([data-kit="section-stack"]) :global([data-kit="section-stack"]) {
+  display: flex !important;
+  flex-direction: column;
+  gap: var(--tesseract-space-2) !important;
+}
+
+.typed :global([data-section="basicInfo"]) :global([data-kit="section-stack"]) :global([data-kit="section-stack"]) > * {
+  padding: var(--tesseract-space-2-5) var(--tesseract-space-3) !important;
+  border-radius: var(--tesseract-radius-10) !important;
+  background: color-mix(in srgb, var(--tesseract-slate-100) 70%, var(--tesseract-bg-surface)) !important;
+}
+
+.typed :global([data-section="basicInfo"]) :global([data-kit="section-stack"]) :global([data-kit="section-stack"]) .historyTitle {
+  height: auto;
+  padding: 0;
+  background: none;
+  font-size: var(--tesseract-text-body-sm);
+  line-height: var(--tesseract-text-body-sm-lh, 20px);
+  font-weight: var(--tesseract-weight-semibold);
+  color: var(--tesseract-fg-heading) !important;
+}
+
+/* Pregnancy row tags sit on the neutral card: white so they stay visible (no ring). */
+.typed :global([data-section="basicInfo"]) :global([data-kit="section-stack"]) :global([data-kit="section-stack"]) .recordTag {
+  background: var(--tesseract-bg-surface);
+}
+
+/* Meds (Rx) in the preview: one drug per row, name on its own line, then dose, frequency,
+   duration and notes as muted facts below it; hairline between drugs, no bullets. */
+.meds :global(ul) {
+  gap: 0 !important;
+}
+
+.meds :global(ul) > li {
+  padding: var(--tesseract-space-2) 0 !important;
+}
+
+.meds :global(ul) > li::before {
+  display: none;
+}
+
+.meds :global(ul) > li:first-child {
+  padding-top: 0 !important;
+}
+
+.meds :global(ul) > li:last-child {
+  padding-bottom: 0 !important;
+}
+
+.meds :global(ul) > li + li {
+  border-top: 1px solid color-mix(in srgb, var(--tesseract-slate-200) 60%, transparent);
+}
+
+.meds :global(ul) > li > span:first-child {
+  display: block;
+}
+
+.meds :global(ul) > li > span + span {
+  display: block;
+  margin-top: var(--tesseract-space-0-5);
+  font-size: var(--tesseract-text-caption);
+  line-height: var(--tesseract-text-caption-lh, 18px);
+}
+
+.meds :global(ul) > li > span + span > span[aria-hidden="true"]:first-child {
+  display: none;
+}
+
+.meds :global(ul) > li > span + span > span[aria-hidden="true"] {
+  margin: 0 var(--tesseract-space-1-5);
+}

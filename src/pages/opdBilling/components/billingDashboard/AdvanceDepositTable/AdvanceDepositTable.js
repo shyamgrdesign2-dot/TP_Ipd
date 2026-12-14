@@ -1,3 +1,8 @@
+import IpdEmptyState from "../../../../ipd/presentation/IpdEmptyState";
+import IpdSortIcon from "../../../../ipd/presentation/IpdSortIcon";
+import IpdActiveFilterBar from "../../../../ipd/presentation/IpdActiveFilterBar";
+import IpdSearchInput from "../../../../ipd/inPatients/components/SearchInput";
+import { TPLibraryIcon, TPIcon, Button as TpButton } from "@dhspl-tatvacare/tesseract-ui";
 import React, {
   useState,
   useCallback,
@@ -44,7 +49,6 @@ import { setLoadingStatus } from "../../../../../redux/uploadDocSlice.js";
 import { useDispatch } from "react-redux";
 import html2pdf from "html2pdf.js";
 import { TRIAL, S_BILLING, S_TATVA_PRACTICE } from "../../../../../utils/constants.js";
-import { useBillingDoctorIds } from "../../../hooks/useBillingDoctorIds";
 const { RangePicker } = DatePicker;
 
 const cardsStaticData = [
@@ -77,7 +81,7 @@ const cardsStaticData = [
 const dateFormat = "YYYY-MM-DD";
 const showDateFormat = "DD MMM YYYY";
 
-const AdvanceDepositTable = React.forwardRef(({ patientData, dateRange, setDateRange, totalAdvanceBalance, dateStatus, setDateStatus, showHideSubModal }, ref) => {
+const AdvanceDepositTable = React.forwardRef(({ ipdFilterPresentation = false, patientData, dateRange, setDateRange, totalAdvanceBalance, dateStatus, setDateStatus, showHideSubModal }, ref) => {
   const { planDetails } = useSelector((state) => state.subscription);
   const { service_mappings } = planDetails || {};
   const EMR_planDetails = service_mappings?.find(e => e.service_name === S_TATVA_PRACTICE)
@@ -96,6 +100,9 @@ const AdvanceDepositTable = React.forwardRef(({ patientData, dateRange, setDateR
   const [selectedCard, setSelectedCard] = useState(1);
   const printableRef = useRef(null);
   const [tabLoader, setTabLoader] = useState(false);
+  // Same as the billing table: antd's "No data" empty state was showing while
+  // the first fetch was still in flight.
+  const [isTableLoading, setIsTableLoading] = useState(true);
   const [selectedOptions, setSelectedOptions] = useState([]);
   const [sortConfig, setSortConfig] = useState({ field: null, order: null });
   const [data, setData] = useState(null);
@@ -110,8 +117,6 @@ const AdvanceDepositTable = React.forwardRef(({ patientData, dateRange, setDateR
   const [openDownloadModal, setOpenDownloadModal] = useState(false);
 
   const { doctorList } = useSelector((state) => state.bulkMessages);
-  const { doctorIds: resolvedDoctorIds, settled: doctorIdsSettled } =
-    useBillingDoctorIds();
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const tableRef = useRef(null);
@@ -412,6 +417,11 @@ const AdvanceDepositTable = React.forwardRef(({ patientData, dateRange, setDateR
           }}
           trigger={["click"]}
         >
+          {ipdFilterPresentation ? (
+            <TpButton type="button" variant="ghost" theme="neutral" size="sm" square aria-label="More receipt actions"
+              icon={<TPIcon name="3-dots-more" variant="bold" corner="straight" size={18} style={{ transform: "rotate(90deg)" }} />}
+              onClick={() => { if (!patientData) getPatientWalletBalance(record?.patientId); }} />
+          ) : (
           <i
             className="icon-More"
             onClick={() => {
@@ -420,6 +430,7 @@ const AdvanceDepositTable = React.forwardRef(({ patientData, dateRange, setDateR
               }
             }}
           />
+          )}
         </Dropdown>
       ),
     },
@@ -514,7 +525,7 @@ const AdvanceDepositTable = React.forwardRef(({ patientData, dateRange, setDateR
           }}
           trigger={["click"]}
         >
-          <i className="icon-More"></i>
+          {ipdFilterPresentation ? <TpButton type="button" variant="ghost" theme="neutral" size="sm" square aria-label="More receipt actions" icon={<TPIcon name="3-dots-more" variant="bold" corner="straight" size={18} style={{ transform: "rotate(90deg)" }} />} /> : <i className="icon-More"></i>}
         </Dropdown>
       ),
     },
@@ -598,7 +609,7 @@ const AdvanceDepositTable = React.forwardRef(({ patientData, dateRange, setDateR
           limit: 100,
           startDate: dateRange.startDate,
           endDate: dateRange.endDate,
-          doctorIds: resolvedDoctorIds,
+          doctorIds: doctorList.map((doctor) => doctor.um_id),
           search: searchQuery || "",
         };
 
@@ -748,7 +759,7 @@ const AdvanceDepositTable = React.forwardRef(({ patientData, dateRange, setDateR
   );
 
   const loadData = async (resetData = true) => {
-    // setLoading(true);
+    setIsTableLoading(true);
     const params = {
       status:
         selectedCard === 1
@@ -779,7 +790,7 @@ const AdvanceDepositTable = React.forwardRef(({ patientData, dateRange, setDateR
     } catch (error) {
       console.error("Error loading dashboard data:", error);
     } finally {
-      // setLoading(false);
+      setIsTableLoading(false);
     }
   };
 
@@ -805,7 +816,7 @@ const AdvanceDepositTable = React.forwardRef(({ patientData, dateRange, setDateR
       limit: 25,
       startDate: dateRange.startDate,
       endDate: dateRange.endDate,
-      doctorIds: resolvedDoctorIds,
+      doctorIds: doctorList.map((doctor) => doctor.um_id),
       search: searchQuery || "",
       patientId: patientData?.patient_unique_id ?? "",
     };
@@ -848,21 +859,13 @@ const AdvanceDepositTable = React.forwardRef(({ patientData, dateRange, setDateR
   }, [patientData]);
 
   useEffect(() => {
-    if (!doctorIdsSettled) return;
     resetTableScroll();
     if (patientData) {
       patientAdvanceData();
     } else {
       loadData();
     }
-  }, [
-    selectedCard,
-    dateRange,
-    searchQuery,
-    resolvedDoctorIds,
-    doctorIdsSettled,
-    sortConfig,
-  ]);
+  }, [selectedCard, dateRange, searchQuery, doctorList, sortConfig]);
 
   // Expose the refresh function via ref
   useImperativeHandle(ref, () => ({
@@ -903,6 +906,14 @@ const AdvanceDepositTable = React.forwardRef(({ patientData, dateRange, setDateR
       <div className="appointment-data advance-table-wrapper">
         <Row className="justify-content-between align-items-center my-2 px-4">
           <Col xl={7} sm={5}>
+            {ipdFilterPresentation ? (
+              <IpdSearchInput
+                value={searchQuery}
+                placeholder={patientData ? "Search by receipt number" : "Search by patient name / phone no / receipt no"}
+                onChange={onSearch}
+                onClear={() => onSearch("")}
+              />
+            ) : (
             <Input
               value={searchQuery}
               placeholder={
@@ -919,6 +930,7 @@ const AdvanceDepositTable = React.forwardRef(({ patientData, dateRange, setDateR
               }
               onChange={(e) => onSearch(e.target.value)}
             />
+            )}
           </Col>
           <Col xl={4} sm={5}>
             <div className="d-flex flex-row gap-2">
@@ -941,7 +953,7 @@ const AdvanceDepositTable = React.forwardRef(({ patientData, dateRange, setDateR
                       </>
                     )}
                   </span>
-                  <i className="mx-2 fs-18 icon-calendar"></i>
+                  {ipdFilterPresentation ? <TPLibraryIcon name="chevron-down" size={16} /> : <i className="mx-2 fs-18 icon-calendar"></i>}
                 </div>
                 <RangePicker
                   disabledDate={(current) => disabledDate(current)}
@@ -1016,6 +1028,16 @@ const AdvanceDepositTable = React.forwardRef(({ patientData, dateRange, setDateR
             </div>
           </Col>
         </Row>
+        {ipdFilterPresentation && (
+          <IpdActiveFilterBar
+            items={[
+              ...(searchQuery.trim() ? [{ id: "search", label: "Search", value: searchQuery, onRemove: () => onSearch("") }] : []),
+              ...(dateStatus !== 1 ? [{ id: "date", label: "Date", value: `${moment(dateRange.startDate).format(showDateFormat)} to ${moment(dateRange.endDate).format(showDateFormat)}`, onRemove: () => { setDateStatus(1); setDateRange({ startDate: moment().format(dateFormat), endDate: moment().format(dateFormat) }); } }] : []),
+              ...(selectedCard !== 1 ? [{ id: "status", label: "Status", value: cardsStaticData.find((card) => card.id === selectedCard)?.title || String(selectedCard), onRemove: () => setSelectedCard(1) }] : []),
+            ]}
+            onClearAll={() => { onSearch(""); setSelectedCard(1); setDateStatus(1); setDateRange({ startDate: moment().format(dateFormat), endDate: moment().format(dateFormat) }); }}
+          />
+        )}
         <Row className="justify-content-between align-items-center px-4">
           <div className="card-container">
             {cards.map((card) => (
@@ -1056,12 +1078,19 @@ const AdvanceDepositTable = React.forwardRef(({ patientData, dateRange, setDateR
 
           <Table
             ref={tableRef}
+            loading={isTableLoading}
             className="billing-table px-0"
-            columns={patientData ? patientColumns : columns}
+            locale={{ emptyText: isTableLoading ? " " : ipdFilterPresentation ? <IpdEmptyState icon="wallet-money" title="No advance deposits found" /> : undefined }}
+            columns={(patientData ? patientColumns : columns).map((column) => ipdFilterPresentation ? {
+              ...column,
+              width: column.key === "srno" ? 48 : ["date", "receipt_no_date", "patient_details"].includes(column.key) ? 200 : column.key === "action" ? 64 : 144,
+              ellipsis: false,
+              ...(column.sorter ? { sortIcon: (props) => <IpdSortIcon {...props} /> } : {}),
+            } : column)}
             width="100%"
             dataSource={data?.receipts}
             pagination={false}
-            scroll={{ y: 500 }}
+            scroll={{ y: 500, ...(ipdFilterPresentation ? { x: 800 } : {}) }}
             onChange={handleSortChange} // Send sorting data to parent
             onScroll={handleTableScroll}
           />

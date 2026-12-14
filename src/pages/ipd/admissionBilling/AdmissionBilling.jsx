@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from "react";
 import { Drawer, Spin } from "antd";
 import { Document, Page } from "react-pdf";
 import { pdf } from "@react-pdf/renderer";
-import { Button } from "antd";
 import { useSelector, useDispatch } from "react-redux";
 
 import ViewBillPdf from "../../opdBilling/components/viewBillPdf/ViewBillPdf";
@@ -41,7 +40,8 @@ import config from "../../../config";
 import { WhatsAppOpdBillTemplateId } from "../../opdBilling/utils/constants";
 import { message } from "antd";
 import "./styles.scss";
-import emptyFileIcon from "../../../assets/images/empty-file.svg";
+import { Button as TpButton } from "@dhspl-tatvacare/tesseract-ui";
+import IpdEmptyState from "../presentation/IpdEmptyState";
 import imgCloseVisit from "../../../assets/images/close-visit.svg";
 import visitEnd from "../../../assets/images/end-visit.svg";
 
@@ -580,23 +580,15 @@ const AdmissionBilling = ({
     return (
       <div className="admission-billing-container">
         <div className="ipd-adm-assess-container-readable">
-          <div
-            className="d-flex flex-column gap-4 justify-content-center align-items-center"
-            style={{ minHeight: "400px" }}
-          >
-            <img src={emptyFileIcon} width={165} height={165} alt="No Bill" />
-            <p style={{ fontSize: "16px", color: "#A2A2A8", marginBottom: 0 }}>
-              No bill has been created for this admission yet.
-            </p>
-            <Button
-              type="primary"
-              size="large"
-              onClick={handleCreateBillDrawer}
-              className="btn btn-primary3 btn-41 px-4"
-            >
-              Create New IPD Bill
-            </Button>
-          </div>
+          <IpdEmptyState
+            icon="receipt-text"
+            title="No bill has been created for this admission yet."
+            action={
+              <TpButton type="button" variant="solid" theme="primary" size="md" onClick={handleCreateBillDrawer}>
+                Create New IPD Bill
+              </TpButton>
+            }
+          />
         </div>
 
         {createBillDrawer && (

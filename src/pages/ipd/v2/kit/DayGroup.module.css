@@ -1,0 +1,123 @@
+/* DayGroup: unboxed date header over the day's cards. */
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v2-space-tight, var(--tesseract-space-2));
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.head {
+  container: v2-head / inline-size;
+}
+
+.headRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tesseract-space-2);
+  min-height: var(--v2-tap, var(--tesseract-size-36));
+}
+
+.title {
+  font-family: var(--tesseract-font-heading);
+  font-size: var(--v2-record-size, var(--tesseract-text-h5));
+  line-height: var(--v2-record-lh, var(--tesseract-text-h5-lh));
+  font-weight: var(--tesseract-weight-semibold);
+  color: var(--v2-fg-title, var(--tesseract-fg-heading));
+}
+
+.icon {
+  display: inline-grid;
+  place-items: center;
+  width: var(--tesseract-size-28);
+  height: var(--tesseract-size-28);
+  border-radius: var(--tesseract-radius-10);
+  background: var(--tesseract-violet-100);
+  color: var(--tesseract-violet-600) !important;
+}
+
+.icon [data-tp-icon] {
+  color: inherit !important;
+}
+
+.count {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tesseract-space-1);
+  min-height: var(--tesseract-size-20);
+  padding: 0 var(--tesseract-space-2);
+  border-radius: var(--tesseract-radius-10);
+  /* Violet tonal tag (owner, 07-Dec-2026), a step stronger than the day wash. */
+  background: var(--tesseract-violet-100);
+  font-size: var(--v2-meta-size);
+  line-height: var(--v2-meta-lh);
+  font-weight: var(--tesseract-weight-medium);
+  color: var(--tesseract-violet-800) !important;
+}
+
+.end {
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v2-space-tight, var(--tesseract-space-2));
+  min-width: 0;
+}
+
+/* Timeline (owner, 07-Dec-2026): it belongs to the white workspace card, not the day cluster:
+   a continuous rail in the card's left gutter, with a rounded-square node level with each date.
+   The host gives the gutter (24px left padding); --tl-x is the rail's centre, measured from the
+   cluster's left edge back into that gutter. */
+.group[data-timeline] {
+  position: relative;
+  --tl-x: calc(var(--tesseract-space-3) * -1);
+  --tl-node: var(--tesseract-size-12, 12px);
+  /* Node centre: the cluster's top padding plus half the header row. */
+  --tl-y: calc(var(--tesseract-space-3) + var(--tesseract-size-20));
+}
+
+.group[data-timeline]::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--tl-y) - var(--tl-node) / 2);
+  left: calc(var(--tl-x) - var(--tl-node) / 2);
+  width: var(--tl-node);
+  height: var(--tl-node);
+  border-radius: var(--tesseract-radius-4);
+  background: var(--tesseract-violet-500);
+  box-shadow:
+    0 0 0 2px var(--tesseract-bg-surface),
+    0 0 0 4px var(--tesseract-violet-100);
+}
+
+.group[data-timeline]::after {
+  content: "";
+  position: absolute;
+  top: var(--tl-y);
+  /* Through the gap to the next day's node. */
+  bottom: calc((var(--tesseract-space-3) + var(--tl-y)) * -1);
+  left: calc(var(--tl-x) - 1px);
+  width: 2px;
+  background: var(--tesseract-violet-100);
+}
+
+.group[data-timeline]:last-child::after {
+  bottom: var(--tesseract-space-4);
+  background: linear-gradient(var(--tesseract-violet-100), transparent);
+}
+
+.end[data-inline] {
+  margin-left: var(--tesseract-space-1);
+}
+
+.count[data-end] {
+  margin-left: auto;
+}

@@ -13,6 +13,7 @@ import { loginWithPassword } from "../../auth/authService";
 import { useNavigate } from "react-router-dom";
 import { detectOperatingSystem } from "../../../utils/utils";
 import { getUtmParams } from "../../../components/userOnboarding/services/userDataService";
+import { buildCentralAuthRedirectUrl } from "../../../utils/authRedirect";
 
 const VerifyOTP = ({
   onViewChange,
@@ -139,7 +140,10 @@ const VerifyOTP = ({
                   localStorage.removeItem("mobileNumber");
                   localStorage.removeItem("isCaptchaVerified");
                   const deviceType = isMobile ? "mobile" : "desktop";
-                  window.location.href = `${loginResponse.ssoUrl}&device_type=${deviceType}`;
+                  window.location.href = buildCentralAuthRedirectUrl(
+                    loginResponse.ssoUrl,
+                    deviceType
+                  );
                 } else {
                   setError("Failed to set password. Please try again.");
                 }
@@ -167,7 +171,10 @@ const VerifyOTP = ({
                     localStorage.removeItem("mobileNumber");
                     localStorage.removeItem("isCaptchaVerified");
                     const deviceType = isMobile ? "mobile" : "desktop";
-                    window.location.href = `${ssoUrl}&device_type=${deviceType}`;
+                    window.location.href = buildCentralAuthRedirectUrl(
+                      ssoUrl,
+                      deviceType
+                    );
                   }
                 } else {
                   setError("Failed to verify access token. Please try again.");

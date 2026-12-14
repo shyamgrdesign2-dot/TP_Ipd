@@ -7,16 +7,38 @@ import FilledByCard from "../../components/FilledByCard";
 import { renderGeneralExamination } from "../discharge/components/PhysicalExamination";
 import { isValidMongoId } from "../../../../utils/utils";
 import CustomModuleRenderer from "../../components/CustomModuleRenderer";
+import { renderWrittenNotePages } from "../../components/WrittenNotePages";
+import { renderDigitizedDynamicSections } from "../../components/DigitizedDynamicSections";
 import { Text } from "../../components/MultilingualText";
 
-// The note carries the doctor-entered date/time inside consultationNotes.
-// createdAt is only the server write timestamp, so it must not drive the
-// printed header - use the same source the read-only timeline uses.
-const getFilledOn = (consultationData, note) => {
-  const date = consultationData?.date;
-  if (!date) return note?.createdAt;
-  const time = consultationData?.time || "00:00:00";
-  return `${date}T${time}`;
+const isLoadableImageSrc = (src) =>
+  typeof src === "string" && /^(https?:\/\/|data:image\/|blob:)/i.test(src);
+
+const FLUID_LABELS = {
+  fluidInput: "Fluid Input",
+  fluidOutput: "Fluid Output",
+  balance: "Balance",
+};
+
+const renderFluidBalance = (fluid) => {
+  if (!fluid || typeof fluid !== "object" || Array.isArray(fluid)) return null;
+  const rows = Object.entries(fluid).filter(([key, value]) => {
+    if (!key || key.startsWith("_") || key.endsWith("__unit")) return false;
+    return value != null && String(value).trim() !== "";
+  });
+  if (!rows.length) return null;
+  const line = rows
+    .map(([key, value]) => {
+      const label = FLUID_LABELS[key] || key;
+      return `${label}: ${value}`;
+    })
+    .join(" | ");
+  return (
+    <View style={{ paddingVertical: 6 }}>
+      <Text style={{ fontWeight: 600, color: "#171725" }}>Fluid Balance</Text>
+      <Text style={{ color: "#454551", marginTop: 2 }}>{`• ${line}`}</Text>
+    </View>
+  );
 };
 
 export const renderConsultantNotes = (
@@ -34,9 +56,43 @@ export const renderConsultantNotes = (
   // Get sorted sections
   const sortedSections = getAllVisibleSections(formatSettings);
 
-  // Render all consultant notes on the same page
-  const allSections = consultantNotesArray.map((note, noteIndex) => {
+  // Written scans use flatMap so each page is its own capped block.
+  const allSections = consultantNotesArray.flatMap((note, noteIndex) => {
     const consultationData = note?.consultationNotes || note;
+
+    if (
+      consultationData?.isWritten &&
+      Array.isArray(consultationData.writtenPageUrls) &&
+      consultationData.writtenPageUrls.some(isLoadableImageSrc)
+    ) {
+      return (
+        renderWrittenNotePages({
+          noteId: note._id,
+          noteIndex,
+          filledBy: note.createdByName,
+          filledOn: consultationData.date || note.createdAt,
+          pageUrls: consultationData.writtenPageUrls,
+        }) || []
+      );
+    }
+
+    // Digitized write form: print every reviewed field. Typed notes stay on
+    // the format-settings sections below, including fluid balance.
+    if (consultationData?.isDigitized) {
+      const dynamic = renderDigitizedDynamicSections(
+        consultationData,
+        `cn-${note._id || noteIndex}`
+      );
+      return [
+        <View key={note._id || noteIndex}>
+          <FilledByCard
+            filledBy={note.createdByName}
+            filledOn={note.createdAt || consultationData.date}
+          />
+          {dynamic}
+        </View>,
+      ];
+    }
 
     // Map section keys to render functions (using new array format IDs)
     const sectionRenderers = {
@@ -50,7 +106,7 @@ export const renderConsultantNotes = (
         renderGeneralExamination(consultationData.examination, {
           label: "Examination",
         }),
-      // fluidBalance: () => <Vitals vitals={consultationData.vitals} title="Vitals" />,
+      fluidBalance: () => renderFluidBalance(consultationData.fluidBalance),
       medication: () => (
         <MedicationTable
           medications={
@@ -91,20 +147,18 @@ export const renderConsultantNotes = (
         if (renderer) {
           return renderer();
         }
-        return <Text>{""}</Text>;
+        // Skip unknown visible sections — empty Text stubs inflate blank pages.
+        return null;
       })
       .filter(Boolean);
 
-    return (
+    return [
       <View key={note._id || noteIndex}>
-        <FilledByCard
-          filledBy={note.createdByName}
-          filledOn={getFilledOn(consultationData, note)}
-        />
+        <FilledByCard filledBy={note.createdByName} filledOn={note.createdAt} />
         {/* Content */}
         {noteSections}
-      </View>
-    );
+      </View>,
+    ];
   });
 
   return allSections;

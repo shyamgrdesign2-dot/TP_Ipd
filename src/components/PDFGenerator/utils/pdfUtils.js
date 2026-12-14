@@ -7,7 +7,6 @@ import { View, StyleSheet } from "@react-pdf/renderer";
 import { PX_TO_PT, CM_TO_PT, INCH_TO_PT } from "../constants";
 import SlateToPdf from "../components/SlateToPdf";
 import { Text } from "../components/MultilingualText";
-import { isZydus } from "../../../utils/utils";
 
 /**
  * Convert pixels to points
@@ -155,75 +154,6 @@ export const formatDate = (date, format = "DD MMM YYYY") => {
   return `${day} ${month} ${year}`;
 };
 
-const formatWithKnownPatterns = (date, outputFormat = "DD MMM YYYY") => {
-  const dayjs = require("dayjs");
-  const customParseFormat = require("dayjs/plugin/customParseFormat");
-  dayjs.extend(customParseFormat);
-
-  const knownFormats = [
-    "DD-MM-YYYY",
-    "DD/MM/YYYY",
-    "YYYY-MM-DD",
-    "YYYY/MM/DD",
-    "MM-DD-YYYY",
-    "MM/DD/YYYY",
-  ];
-
-  for (const fmt of knownFormats) {
-    const parsed = dayjs(date, fmt, true);
-    if (parsed.isValid()) return parsed.format(outputFormat);
-  }
-
-  const direct = dayjs(date);
-  if (direct.isValid()) return direct.format(outputFormat);
-
-  return formatDate(date, outputFormat);
-};
-
-const formatDischargeDate = (date, outputFormat = "DD MMM YYYY") =>
-  formatWithKnownPatterns(date, outputFormat);
-
-const formatDischargeTime = (time, outputFormat = "hh:mm A") => {
-  if (!time) return "";
-
-  const dayjs = require("dayjs");
-  const customParseFormat = require("dayjs/plugin/customParseFormat");
-  dayjs.extend(customParseFormat);
-
-  const direct = dayjs(time);
-  if (direct.isValid()) return direct.format(outputFormat);
-
-  const knownFormats = [
-    "HH:mm",
-    "H:mm",
-    "HH:mm:ss",
-    "H:mm:ss",
-    "hh:mm A",
-    "h:mm A",
-    "hh:mm:ss A",
-    "h:mm:ss A",
-    "YYYY-MM-DD HH:mm",
-    "YYYY-MM-DD HH:mm:ss",
-    "YYYY/MM/DD HH:mm",
-    "YYYY/MM/DD HH:mm:ss",
-    "DD-MM-YYYY HH:mm",
-    "DD-MM-YYYY HH:mm:ss",
-    "DD/MM/YYYY HH:mm",
-    "DD/MM/YYYY HH:mm:ss",
-    "MM-DD-YYYY HH:mm",
-    "MM-DD-YYYY HH:mm:ss",
-    "MM/DD/YYYY HH:mm",
-    "MM/DD/YYYY HH:mm:ss",
-  ];
-
-  for (const fmt of knownFormats) {
-    const parsed = dayjs(time, fmt, true);
-    if (parsed.isValid()) return parsed.format(outputFormat);
-  }
-
-  return "";
-};
-
 /**
  * Get the value from patient data based on field key
  * @param {string} key - Field key
@@ -237,33 +167,23 @@ const getFieldValue = (key, patientData) => {
     patientId: () => patientData.patientId || "",
     ageGender: () =>
       `${patientData.age || ""} Years, ${patientData.gender || ""}`,
-    admissionId: () =>
-      (isZydus() ? patientData.admissionId : patientData.displayAdmissionId) ||
-      "",
+    admissionId: () => patientData.admissionId || "",
     mobileNo: () => patientData.contactNumber || "",
-    admissionDate: () =>
-      formatWithKnownPatterns(
-        patientData.admissionDate,
-        "DD MMM YYYY hh:mm A"
-      ),
+    admissionDate: () => formatDate(patientData.admissionDate),
     wardBedNo: () => patientData.wardBedNo || "",
     preparedBy: () => patientData.preparedBy || "",
     preparedOn: () => formatDate(patientData.preparedOn),
     address: () => patientData.address || "",
     dischargeSummaryNo: () => patientData.dischargeSummaryNo || "",
     dischargeType: () => patientData.dischargeType || "",
-    dischargeDate: () => {
-      const datePart = formatDischargeDate(patientData.dateOfDischarge);
-      const timePart = formatDischargeTime(patientData.timeOfDischarge);
-      return [datePart, timePart].filter(Boolean).join(" ");
-    },
+    dischargeDate: () => formatDate(patientData.dischargedAt),
     bloodGroup: () => patientData.bloodGroup || "",
     heightWeight: () =>
       `${patientData.height || ""} cm / ${patientData.weight || ""} kg`,
     dob: () => formatDate(patientData.dob),
     mrnNo: () => patientData.mrnNo || "",
     primaryConsultant: () => patientData.doctorName || "",
-    admissionNo: () => (isZydus() ? patientData?.admissionNo : patientData?.displayAdmissionId) || "",
+    admissionNo: () => patientData.admissionNo || "",
     payer: () => patientData.payer || "",
     payerType: () => patientData.payerType || "",
     abhaId: () => patientData.abhaId || "",

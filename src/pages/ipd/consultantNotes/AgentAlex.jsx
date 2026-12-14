@@ -1,34 +1,21 @@
-import React, { useState } from "react";
+import React from "react";
 import "./AgentAlex.scss";
 import ProgressNotesView from "../progressNotes/progressNotesView/progressNotesView";
-import { useSelector } from "react-redux";
-import { useLocation } from "react-router-dom";
 import agentAlex from "../../../assets/images/agent-alex.png";
 import closeSquare from "../../../assets/images/close-square.svg";
 import { defaultIcons } from "../../../assets/images/icons";
+import useAgentAlexController from "./useAgentAlexController";
 
 const AgentAlex = ({ onClose, onViewProgressNotes }) => {
-  const [isTimelineExpanded, setIsTimelineExpanded] = useState(false);
-  const { progressNotes } = useSelector((state) => state.progressNotes);
-  const { state } = useLocation();
-  const { patientDetails, fromTab } = state || {};
-
-  const handleCloseClick = () => {
-    if (onClose) {
-      onClose();
-    }
-  };
-
-  const handleViewProgressNotesClick = () => {
-    setIsTimelineExpanded(true);
-    if (onViewProgressNotes) {
-      onViewProgressNotes();
-    }
-  };
-
-  const handleViewLessClick = () => {
-    setIsTimelineExpanded(false);
-  };
+  const {
+    isTimelineExpanded,
+    progressNotes,
+    patientDetails,
+    fromTab,
+    handleCloseClick,
+    handleViewProgressNotesClick,
+    handleViewLessClick,
+  } = useAgentAlexController({ onClose, onViewProgressNotes });
 
   return (
     <div

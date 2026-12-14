@@ -1,0 +1,107 @@
+/* Agent Alex panel: one violet-tinted cluster, header separated from its content by a divider,
+   no shadow (SPEC.md 3). Positioned by the editor (side column or right sheet). */
+.panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-height: 100%;
+  border: 1px solid var(--tesseract-violet-200);
+  border-radius: var(--tesseract-radius-12);
+  background: var(--tesseract-bg-surface);
+  overflow: hidden;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--tesseract-space-3);
+  padding: var(--tesseract-space-3) var(--v2-space, var(--tesseract-space-3));
+  border-bottom: 1px solid var(--tesseract-violet-100);
+  background: var(--tesseract-violet-50);
+}
+
+.who {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+h2.name {
+  margin: 0;
+  font-family: var(--tesseract-font-heading);
+  font-size: var(--v2-record-size, var(--tesseract-text-h5));
+  line-height: var(--v2-record-lh, var(--tesseract-text-h5-lh));
+  font-weight: var(--tesseract-weight-semibold);
+  color: var(--tesseract-violet-800);
+}
+
+.role {
+  margin: 0;
+  font-size: var(--v2-meta-size, var(--tesseract-text-caption));
+  line-height: var(--v2-meta-lh, var(--tesseract-text-caption-lh));
+  color: var(--tesseract-violet-700) !important;
+  overflow-wrap: anywhere;
+}
+
+.body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--tesseract-space-2);
+  min-height: 0;
+  padding: var(--v2-space, var(--tesseract-space-3));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+h3.timelineTitle {
+  margin: 0;
+  font-family: var(--tesseract-font-heading);
+  font-size: var(--v2-section-size, var(--tesseract-text-h6));
+  line-height: var(--v2-section-lh, var(--tesseract-text-h6-lh));
+  font-weight: var(--tesseract-weight-semibold);
+  color: var(--v2-fg-title, var(--tesseract-fg-heading));
+}
+
+.timeline {
+  position: relative;
+  min-width: 0;
+}
+
+/* Collapsed: a short, faded preview of the latest note (legacy: blurred until expanded). */
+.timeline[data-state="collapsed"] {
+  max-height: calc(var(--tesseract-space-16) * 4);
+  overflow: hidden;
+}
+
+.timeline[data-state="collapsed"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: var(--tesseract-space-16);
+  background: linear-gradient(to bottom, transparent, var(--tesseract-bg-surface));
+  pointer-events: none;
+}
+
+.toggle {
+  align-self: center;
+}
+
+.foot {
+  display: flex;
+  justify-content: center;
+  padding: var(--tesseract-space-3) var(--v2-space, var(--tesseract-space-3));
+  border-top: 1px solid var(--tesseract-violet-100);
+}
+
+.expand {
+  border-color: var(--tesseract-violet-200) !important;
+  color: var(--tesseract-violet-700) !important;
+}
+
+@media (hover: hover) {
+  .expand:hover {
+    background: var(--tesseract-violet-50) !important;
+  }
+}

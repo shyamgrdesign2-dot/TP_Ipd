@@ -1,0 +1,166 @@
+/* v2 Progress Notes editor page (SPEC.md 4, 5, 6, 7).
+   Page = sticky header (title row + section tabs) > form body (FormSections) > sticky Save bar.
+   No shadows; the only fills are the page canvas and the white section cards. */
+
+.page {
+  /* Sticky offset under the IPD app header (legacy LayoutWithMenu headerOffset 72). */
+  --pn-sticky-top: calc(var(--tesseract-space-16) + var(--tesseract-space-2));
+  --pn-head-h: calc(var(--tesseract-space-16) + var(--tesseract-space-12));
+  --pn-foot-h: var(--tesseract-space-16);
+  min-height: 100%;
+  background: var(--tesseract-slate-50);
+}
+
+/* ---- Header ------------------------------------------------------------------------------- */
+
+.head {
+  container: pn-head / inline-size;
+  position: sticky;
+  top: var(--pn-sticky-top);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: var(--tesseract-space-2);
+  padding: var(--tesseract-space-3) var(--tesseract-space-3) 0;
+  border-bottom: 1px solid var(--tesseract-slate-200);
+  background: var(--tesseract-bg-surface);
+}
+
+.headRow {
+  display: flex;
+  align-items: center;
+  gap: var(--tesseract-space-3);
+  min-width: 0;
+  /* SPEC 18.8: one 52px header row (back, title, actions), the compact workspace header height. */
+  min-height: calc(var(--tesseract-size-40) + var(--tesseract-space-3));
+}
+
+.titles {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+h1.title {
+  margin: 0;
+  font-family: var(--tesseract-font-heading);
+  /* SPEC 18.8 (integrator sweep): editor title 16/24, the same as the handwritten editor. */
+  font-size: var(--v2-record-size, var(--tesseract-text-h5));
+  line-height: var(--v2-record-lh, var(--tesseract-text-h5-lh));
+  font-weight: var(--tesseract-weight-semibold);
+  color: var(--v2-fg-title, var(--tesseract-fg-heading));
+  overflow-wrap: anywhere;
+}
+
+.subtitle {
+  margin: 0;
+  font-size: var(--v2-meta-size, var(--tesseract-text-caption));
+  line-height: var(--v2-meta-lh, var(--tesseract-text-caption-lh));
+  color: var(--v2-fg-meta, var(--tesseract-slate-600)) !important;
+  overflow-wrap: anywhere;
+}
+
+.headActions {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--tesseract-space-2);
+  min-width: 0;
+}
+
+/* The autofill label carries the previous note's date; it may wrap, never overflows. */
+.autofill {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}
+
+.headMore {
+  display: none;
+  flex: 0 0 auto;
+}
+
+/* iPad (coarse pointer): header text CTAs get the 42px tap target (SPEC.md 7). */
+@media (pointer: coarse) {
+  .headActions button {
+    min-height: var(--tesseract-size-42);
+  }
+}
+
+/* Narrow header (iPad portrait split, 480 phones): Autofill and Customise fold into the kebab. */
+@container pn-head (width < 560px) {
+  .headActions {
+    display: none;
+  }
+
+  .headMore {
+    display: flex;
+  }
+}
+
+/* Section tabs: one line, scroll sideways inside the header, never wrap under the title. */
+.nav {
+  min-width: 0;
+  margin-inline: calc(var(--tesseract-space-3) * -1);
+  padding-inline: var(--tesseract-space-3);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.nav::-webkit-scrollbar {
+  display: none;
+}
+
+.tabs {
+  flex-wrap: nowrap;
+  width: max-content;
+  min-width: 100%;
+}
+
+/* ---- Body --------------------------------------------------------------------------------- */
+
+.body {
+  flex: 1 1 auto;
+  min-width: 0;
+  /* Room for the Voice AI dock that sits above the sticky Save bar (SPEC.md 7: >= 96px). */
+  padding: var(--v2-space, var(--tesseract-space-3)) var(--tesseract-space-3) calc(var(--tesseract-space-16) + var(--tesseract-space-8));
+}
+
+.form {
+  width: 100%;
+  max-width: none; /* full width at every size (owner, 07-Dec-2026) */
+  margin-inline: auto;
+}
+
+.footer {
+  min-width: 0;
+}
+
+.footer:empty {
+  display: none;
+}
+
+/* ---- Save bar ----------------------------------------------------------------------------- */
+
+.actions {
+  z-index: 3;
+}
+
+@media (max-width: 480px) {
+  .head {
+    padding-inline: var(--tesseract-space-3);
+  }
+
+  .nav {
+    margin-inline: calc(var(--tesseract-space-3) * -1);
+    padding-inline: var(--tesseract-space-3);
+  }
+
+  .body {
+    padding-inline: var(--tesseract-space-3);
+  }
+}

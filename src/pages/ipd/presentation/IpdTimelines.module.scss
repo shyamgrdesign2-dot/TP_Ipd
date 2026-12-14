@@ -1,0 +1,170 @@
+/* Geometry for the existing patient note timelines. */
+@media screen {
+  // Workspace restyle gate (docs/ipd-v2/SPEC.md 12): applies only under [data-ipd-workspace-restyle="on"], which nothing sets.
+  :global([data-ipd-workspace-restyle="on"]) {
+  .action.action.action {
+    flex: 0 0 auto;
+    width: 36px;
+    min-width: 36px;
+    height: 36px;
+    border: 0 !important;
+    border-radius: 8px;
+    color: var(--tesseract-blue-800) !important;
+    background: var(--tesseract-blue-50) !important;
+
+    &:hover, &[aria-expanded="true"] { background: var(--tesseract-blue-100) !important; }
+    &:active { background: var(--tesseract-blue-200) !important; }
+    @media (pointer: coarse), (max-width: 1024px) {
+      width: 44px;
+      min-width: 44px;
+      height: 44px;
+    }
+  }
+
+  .timeline.timeline {
+    --note-group-font-size: clamp(18px, 1.5vw, 20px);
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none !important;
+    min-width: 0;
+    margin: 0 !important;
+    padding: 8px clamp(8px, 1.2vw, 16px) calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+
+    > :global(.ms-3) { margin: 0 !important; }
+    :global(.medical-progress) { padding: 0 !important; }
+    :global(.medical-progress__sidebar) { margin-top: 8px; padding: 0 !important; }
+    :global(.medical-progress__step-content) {
+      min-width: 0;
+      margin-top: 8px !important;
+      margin-inline-start: clamp(6px, 1vw, 12px) !important;
+      padding: clamp(8px, 1.1vw, 14px) !important;
+      overflow: clip;
+    }
+    :global(.medical-progress__content-header) { padding: 0 !important; margin-block-end: 8px; }
+    :global(.medical-progress__date-header-card) > :global(.ant-card-body) { padding: 6px 10px !important; }
+    :is(:global(.medical-progress__content-date), :global(.cnp-group-header), :global(.ipdot-readonly-ot-header-container)) {
+      min-width: 0;
+      flex-wrap: wrap;
+      gap: 6px 8px;
+    }
+    :is(:global(.medical-progress__content-date-text), :global(.cnp-gh-date), :global(.ipdot-readonly-ot-header-title)) {
+      font-size: var(--note-group-font-size) !important;
+      line-height: 26px !important;
+      font-weight: 600 !important;
+      overflow-wrap: anywhere;
+    }
+    :is(:global(.medical-progress__content-date) > img, :global(.cnp-gh-calendar), :global(.ipdot-readonly-ot-header-icon)) {
+      flex-shrink: 0;
+      width: 20px;
+      height: 20px;
+      object-fit: contain;
+    }
+    :is(:global(.cnp-gh-actions), :global(.ipdot-readonly-ot-header-right-section)) {
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    :is(:global(.ipdot-readonly-ot-header-left-section), :global(.ipdot-readonly-ot-header-left-mid-section)) { min-width: 0; }
+    :global(.medical-progress__cards-container) { min-width: 0; }
+    :global(.tabrx-card__content):not(:global(.is-written)) { min-width: 0; padding: 10px 12px; }
+    :global(.tabrx-card__foot) { flex-wrap: wrap; gap: 6px 8px; padding: 6px 10px; }
+    :global(.tabrx-card__actionbar) { margin-inline-start: auto; }
+    :global(.tabrx-dg-section-head) { gap: 6px; }
+    :global(.tabrx-dg-section-title) { font-size: 15px; line-height: 21px; }
+    :global(.tabrx-dg-section-body) { min-width: 0; overflow-wrap: anywhere; }
+    :global(.progress-notes-card__section-content) { min-width: 0; overflow-wrap: anywhere; }
+    :global(.ipdcrt-section-container) { min-width: 0; }
+
+    @media (max-width: 640px) {
+      padding-bottom: calc(160px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+  }
+
+  .timeline:global(.consultant-notes-timeline) {
+    > :global(.timeline-filter) { padding: 0; }
+    :global(.medical-progress__step-content) { padding: 8px !important; }
+    :is(:global(.medical-progress__sidebar), :global(.medical-progress__step-content),
+        :global(.cnp-group-header), :global(.consultant-notes-preview-wrapper),
+        :global(.cnp-section), :global(.filled-by-cards-list)) {
+      box-shadow: none !important;
+    }
+    :global(.medical-progress__step-content) :global(.header-shadow) { display: none; }
+    :global(.medical-progress__content-header) { margin-block-end: 10px; }
+    :global(.cnp-group-header) { align-items: center; }
+    :global(.cnp-gh-left) { gap: 6px 8px; min-width: 0; flex-wrap: wrap; }
+    :global(.cnp-gh-time) { padding-block: 3px; white-space: nowrap; }
+
+    :global(.consultant-notes-preview-wrapper) {
+      padding: 12px clamp(10px, 1.2vw, 16px);
+      :global(.consultant-notes-preview-content) { gap: 12px; }
+    }
+    :global(.cnp-section) { min-width: 0; gap: 4px; }
+    :global(.cnp-section-title) { line-height: 22px; white-space: normal; overflow-wrap: anywhere; }
+    :global(.cnp-section-content) { min-width: 0; padding-inline: 22px 0; overflow-wrap: anywhere; }
+    :global(.cnp-section-content.cnp-no-left-pad) { padding: 0; }
+    :global(.cnp-section-content) :global(.rich-text-editor-container-readonly) { margin-block: 0; }
+    :global(.cnp-section-content) :global(.slate-editor) :is(p, li) { line-height: 21px; }
+
+    :global(.consultant-notes-examination-container) :global(.ipdaf-examination-readonly) {
+      padding-block: 4px 0;
+      > ul { margin-inline-start: 12px !important; }
+      :global(.examination-item):not(:last-child) { margin-bottom: 4px; }
+    }
+    :global(.ipd-medication-readonly__table) :is(th, td) { padding-block: 6px; }
+
+    :global(.cnp-custom-table-container) { max-width: 100%; overflow-x: auto; }
+    :global(.cnp-custom-table-wrapper) { min-width: 420px; }
+    :global(.cnp-custom-table-header-row) { height: auto; min-height: 34px; align-items: stretch; }
+    :is(:global(.cnp-custom-table-header-cell), :global(.cnp-custom-table-data-cell)) {
+      min-width: 0 !important;
+      min-height: 0;
+      padding: 6px 8px;
+      overflow-wrap: anywhere;
+    }
+    :is(:global(.cnp-custom-table-header-content), :global(.cnp-custom-table-main-text), :global(.cnp-custom-table-subtext)) { white-space: normal; }
+
+    :global(.filled-by-cards-list) { gap: 6px; padding: 6px 8px; }
+    :global(.tabrx-card__foot) :global(.tabrx-author__name-block) { flex-flow: row wrap; align-items: center; gap: 2px 6px; }
+  }
+
+  .timeline.progress {
+    :global(.medical-progress__step-content) { border-color: transparent !important; }
+    :global(.medical-progress__content-header) { margin-block-end: 10px; }
+    :global(.medical-progress__content-date-text) { white-space: nowrap; }
+    :global(.medical-progress__cards-container) > :global(.ant-row) {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, max(270px, calc((100% - 16px) / 3))), 1fr));
+      gap: 8px;
+    }
+    :global(.tabrx-card):not(:has(> :global(.is-written))) { height: auto; max-height: none; }
+    :global(.tabrx-card__head--period) { flex-wrap: wrap; gap: 4px 8px; }
+    :global(.tabrx-legacy) :global(.progress-notes-card__content) { gap: 8px; padding-inline: 4px; }
+    :global(.progress-notes-card__section) {
+      gap: 3px;
+      margin-bottom: 0;
+      &:has(> :global(.progress-notes-card__section-content):empty) { display: none; }
+    }
+    :global(.progress-notes-card__section-title) {
+      font-size: 15px !important;
+      line-height: 21px !important;
+    }
+    :global(.progress-notes-card__section-content) {
+      &, :is(p, li) {
+        font-size: 14px !important;
+        line-height: 21px !important;
+      }
+    }
+    :global(.progress-notes-card__section-content) :global(.rich-text-editor-container) { margin: 0 !important; }
+    :global(.progress-notes-card__section-content) :global(.slate-editable-wrapper) { margin-block: 0; min-height: 0; }
+    :global(.progress-notes-examination-container) {
+      padding: 6px 8px !important;
+      box-shadow: none !important;
+      :global(.rich-text-editor-wrapper-header-title) { font-size: 14px !important; line-height: 20px !important; }
+      :global(.ipdaf-examination-readonly) {
+        padding-block: 4px;
+        > ul { margin-inline-start: 8px; }
+        :global(.examination-item):not(:last-child) { margin-bottom: 4px; }
+      }
+    }
+    :global(.tabrx-card__foot) :global(.tabrx-author__name-block) { flex-flow: row wrap; align-items: center; gap: 2px 6px; }
+  }
+  }
+}

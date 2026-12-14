@@ -1,50 +1,97 @@
-// Deterministic alert engine (PDF Section 6). Threshold rules only, no AI, no prediction.
-// Returns a tier ("critical" | "warning" | "info" | null) for a parameter+value.
-// Thresholds are the V0 starting defaults; clinical team validates per specialty later.
+import { ALERT_TIERS } from "../constants";
+import { normalizeVitals, toFiniteNumber } from "../utils/vitals";
 
-// Critical / warning ranges per vital parameter.
-const VITAL_RULES = {
-  // key: { critical: (v) => bool, warning?: (v) => bool }
-  spo2: { critical: (v) => v < 90 },
-  hr: { critical: (v) => v < 40 || v > 130 },
-  sbp: { critical: (v) => v < 90 || v > 180 },
-  temp: { critical: (v) => v < 35 || v > 39.5 }, // Celsius
-  rr: { critical: (v) => v < 8 || v > 30 },
-  bg: { critical: (v) => v < 60 || v > 400 }, // blood glucose mg/dL
-  pain: { critical: (v) => v >= 8, warning: (v) => v >= 6 },
-  braden: { critical: (v) => v <= 9, warning: (v) => v >= 10 && v <= 12 },
-  qsofa: { critical: (v) => v >= 2 },
-};
+const { CRITICAL, WARNING, STABLE } = ALERT_TIERS;
 
-export function tierFor(key, value) {
-  const v = Number(value);
-  if (!isFinite(v)) return null;
-  const rule = VITAL_RULES[String(key).toLowerCase()];
-  if (!rule) return null;
-  if (rule.critical && rule.critical(v)) return "critical";
-  if (rule.warning && rule.warning(v)) return "warning";
-  return null;
+function vitalsAlert(data) {
+  const latest = normalizeVitals(data);
+  if (!latest) return STABLE;
+
+  const sys = toFiniteNumber(latest.systolicBP);
+  const hr = toFiniteNumber(latest.heartRate);
+  const temp = toFiniteNumber(latest.temperature);
+  const spo2 = toFiniteNumber(latest.spO2);
+
+  if (sys !== null && (sys > 180 || sys < 90)) return CRITICAL;
+  if (hr !== null && (hr > 120 || hr < 50)) return CRITICAL;
+  if (temp !== null && temp > 39) return CRITICAL;
+  if (spo2 !== null && spo2 < 90) return CRITICAL;
+
+  if (sys !== null && (sys > 140 || sys < 100)) return WARNING;
+  if (hr !== null && (hr > 100 || hr < 60)) return WARNING;
+  if (temp !== null && temp > 38) return WARNING;
+  if (spo2 !== null && spo2 < 94) return WARNING;
+
+  return STABLE;
 }
 
-// Fluid net balance: warning at +-500ml, critical at +-1000ml cumulative in 24h.
-export function fluidTier(netMl) {
-  const v = Math.abs(Number(netMl) || 0);
-  if (v >= 1000) return "critical";
-  if (v >= 500) return "warning";
-  return null;
+function bloodSugarAlert(data) {
+  if (!data) return STABLE;
+
+  const readings = Array.isArray(data) ? data : [data];
+  const latest = readings[0];
+  if (!latest) return STABLE;
+
+  const value = Number(latest.bloodSugar ?? latest.blood_sugar ?? latest.value ?? 0);
+
+  if (value > 300 || value < 70) return CRITICAL;
+  if (value > 200) return WARNING;
+
+  return STABLE;
 }
 
-// Non-numeric event tiers (used by the alert panel in Phase 2).
-export const EVENT_TIER = {
-  nurse_sos: "critical",
-  transfusion_reaction: "critical",
-  sepsis_flag: "critical",
-  critical_lab: "critical",
-  hypo_hyperglycemia: "critical",
-  missed_medication: "warning",
-  abnormal_lab: "warning",
-  preop_incomplete: "warning",
-  discharge_ready: "info",
-  new_nursing_note: "info",
-  bed_transfer: "info",
-};
+function painAlert(data) {
+  if (!data) return STABLE;
+
+  const latest = Array.isArray(data) ? data[0] : data;
+  if (!latest) return STABLE;
+
+  const score = Number(latest.painScore ?? latest.pain_score ?? latest.score ?? 0);
+
+  if (score >= 7) return CRITICAL;
+  if (score >= 4) return WARNING;
+
+  return STABLE;
+}
+
+function riskScoresAlert(data) {
+  if (!data) return STABLE;
+
+  const latest = Array.isArray(data) ? data[0] : data;
+  if (!latest) return STABLE;
+
+  const braden = Number(latest.bradenScore ?? latest.braden_score ?? latest.braden ?? 999);
+  const fall = Number(latest.fallScore ?? latest.fall_score ?? latest.fall ?? 0);
+
+  if (braden <= 12) return CRITICAL;
+  if (fall >= 45) return CRITICAL;
+
+  if (braden <= 15) return WARNING;
+  if (fall >= 25) return WARNING;
+
+  return STABLE;
+}
+
+/**
+ * Get the alert tier for a section based on its data.
+ * @param {"vitals"|"mar"|"fluid"|"bloodSugar"|"riskScores"|"nursingNotes"|"pain"} sectionKey
+ * @param {*} data - raw API response data
+ * @returns {"critical"|"warning"|"stable"}
+ */
+export function getAlertTier(sectionKey, data) {
+  switch (sectionKey) {
+    case "vitals":
+      return vitalsAlert(data);
+    case "bloodSugar":
+      return bloodSugarAlert(data);
+    case "pain":
+      return painAlert(data);
+    case "riskScores":
+      return riskScoresAlert(data);
+    case "mar":
+    case "fluid":
+    case "nursingNotes":
+    default:
+      return STABLE;
+  }
+}

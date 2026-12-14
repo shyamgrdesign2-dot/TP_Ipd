@@ -1,0 +1,95 @@
+/* RxRows: one 14px size; hierarchy by colour and weight.
+   Lab results (owner, 09-Dec-2026, latest; supersedes "one test per line"): an inline sentence,
+   "Test: value | Test: value", wrapping like text with thin dividers. */
+.results {
+  display: block;
+  margin: 0;
+  min-width: 0;
+  font-size: var(--tesseract-text-body-sm);
+  line-height: var(--tesseract-text-body-sm-lh, 20px);
+  overflow-wrap: anywhere;
+}
+
+.result {
+  display: inline;
+}
+
+.label {
+  color: var(--tesseract-fg-secondary) !important;
+}
+
+.value {
+  font-weight: var(--v2-value-weight, var(--tesseract-weight-medium));
+  color: var(--tesseract-fg-heading) !important;
+}
+
+.sep {
+  margin: 0 var(--tesseract-space-2);
+  color: var(--tesseract-slate-300) !important;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tesseract-space-1-5);
+  margin: 0;
+  padding-left: var(--tesseract-space-4);
+  list-style: disc;
+}
+
+li.item {
+  /* One flowing line per row; a long row wraps naturally. */
+  display: list-item;
+  font-size: var(--tesseract-text-body-sm);
+  line-height: var(--tesseract-text-body-sm-lh, 20px);
+}
+
+li.item::marker {
+  font-size: var(--tesseract-text-caption);
+  color: var(--tesseract-slate-400);
+}
+
+span.name {
+  font-weight: var(--v2-value-weight, var(--tesseract-weight-medium));
+  color: var(--tesseract-fg-heading) !important;
+}
+
+span.details {
+  color: var(--tesseract-fg-secondary) !important;
+}
+
+/* Secondary, not tertiary: these lines sit on tonal section cards (owner rule). */
+span.partLabel {
+  color: var(--tesseract-fg-secondary) !important;
+}
+
+span.partValue {
+  color: var(--tesseract-fg-secondary) !important;
+}
+
+/* Bullets sit inside the content column (owner, 07-Dec-2026): a drawn dot, no browser marker
+   hanging past the card padding. */
+.list {
+  list-style: none !important;
+  padding-left: 0 !important;
+}
+
+.list > li {
+  position: relative;
+  padding-left: var(--tesseract-space-3-5, 14px);
+}
+
+.list > li::marker {
+  content: "";
+}
+
+.list > li::before {
+  content: "";
+  position: absolute;
+  left: var(--tesseract-space-1);
+  top: 8px;
+  width: var(--tesseract-size-4, 4px);
+  height: var(--tesseract-size-4, 4px);
+  border-radius: var(--tesseract-radius-full);
+  background: var(--tesseract-slate-400);
+}

@@ -211,10 +211,25 @@ const PatientInfo = ({
       ? "Death Summary"
       : "";
 
+  const documentTitleByType = {
+    assessments: "Admission Assessment",
+    consultationNotes: "Consultation Notes",
+    progressNotes: "Progress Notes",
+    crossReferral: "Cross Referral",
+    otNotes: "OT Notes",
+  };
+
+  const staticDocumentTitle =
+    documentType === "dischargeSummary" &&
+    !!dischargeStaticHeader &&
+    !isIpdDynamicDischargeHeadingEnabled
+      ? dischargeStaticHeader
+      : documentTitleByType[documentType] || null;
+
   return (
     <>
       {/* Fixed title on all pages */}
-      {documentType === "dischargeSummary" && !!dischargeStaticHeader && !isIpdDynamicDischargeHeadingEnabled ? (
+      {staticDocumentTitle ? (
         <View
           style={{
             display: "flex",
@@ -224,21 +239,7 @@ const PatientInfo = ({
           }}
           fixed
         >
-          <Text style={styles.title}>{dischargeStaticHeader}</Text>
-        </View>
-      ) : null}
-
-      {documentType === "otNotes" ? (
-        <View
-          style={{
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            marginBottom: 10,
-          }}
-          fixed
-        >
-          <Text style={styles.title}>OT Notes</Text>
+          <Text style={styles.title}>{staticDocumentTitle}</Text>
         </View>
       ) : null}
 

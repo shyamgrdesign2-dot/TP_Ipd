@@ -1,0 +1,103 @@
+/* Lab Results workspace tab (GenX reports): one record cluster with a divided list. */
+.root {
+  min-width: 0;
+}
+
+/* Same scroll owner and height as the legacy card body (calc(100vh - 150px)). */
+.scroll {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v2-space);
+  height: calc(100vh - 150px);
+  overflow: auto;
+  padding: var(--v2-space) var(--v2-space) var(--tesseract-space-10);
+  -webkit-overflow-scrolling: touch;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--tesseract-space-3);
+  padding: var(--tesseract-space-2) var(--v2-space);
+  border-bottom: 1px solid var(--tesseract-border-soft);
+}
+
+.row:last-child {
+  border-bottom: 0;
+}
+
+.fileChip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tesseract-size-36);
+  height: var(--tesseract-size-36);
+  border-radius: var(--tesseract-radius-10);
+  background: var(--tesseract-blue-50);
+  color: var(--tesseract-blue-600) !important;
+}
+
+.name {
+  min-width: 0;
+  padding: var(--tesseract-space-1) 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font-family: inherit;
+  font-size: var(--v2-value-size);
+  line-height: var(--v2-value-lh);
+  font-weight: var(--tesseract-weight-medium);
+  color: var(--v2-fg-value);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  border-radius: var(--tesseract-radius-6);
+}
+
+.name:focus-visible {
+  outline: 2px solid var(--tesseract-border-focus);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .name:hover {
+    color: var(--tesseract-blue-600);
+    text-decoration: underline;
+  }
+}
+
+.actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tesseract-space-2);
+}
+
+.more {
+  display: flex;
+  justify-content: center;
+  padding: var(--v2-space);
+  border-top: 1px solid var(--tesseract-border-soft);
+}
+
+/* Load more (owner, 09-Dec-2026): violet tonal, down chevron. */
+.loadMore[data-variant] {
+  background: var(--tesseract-violet-50) !important;
+  border-color: transparent !important;
+  color: var(--tesseract-violet-700) !important;
+}
+
+.loadMore[data-variant] * {
+  color: inherit !important;
+}
+
+@media (hover: hover) {
+  .loadMore[data-variant]:hover:not(:disabled) {
+    background: var(--tesseract-violet-100) !important;
+  }
+}

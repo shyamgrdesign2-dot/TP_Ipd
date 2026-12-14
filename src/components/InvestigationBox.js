@@ -6,6 +6,7 @@ import {
   Row,
   Col,
   Select,
+  Checkbox,
   Popover,
   Tabs,
   Spin,
@@ -28,7 +29,11 @@ import {
   deleteTemplate,
   getInvestigationTemplates,
   getFrequentlySearchedInvestigation,
-  searchInvestigation
+  searchInvestigation,
+  fetchGenxInvestigationAccessToken,
+  searchGenxInvestigation,
+  clearInvestigationOptions,
+  getDurationUomLookup
 } from "../redux/investigationSlice";
 
 import { DragDropContext, Droppable, Draggable } from 'react-beautiful-dnd';
@@ -38,14 +43,22 @@ import { GB_APOLLO_DISABLE_FEATURE, GB_ZYDUS_USER } from "../utils/constants";
 import { env } from "../EnvironmentConfig";
 
 const { TextArea } = Input;
+const RECURRING_DURATION_OPTIONS = [
+  { value: "Day(s)", label: "Days" },
+  { value: "Week(s)", label: "Weeks" },
+  { value: "Month(s)", label: "Months" },
+  { value: "Year(s)", label: "Years" },
+];
 
 function InvestigationBox({handleDDxDrawer, generatedDDx, investigationData: propInvestigationData,
   setInvestigationData: propSetInvestigationData,
-  diagnosisData: propDiagnosisData}) {
+  diagnosisData: propDiagnosisData,
+  isIpd = false}) {
   const {
     selectedInvestigationList,
     parentOptionsList,
     childOptionsList,
+    durationUomLookup,
     templates,
     loading,
   } = useSelector((state) => state.investigation);
@@ -116,6 +129,7 @@ function InvestigationBox({handleDDxDrawer, generatedDDx, investigationData: pro
 
   const [searchChildQuery, setSearchChildQuery] = useState(null);
   const [childSearchOptions, setChildSearchOptions] = useState([]);
+  const [recurringDurationOptions, setRecurringDurationOptions] = useState([]);
 
   //PopOver2
   const [popOver2, setPopOver2] = useState(false);
@@ -139,6 +153,85 @@ function InvestigationBox({handleDDxDrawer, generatedDDx, investigationData: pro
 
   useEffect(() => {
     dispatch(getInvestigationTemplates());
+    if (isIpd) {
+      dispatch(clearInvestigationOptions());
+      dispatch(fetchGenxInvestigationAccessToken());
+      dispatch(getDurationUomLookup());
+    }
+  }, []);
+
+  const recurringFrequencyOptions = useMemo(() => {
+    const lookupList = Array.isArray(durationUomLookup) ? durationUomLookup : [];
+
+    return lookupList
+      .map((item) => {
+        const id =
+          item?.lookUpId ??
+          item?.lookupId ??
+          item?.lookup_id ??
+          item?.id ??
+          item?.value ??
+          item?.code ??
+          item?.lookupCode;
+        const code =
+          item?.lookupCode ??
+          item?.lookup_code ??
+          item?.code ??
+          item?.durationUomCode ??
+          "";
+        const label =
+          item?.lookupName ??
+          item?.lookup_name ??
+          item?.name ??
+          item?.label ??
+          item?.durationUomName ??
+          code ??
+          "";
+
+        return {
+          value: JSON.stringify({ id, code, label }),
+          label,
+        };
+      })
+      .filter((option) => option.label);
+  }, [durationUomLookup]);
+
+  const getRecurringDurationOptions = useCallback((query = "") => {
+    const durationValue = onlyNumberFormat(query);
+
+    if (!durationValue) return [];
+
+    return RECURRING_DURATION_OPTIONS.map((option) => ({
+      key: `${durationValue || "base"}-${option.value}`,
+      value: durationValue ? `${durationValue} ${option.value}` : option.value,
+      label: <>{`${durationValue} ${option.label}`}</>,
+    }));
+  }, []);
+
+  const onRecurringIntegerKeyDown = useCallback((e) => {
+    const allowedKeys = [
+      "Backspace",
+      "Delete",
+      "ArrowLeft",
+      "ArrowRight",
+      "ArrowUp",
+      "ArrowDown",
+      "Tab",
+      "Enter",
+      "Home",
+      "End",
+    ];
+
+    if (
+      allowedKeys.includes(e.key) ||
+      ((e.metaKey || e.ctrlKey) && ["a", "c", "v", "x"].includes(e.key.toLowerCase()))
+    ) {
+      return;
+    }
+
+    if (!/^\d$/.test(e.key)) {
+      e.preventDefault();
+    }
   }, []);
 
   useEffect(() => {
@@ -151,16 +244,25 @@ function InvestigationBox({handleDDxDrawer, generatedDDx, investigationData: pro
     if (searchParentQuery) {
       const timeOutId = setTimeout(() => {
         dispatch(
-          searchInvestigation({ searchQuery: searchParentQuery, type: "parent" })
+          isIpd
+            ? searchGenxInvestigation({
+                searchQuery: searchParentQuery,
+                type: "parent",
+              })
+            : searchInvestigation({ searchQuery: searchParentQuery, type: "parent" })
         );
       }, 500);
       return () => {
         clearTimeout(timeOutId);
       };
     } else {
-      dispatch(getFrequentlySearchedInvestigation());
+      if (isIpd) {
+        setParentSearchOptions([]);
+      } else {
+        dispatch(getFrequentlySearchedInvestigation());
+      }
     }
-  }, [searchParentQuery]);
+  }, [searchParentQuery, isIpd]);
 
   useEffect(() => {
     const data = [];
@@ -182,7 +284,7 @@ function InvestigationBox({handleDDxDrawer, generatedDDx, investigationData: pro
       });
     }
     else {
-      searchParentQuery && parentOptionsList.findIndex(e => e.investigation_name?.toLowerCase()?.trim() == searchParentQuery?.toLowerCase()?.trim()) === -1 && (propInvestigationData ? true : tokenData?.hospital_business_id != env.zydus_business_id && !isZydusUserAccessableFromGB && !isApolloHosBusinessIdAccessableFromGB) &&
+      !isIpd && searchParentQuery && parentOptionsList.findIndex(e => e.investigation_name?.toLowerCase()?.trim() == searchParentQuery?.toLowerCase()?.trim()) === -1 && (propInvestigationData ? true : tokenData?.hospital_business_id != env.zydus_business_id && !isZydusUserAccessableFromGB && !isApolloHosBusinessIdAccessableFromGB) &&
         data.push({
           key: JSON.stringify({
             unique_id: uuidv4(),
@@ -198,7 +300,7 @@ function InvestigationBox({handleDDxDrawer, generatedDDx, investigationData: pro
         });
     }
     setParentSearchOptions(data);
-  }, [parentOptionsList]);
+  }, [parentOptionsList, isIpd, searchParentQuery]);
 
   const onSearchParent = useCallback(
     (query) => {
@@ -236,17 +338,22 @@ function InvestigationBox({handleDDxDrawer, generatedDDx, investigationData: pro
     if (searchChildQuery) {
       const timeOutId = setTimeout(() => {
         dispatch(
-          searchInvestigation({
-            searchQuery: searchChildQuery.query,
-            type: "child",
-          })
+          isIpd
+            ? searchGenxInvestigation({
+                searchQuery: searchChildQuery.query,
+                type: "child",
+              })
+            : searchInvestigation({
+                searchQuery: searchChildQuery.query,
+                type: "child",
+              })
         );
       }, 500);
       return () => {
         clearTimeout(timeOutId);
       };
     }
-  }, [searchChildQuery]);
+  }, [searchChildQuery, isIpd]);
 
   useEffect(() => {
     const data = [];
@@ -279,7 +386,12 @@ function InvestigationBox({handleDDxDrawer, generatedDDx, investigationData: pro
   const onFocusChid = (i) => {
     setSearchChildQuery({ query: investigationData[i].investigation_name, index: i });
     dispatch(
-      searchInvestigation({ searchQuery: investigationData[i].investigation_name, type: "child" })
+      isIpd
+        ? searchGenxInvestigation({
+            searchQuery: investigationData[i].investigation_name,
+            type: "child",
+          })
+        : searchInvestigation({ searchQuery: investigationData[i].investigation_name, type: "child" })
     );
   };
 
@@ -319,6 +431,88 @@ function InvestigationBox({handleDDxDrawer, generatedDDx, investigationData: pro
     (e, i) => {
       const newData = investigationData.map((item, index) =>
         index === i ? { ...item, note: e.target.value } : item
+      );
+      setInvestigationData(newData);
+    },
+    [investigationData]
+  );
+
+  const onChangeRecurringService = useCallback(
+    (checked, i) => {
+      const newData = investigationData.map((item, index) =>
+        index === i
+          ? {
+              ...item,
+              isRecurringService: checked,
+              recurringIntervalValue: checked ? item.recurringIntervalValue || "" : "",
+              recurringIntervalUnit: checked ? item.recurringIntervalUnit || "" : "",
+              recurringIntervalUnitName: checked ? item.recurringIntervalUnitName || "" : "",
+              recurringDuration: checked ? item.recurringDuration || "" : "",
+            }
+          : item
+      );
+      setInvestigationData(newData);
+    },
+    [investigationData]
+  );
+
+  const onChangeRecurringIntervalValue = useCallback(
+    (e, i) => {
+      const newData = investigationData.map((item, index) =>
+        index === i
+          ? {
+              ...item,
+              recurringIntervalValue: onlyNumberFormat(e.target.value),
+            }
+          : item
+      );
+      setInvestigationData(newData);
+    },
+    [investigationData]
+  );
+
+  const onChangeRecurringIntervalUnit = useCallback(
+    (value, i) => {
+      const unit = value ? JSON.parse(value) : {};
+      const newData = investigationData.map((item, index) =>
+        index === i
+          ? {
+              ...item,
+              recurringIntervalUnit: unit.id || "",
+              recurringIntervalUnitName: unit.label || "",
+            }
+          : item
+      );
+      setInvestigationData(newData);
+    },
+    [investigationData]
+  );
+
+  const onSearchRecurringDuration = useCallback(
+    (query, i) => {
+      setRecurringDurationOptions(getRecurringDurationOptions(query));
+      const newData = investigationData.map((item, index) =>
+        index === i
+          ? {
+              ...item,
+              recurringDuration: onlyNumberFormat(query),
+            }
+          : item
+      );
+      setInvestigationData(newData);
+    },
+    [getRecurringDurationOptions, investigationData]
+  );
+
+  const onChangeRecurringDuration = useCallback(
+    (value, i) => {
+      const newData = investigationData.map((item, index) =>
+        index === i
+          ? {
+              ...item,
+              recurringDuration: value || "",
+            }
+          : item
       );
       setInvestigationData(newData);
     },
@@ -559,6 +753,27 @@ function InvestigationBox({handleDDxDrawer, generatedDDx, investigationData: pro
         <Droppable droppableId="investigation" direction="vertical">
           {(provided) => (
             <div {...provided.droppableProps} ref={provided.innerRef}>
+              {isIpd && investigationData?.length > 0 && (
+                <Row gutter={[0]} className="mt-14 border-top border-bottom align-items-center">
+                  <Col lg={1} md={1} sm={1} xs={1} />
+                  <Col lg={5} md={5} sm={5} xs={5} className="px-2 py-2 fw-medium">
+                    Name
+                  </Col>
+                  <Col lg={3} md={3} sm={3} xs={3} className="border-start px-2 py-2 fw-medium text-center">
+                    Recurring Service
+                  </Col>
+                  <Col lg={6} md={6} sm={6} xs={6} className="border-start px-2 py-2 fw-medium">
+                    Recurring frequency
+                  </Col>
+                  <Col lg={4} md={4} sm={4} xs={4} className="border-start px-2 py-2 fw-medium">
+                    Recurring Till
+                  </Col>
+                  <Col lg={4} md={4} sm={4} xs={4} className="border-start border-end px-2 py-2 fw-medium">
+                    Instruction
+                  </Col>
+                  <Col lg={1} md={1} sm={1} xs={1} />
+                </Row>
+              )}
               {investigationData?.length > 0 &&
                 investigationData.map((item, index) => (
                   <Draggable key={index} draggableId={`investigation-${index}`} index={index}>
@@ -568,7 +783,7 @@ function InvestigationBox({handleDDxDrawer, generatedDDx, investigationData: pro
                         {...provided.draggableProps}
                         key={index}
                         gutter={[0]}
-                        className={`${index === 0 && 'mt-14 border-top'
+                        className={`${index === 0 && !isIpd && 'mt-14 border-top'
                           } align-items-center border-bottom`}
                       >
                         <Col lg={1} md={1} sm={1} xs={1} className="text-center">
@@ -579,7 +794,7 @@ function InvestigationBox({handleDDxDrawer, generatedDDx, investigationData: pro
                           >
                           </MenuOutlined>
                         </Col>
-                        <Col lg={8} md={8} sm={8} xs={8}>
+                        <Col lg={isIpd ? 5 : 8} md={isIpd ? 5 : 8} sm={isIpd ? 5 : 8} xs={isIpd ? 5 : 8}>
                           <div className="fontroboto fw-medium">
                             <AutoComplete
                               defaultValue={item.investigation_name}
@@ -597,7 +812,64 @@ function InvestigationBox({handleDDxDrawer, generatedDDx, investigationData: pro
                             />
                           </div>
                         </Col>
-                        <Col lg={14} md={14} sm={13} xs={13} className="border-start border-end">
+                        {isIpd && (
+                          <>
+                            <Col lg={3} md={3} sm={3} xs={3} className="border-start text-center">
+                              <Checkbox
+                                checked={Boolean(item.isRecurringService)}
+                                onChange={(e) => onChangeRecurringService(e.target.checked, index)}
+                              />
+                            </Col>
+                            <Col lg={6} md={6} sm={6} xs={6} className="border-start d-flex align-items-center px-2">
+                              <Input
+                                disabled={!item.isRecurringService}
+                                value={item.recurringIntervalValue}
+                                placeholder="Every"
+                                inputMode="numeric"
+                                className="h-100"
+                                style={{
+                                  width: 86,
+                                  height: 34,
+                                  borderRadius: 6,
+                                  textAlign: "center",
+                                  background: item.isRecurringService ? "#fff" : "#f5f5f5",
+                                }}
+                                onKeyDown={onRecurringIntegerKeyDown}
+                                onChange={(e) => onChangeRecurringIntervalValue(e, index)}
+                              />
+                              <Select
+                                allowClear
+                                disabled={!item.isRecurringService}
+                                value={item.recurringIntervalUnitName || undefined}
+                                placeholder="Unit"
+                                bordered={false}
+                                options={recurringFrequencyOptions}
+                                className="autocomplete-custom inputborder"
+                                style={{ flex: 1, minWidth: 105, height: 34, marginLeft: 8 }}
+                                onChange={(value) => onChangeRecurringIntervalUnit(value, index)}
+                              />
+                            </Col>
+                            <Col lg={4} md={4} sm={4} xs={4} className="border-start">
+                              <AutoComplete
+                                allowClear
+                                disabled={!item.isRecurringService}
+                                value={item.recurringDuration || ""}
+                                placeholder="Recurring Till"
+                                bordered={false}
+                                options={recurringDurationOptions}
+                                filterOption={false}
+                                defaultOpen={false}
+                                className="autocomplete-custom w-100 inputborder"
+                                onFocus={() => setRecurringDurationOptions([])}
+                                onKeyDown={onRecurringIntegerKeyDown}
+                                onSearch={(query) => onSearchRecurringDuration(query, index)}
+                                onSelect={(value) => onChangeRecurringDuration(value, index)}
+                                onClear={() => onChangeRecurringDuration("", index)}
+                              />
+                            </Col>
+                          </>
+                        )}
+                        <Col lg={isIpd ? 4 : 14} md={isIpd ? 4 : 14} sm={isIpd ? 4 : 13} xs={isIpd ? 4 : 13} className="border-start border-end">
                           <TextArea
                             className="notesinput border-0"
                             placeholder="Instruction"
@@ -628,7 +900,19 @@ function InvestigationBox({handleDDxDrawer, generatedDDx, investigationData: pro
         </Droppable>
       </DragDropContext>
     );
-  }, [investigationData, childSearchOptions]);
+  }, [
+    investigationData,
+    childSearchOptions,
+    isIpd,
+    onChangeRecurringDuration,
+    onChangeRecurringIntervalUnit,
+    onChangeRecurringIntervalValue,
+    onChangeRecurringService,
+    onRecurringIntegerKeyDown,
+    onSearchRecurringDuration,
+    recurringDurationOptions,
+    recurringFrequencyOptions,
+  ]);
 
   //Template Componet
   const TEMPLATE_CONTENT = useCallback(() => {

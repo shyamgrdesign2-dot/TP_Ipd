@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Drawer, Radio, Dropdown } from 'antd';
 import { MoreOutlined, FileTextOutlined } from '@ant-design/icons';
-import { ConfirmDialog, TesseractThemeProvider, TPLibraryIcon } from '@dhspl-tatvacare/tesseract-ui';
+import { Button, ConfirmDialog, TesseractThemeProvider, Tooltip, TPIcon, TPLibraryIcon } from '@dhspl-tatvacare/tesseract-ui';
 import '@dhspl-tatvacare/tesseract-ui/styles.css';
 
 import TemplatePreviewModal from '../../../smartSync/components/TemplatePreviewModal';
@@ -31,7 +31,6 @@ const {
   documentEdit: edit,
   trash,
   notesMultiple,
-  close: closeIcon,
 } = ASSETS.images;
 
 const TemplateSidebar = ({
@@ -86,18 +85,34 @@ const TemplateSidebar = ({
   const loadTemplates = async () => {
     setLoading(true);
     try {
-      const result = await getTemplates();
+      const result = await getTemplates({ formKey });
       if (result.success) {
         const loadedTemplates = result.data || [];
         if (onTemplatesUpdate) {
           onTemplatesUpdate(loadedTemplates);
         }
       } else {
-        toast.error('Letterheads could not be loaded');
+        toast.error(
+          formKey === "progress" ||
+            formKey === "consultantNotes" ||
+            formKey === "otNotes" ||
+            formKey === "assessment" ||
+            formKey === "crossReferral"
+            ? "Presco templates could not be loaded"
+            : "Letterheads could not be loaded"
+        );
       }
     } catch (error) {
       console.error('Error loading templates:', error);
-      toast.error('Letterheads could not be loaded');
+      toast.error(
+        formKey === "progress" ||
+          formKey === "consultantNotes" ||
+          formKey === "otNotes" ||
+          formKey === "assessment" ||
+          formKey === "crossReferral"
+          ? "Presco templates could not be loaded"
+          : "Letterheads could not be loaded"
+      );
     } finally {
       setLoading(false);
     }
@@ -444,11 +459,16 @@ const TemplateSidebar = ({
     ];
   };
 
-  const formTemplates = (templates || []).filter((t) => isTemplateInForm(t.id, formKey));
+  // Presco templates are already scoped by formKey from the API — show all of them.
+  // Letterheads still use the local per-form tag map.
+  const formTemplates = (templates || []).filter(
+    (t) => t?.source === "presco" || isTemplateInForm(t.id, formKey)
+  );
 
   const renderTemplate = (template, inForm) => {
               const thumbnail = getTemplateThumbnail(template);
               const isSelected = selectedTemplateId === template.id;
+              const isPresco = template?.source === "presco";
 
               return (
                 <div
@@ -474,10 +494,14 @@ const TemplateSidebar = ({
                   <div className="tab-rx-template-info">
                     <div className="template-name">{template.title || 'Untitled Template'}</div>
                     <div className="template-meta">
-                      {template.uploaded_files?.length || 1} Page Letterhead
+                      {isPresco
+                        ? template.uploaded_files?.length
+                          ? `${template.uploaded_files.length} page form`
+                          : "Form PDF, select to load pages"
+                        : `${template.uploaded_files?.length || 1} Page Letterhead`}
                     </div>
                   </div>
-                  {!lockSelection && (
+                  {!lockSelection && !isPresco && (
                     <Dropdown
                       menu={{ items: getTemplateMenuItems(template) }}
                       trigger={['click']}
@@ -513,20 +537,28 @@ const TemplateSidebar = ({
       <div className="tab-rx-template-sidebar">
         <div className="template-sidebar-header">
           <div className='d-flex flex-column justify-content-between align-items-center w-100'>
-            <div className="d-flex justify-content-between align-items-center w-100" style={{ borderBottom: "1px solid #e0e0e0", paddingBottom: "15px", padding: "16px 20px" }}>
+            <div className="template-sidebar-title">
               <div className="header-left">
                 <img src={notesMultiple} alt="Notes" />
                 <h3 className="header-title">{formTitle} templates</h3>
+                {/* Letterheads are added by the hospital admin (each one gets a digital
+                    form through Form Studio), so doctors cannot upload one here. */}
+                <TesseractThemeProvider colorScheme="light">
+                  <Tooltip
+                    side="bottom"
+                    content={`Need another ${formTitle.toLowerCase()} template? Ask your hospital admin. Each template comes with its digital form, so what you write can be digitized.`}
+                  >
+                    <Button variant="ghost" theme="neutral" size="sm" aria-label="About templates" icon={<TPIcon name="essential:info-circle" size={18} />} />
+                  </Tooltip>
+                </TesseractThemeProvider>
               </div>
-              <button className="header-close" onClick={onClose}>
-                <img src={closeIcon} alt="Close" />
+              <button type="button" className="header-close" aria-label="Close" title="Close" onClick={onClose}>
+                <TPIcon name="close-square" variant="bold" size={24} />
               </button>
             </div>
 
-            {/* Letterheads are added by the hospital admin (each one gets a digital
-                form through Form Studio), so doctors cannot upload one here. */}
-            <div className='w-100' style={{ padding: "12px 20px 4px" }}>
               {onAddNew && (
+                <div className="template-sidebar-add">
                 // Prototype only: upload a template for this form (size detection,
                 // crop and orientation happen in the upload step).
                 <button
@@ -539,15 +571,8 @@ const TemplateSidebar = ({
                   <TPLibraryIcon name="essential:add" variant="linear" size={18} className="add-icon" />
                   <span className="add-text">Add {formTitle} Template</span>
                 </button>
+                </div>
               )}
-              <div className="letterhead-admin-note" role="note">
-                <TPLibraryIcon name="essential:info-circle" variant="linear" size={18} color="#D97706" className="letterhead-admin-note__icon" />
-                <p className="letterhead-admin-note__text">
-                  Need another {formTitle.toLowerCase()} template? Ask your hospital admin. Each template comes
-                  with its digital form, so what you write can be digitized.
-                </p>
-              </div>
-            </div>
           </div>
         </div>
 

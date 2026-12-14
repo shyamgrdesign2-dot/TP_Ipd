@@ -1,0 +1,238 @@
+/* HMS V3 module rail: 80px rail, 40px icon chips, 20px glyphs, 6px
+   icon/label gap and a 3px active bar. Existing NavLinks retain their routes. */
+@media screen {
+  // The remote layouts do not expose a sidebar render slot. Keep their item
+  // state/callbacks and apply the SecondarySidebar's violet screen treatment.
+  .workspaceScope[data-ipd-presentation] {
+    // SecondarySidebar supports a configurable collapsed width. These existing
+    // clinical section names need 96px to keep whole words readable.
+    [data-ipd-clinical-form="editable"] :global(.patient-details-body):not(:has(> :global(.aux-rail))) {
+      grid-template-columns: 96px minmax(0, 1fr);
+    }
+    :global(aside.menu),
+    [data-ipd-clinical-form="editable"] :global(.patient-details-menu) {
+      background: linear-gradient(180deg, var(--tesseract-violet-900) 0%, var(--tesseract-violet-700) 50%, var(--tesseract-violet-500) 100%) !important;
+      border-right: 0;
+      margin-top: 0;
+      padding: 0 0 var(--tesseract-space-4);
+      gap: var(--tesseract-space-1);
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in srgb, white 35%, transparent) transparent;
+    }
+
+    :global(aside.menu) :global(.pd-menu-item),
+    [data-ipd-clinical-form="editable"] :global(.patient-details-menu .menu-pill) {
+      flex: 0 0 auto;
+      height: auto !important;
+      min-height: 78px;
+      padding: var(--tesseract-space-3-5) var(--tesseract-space-1-5);
+      gap: var(--tesseract-space-1-5);
+      background: transparent !important;
+      color: var(--tesseract-fg-inverse) !important;
+      border-radius: 0;
+      position: relative;
+      :global(.menu-label), :global(.menu-pill-text) {
+        color: var(--tesseract-fg-inverse) !important;
+        font-family: var(--tesseract-font-body) !important;
+        font-size: var(--tesseract-text-body-xs) !important;
+        font-weight: var(--tesseract-weight-regular) !important;
+        line-height: var(--tesseract-text-body-xs-lh) !important;
+        max-width: 84px;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        overflow: visible;
+        -webkit-line-clamp: unset;
+      }
+
+      &:hover { background: color-mix(in srgb, white 12%, transparent) !important; }
+      &:focus-visible { outline: 2px solid white; outline-offset: -2px; }
+      &:global(.active) {
+        background: color-mix(in srgb, white 20%, transparent) !important;
+        :global(.menu-label), :global(.menu-pill-text) { font-weight: var(--tesseract-weight-medium) !important; }
+        &::before, :global(.menu-pill-active-indicator) {
+          background: var(--tesseract-fg-inverse) !important;
+          width: var(--tesseract-size-2);
+        }
+      }
+    }
+
+    :global(aside.menu) :global(.pd-menu-icon) {
+      box-sizing: content-box;
+      width: var(--tesseract-size-20);
+      height: var(--tesseract-size-20);
+      padding: 7px;
+      border-radius: var(--tesseract-radius-12);
+      // Inverting a black translucent backing gives the white tonal chip
+      // while retaining the remote component's existing image and data dots.
+      background: rgb(0 0 0 / 12%);
+      filter: brightness(0) invert(1);
+    }
+
+    :global(aside.menu .pd-menu-item.active) :global(.pd-menu-icon) {
+      background: white;
+      filter: none;
+    }
+
+    [data-ipd-clinical-form="editable"] :global(.patient-details-menu) {
+      :global(.menu-pill-icon-container) {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        min-height: 34px;
+        flex-shrink: 0;
+        padding: 0;
+        border-radius: var(--tesseract-radius-12);
+        background: color-mix(in srgb, white 12%, transparent) !important;
+        box-shadow: none !important;
+      }
+      :global(.menu-pill-icon) {
+        width: var(--tesseract-size-20);
+        height: var(--tesseract-size-20);
+        filter: brightness(0) invert(1);
+      }
+      :global(.menu-pill.active) {
+        :global(.menu-pill-icon-container) { background: white !important; }
+        :global(.menu-pill-icon) { filter: none; }
+      }
+    }
+  }
+
+  [data-ipd-presentation] [data-ipd-shell] .rail:global(.ipd-sidebar) {
+    flex: 0 0 80px;
+    width: 80px;
+    min-width: 80px !important;
+    max-width: 80px;
+    padding: 0 0 var(--tesseract-space-4);
+    background: var(--tesseract-bg-surface);
+    border-right: 1px solid var(--tesseract-border-soft);
+    overflow-y: auto;
+    scrollbar-width: thin;
+
+    a {
+      width: 100%;
+      min-height: 0;
+      padding: var(--tesseract-space-3) 0;
+      margin: 0 0 var(--tesseract-space-0-5) !important;
+      gap: var(--tesseract-space-1-5);
+      border-radius: 0;
+      color: var(--tesseract-fg-tertiary);
+      background: transparent;
+
+      &::after {
+        width: 3px;
+        border-radius: 0 var(--tesseract-radius-full) var(--tesseract-radius-full) 0;
+        background: transparent;
+      }
+
+      > :global(.mt-1) {
+        max-width: calc(100% - var(--tesseract-space-3));
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+
+      > div, > div > div {
+        font-family: var(--tesseract-font-body) !important;
+        font-size: 11px !important;
+        line-height: var(--tesseract-text-caption-sm-lh) !important;
+        font-weight: var(--tesseract-weight-regular) !important;
+        letter-spacing: -0.1px;
+        color: inherit !important;
+        white-space: normal;
+        overflow-wrap: normal;
+      }
+
+      &:hover {
+        background: var(--tesseract-slate-50);
+        color: var(--tesseract-fg-secondary);
+        &::after { background: transparent; }
+        div { color: inherit !important; }
+      }
+
+      &:global(.active) {
+        background: color-mix(in srgb, var(--tesseract-blue-500) 10%, transparent) !important;
+        color: var(--tesseract-blue-700);
+        &::after { background: var(--tesseract-blue-500); }
+        > div > div { font-weight: var(--tesseract-weight-medium) !important; }
+        .iconChip {
+          background: var(--tesseract-blue-500);
+          color: var(--tesseract-fg-inverse) !important;
+        }
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--tesseract-border-focus);
+        outline-offset: -2px;
+      }
+
+      .iconChip {
+        display: grid;
+        place-items: center;
+        flex: 0 0 var(--tesseract-size-40);
+        width: var(--tesseract-size-40);
+        height: var(--tesseract-size-40);
+        border-radius: var(--tesseract-radius-12);
+        background: var(--tesseract-slate-100);
+        color: var(--tesseract-slate-600) !important;
+
+        > span, svg { width: var(--tesseract-size-20); height: var(--tesseract-size-20); }
+        > span { color: inherit !important; }
+      }
+    }
+  }
+}
+
+@media screen {
+ .workspaceScope[data-ipd-presentation] {
+   :global(.ipd-tesseract-nav-icon) { display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: var(--tesseract-radius-12); color: var(--tesseract-fg-inverse); background: color-mix(in srgb, white 12%, transparent); }
+   :global(.ipd-tesseract-nav-icon + img) { display: none !important; }
+   :global(.menu-pill-icon-container .ipd-tesseract-nav-icon) { width: 20px; height: 20px; background: transparent; }
+   :global(.pd-menu-item.active .ipd-tesseract-nav-icon), :global(.menu-pill.active .ipd-tesseract-nav-icon) { color: var(--tesseract-violet-700); background: white; }
+   :global(.ipd-tesseract-nav-icon [data-tp-icon]) { color: inherit !important; }
+ }
+}
+@media screen {
+ .workspaceScope.workspaceScope.workspaceScope[data-ipd-presentation] {
+   :global(.ipd-tesseract-nav-icon), :global(.ipd-tesseract-nav-icon [data-tp-icon]) { color: var(--tesseract-fg-inverse) !important; }
+   :global(.pd-menu-item.active .ipd-tesseract-nav-icon), :global(.pd-menu-item.active .ipd-tesseract-nav-icon [data-tp-icon]),
+   :global(.menu-pill.active .ipd-tesseract-nav-icon), :global(.menu-pill.active .ipd-tesseract-nav-icon [data-tp-icon]) { color: var(--tesseract-violet-700) !important; }
+ }
+}
+
+/* Same compact neutral navigation as the IPD home rail. */
+@media screen {
+ .workspaceScope.workspaceScope.workspaceScope[data-ipd-presentation] {
+   :global(.patient-details-body):not(:has(> :global(.aux-rail))) { grid-template-columns: 80px minmax(0, 1fr) !important; }
+   :global(aside.menu), [data-ipd-clinical-form="editable"] :global(.patient-details-menu) {
+     width: 80px; min-width: 80px; background: var(--tesseract-bg-surface) !important;
+     border-right: 1px solid var(--tesseract-border-soft); scrollbar-color: var(--tesseract-slate-300) transparent;
+   }
+   :global(aside.menu .pd-menu-item), [data-ipd-clinical-form="editable"] :global(.patient-details-menu .menu-pill) {
+     min-height: 72px; padding: 10px 4px; gap: 6px;
+     color: var(--tesseract-fg-secondary) !important;
+     :global(.menu-label), :global(.menu-pill-text) { max-width: 72px; font-size: 11px !important; line-height: 15px !important; color: inherit !important; overflow-wrap: normal; }
+     &:hover { background: var(--tesseract-slate-50) !important; }
+     &:global(.active) { background: var(--tesseract-bg-brand-soft) !important; color: var(--tesseract-blue-700) !important; }
+     &:global(.active)::before, :global(.menu-pill-active-indicator) { background: var(--tesseract-blue-500) !important; }
+   }
+   :global(.ipd-tesseract-nav-icon), :global(.ipd-tesseract-nav-icon [data-tp-icon]) { color: var(--tesseract-slate-600) !important; }
+   :global(.ipd-tesseract-nav-icon), :global(.menu-pill-icon-container) { background: var(--tesseract-slate-100) !important; }
+   :global(.pd-menu-item.active .ipd-tesseract-nav-icon), :global(.menu-pill.active .menu-pill-icon-container) { background: var(--tesseract-blue-500) !important; }
+   :global(.menu-pill-icon-container .ipd-tesseract-nav-icon) { background: transparent !important; }
+   :global(.pd-menu-item.active .ipd-tesseract-nav-icon), :global(.pd-menu-item.active .ipd-tesseract-nav-icon [data-tp-icon]),
+   :global(.menu-pill.active .ipd-tesseract-nav-icon), :global(.menu-pill.active .ipd-tesseract-nav-icon [data-tp-icon]) { color: var(--tesseract-fg-inverse) !important; }
+   :global(.patient-details-header), :global(.lm-patient-details-header):where(:not([data-ipd-editor] *)) {
+     padding-left: 0 !important;
+     :global(.left-content), :global(.lm-left-content) { gap: 12px; padding-left: 0 !important; }
+     :global(.back-btn) { display: grid; place-items: center; flex: 0 0 80px; width: 80px; min-width: 80px; height: 100%; min-height: 62px; margin: 0; padding: 0; border-radius: 0; border-right: 1px solid var(--tesseract-border-soft); }
+   }
+   :global(.ipd-tesseract-back-icon) { display: inline-flex; color: var(--tesseract-fg-secondary); }
+   :global(.ipd-tesseract-back-icon + img) { display: none !important; }
+ }
+}
+/* Decorative portals must not intercept the federated button's event target. */
+@media screen {
+ .workspaceScope :global(.ipd-tesseract-nav-icon),
+ .workspaceScope :global(.ipd-tesseract-back-icon) { pointer-events: none; }
+}

@@ -1,6 +1,6 @@
 import React from "react";
 import { Dropdown } from "antd";
-import { defaultIcons } from "../../../../assets/images/icons";
+import { Button, TPIcon } from "@dhspl-tatvacare/tesseract-ui";
 import { BED_STATUS } from "../constants";
 
 const BedActionsDropdown = ({
@@ -49,9 +49,7 @@ const BedActionsDropdown = ({
       trigger={["click"]}
       placement="bottomRight"
     >
-      <button className="more-actions-button">
-        <img src={defaultIcons.moreIcon} alt="More" />
-      </button>
+      <Button type="button" variant="ghost" theme="neutral" size="sm" square className="more-actions-button" aria-label="More bed actions" icon={<TPIcon name="3-dots-more" variant="bold" corner="straight" size={18} style={{ transform: "rotate(90deg)" }} />} />
     </Dropdown>
   );
 };

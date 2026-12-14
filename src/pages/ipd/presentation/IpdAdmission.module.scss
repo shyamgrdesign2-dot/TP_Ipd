@@ -1,0 +1,198 @@
+/* Admission screens: create / edit admission, ward and bed drawer, add patient
+ * page and the flag-gated admission pages. Repeated classes outrank the legacy
+ * global text colour and the shared typography scope. */
+@media screen {
+  // ---- Hero (shared by every admission page) ----
+  .page.page.page.page.page.page {
+    :global(.sub-header) button[aria-label="Go back"] {
+      flex: 0 0 36px; width: 36px; min-width: 36px; padding: 0; opacity: 1; border-radius: 8px;
+      color: var(--tesseract-slate-0) !important;
+      background: color-mix(in srgb, var(--tesseract-slate-0) 14%, transparent);
+      [data-tp-icon] { width: 18px !important; height: 18px !important; color: var(--tesseract-slate-0) !important; }
+      &:hover { background: color-mix(in srgb, var(--tesseract-slate-0) 24%, transparent); }
+      @media (pointer: coarse) { flex-basis: 44px; width: 44px; }
+    }
+    :global(.sub-header-actions) { flex-direction: row; align-items: center; gap: 12px; }
+    .reason {
+      font: 400 12px/16px var(--tesseract-font-body) !important; color: var(--tesseract-slate-0) !important;
+    }
+    :global(.add-admission-button) {
+      font: 600 14px/20px var(--tesseract-font-body) !important; box-shadow: none;
+      &:disabled {
+        opacity: 1; border: 1px solid color-mix(in srgb, var(--tesseract-slate-0) 32%, transparent);
+        background: color-mix(in srgb, var(--tesseract-slate-0) 12%, transparent) !important;
+        color: color-mix(in srgb, var(--tesseract-slate-0) 76%, transparent) !important;
+        span { color: inherit !important; }
+      }
+    }
+  }
+
+  // ---- Create / edit admission ----
+  .page.page.page.page.page.page.create {
+    height: 100dvh; background: var(--tesseract-bg-page);
+    &:global(.is-embedded) { height: auto; }
+    // The section cards sit straight on the page: no card around the cards.
+    :global(.create-admission-page) {
+      display: flex; flex-direction: column; gap: 12px; margin-inline: 0; padding: 0 16px 24px !important;
+      border: 0 !important; border-radius: 0 !important; background: none;
+    }
+    form { display: flex; flex-direction: column; gap: 12px; }
+  }
+  .page .card.card.card.card.card.card {
+    flex: none; min-width: 0; border: 1px solid var(--tesseract-border-soft); border-radius: 12px;
+    background: var(--tesseract-slate-0);
+    .head {
+      display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px; padding: 0 16px;
+      border: 0; border-radius: 12px; background: none; text-align: left;
+      font: 600 14px/20px var(--tesseract-font-body) !important; color: var(--tesseract-slate-900) !important;
+      span { font: inherit !important; color: inherit !important; }
+      > [data-tp-icon]:first-child { color: var(--tesseract-violet-600) !important; }
+      > [data-tp-icon]:last-child:not(:first-child) { margin-left: auto; color: var(--tesseract-slate-600) !important; transition: transform .15s; }
+      &[aria-expanded="true"] > [data-tp-icon]:last-child { transform: rotate(180deg); }
+      &:focus-visible { outline: 2px solid var(--tesseract-blue-500); outline-offset: -2px; }
+    }
+    .body { padding: 0 16px 16px; &[hidden] { display: none; } }
+    @media (max-width: 820px) {
+      .head { padding-inline: 12px; }
+      .body { padding: 0 12px 12px; }
+    }
+  }
+
+  // Picked patient: one line of labelled facts, wrapping on narrow screens.
+  .page .patient.patient.patient.patient.patient.patient {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; min-height: 36px;
+    + * { margin-top: 12px; }
+    .name { font: 600 14px/20px var(--tesseract-font-body) !important; color: var(--tesseract-slate-900) !important; overflow-wrap: anywhere; }
+    .demo { font: 400 13px/20px var(--tesseract-font-body) !important; color: var(--tesseract-slate-600) !important; }
+    .fact {
+      font: 400 14px/20px var(--tesseract-font-body) !important; color: var(--tesseract-slate-800) !important;
+      em { font: 400 12px/18px var(--tesseract-font-body) !important; color: var(--tesseract-slate-600) !important; }
+    }
+    button { margin-left: auto; }
+  }
+
+  // ---- Flag-gated pages (Zydus): search list and one-card form ----
+  .page .zydus.zydus.zydus.zydus.zydus.zydus {
+    position: relative; z-index: 1; display: flex; flex-direction: column; gap: 12px;
+    max-width: none; margin: calc(-1 * var(--ipd-overlap, 40px)) 16px 16px; padding: 16px;
+    border: 1px solid var(--tesseract-border-soft); border-radius: 12px; background: var(--tesseract-slate-0);
+    .listTitle { margin: 0; font: 600 14px/20px var(--tesseract-font-body) !important; color: var(--tesseract-slate-900) !important; }
+    .result {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; width: 100%; min-height: 52px; padding: 8px 12px;
+      border: 0; border-bottom: 1px solid var(--tesseract-border-soft); background: none; text-align: left;
+      &:hover { background: var(--tesseract-slate-50); }
+      &:focus-visible { outline: 2px solid var(--tesseract-blue-500); outline-offset: -2px; }
+      span { font: 400 13px/20px var(--tesseract-font-body) !important; color: var(--tesseract-slate-600) !important; }
+      .name { font: 600 14px/20px var(--tesseract-font-body) !important; color: var(--tesseract-slate-900) !important; }
+    }
+    :global(.ant-form-item) { min-width: 0; margin: 0; }
+    :global(.ant-form-item-label) { padding: 0 0 4px; > label { height: auto; font: 500 13px/18px var(--tesseract-font-body) !important; color: var(--tesseract-slate-600) !important; } }
+    .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--tesseract-border-soft); }
+    @media (max-width: 820px) { margin-inline: 8px; padding: 12px; }
+  }
+
+  // ---- Field grid: 4 / 3 / 2 / 1 by available width ----
+  .page .grid.grid.grid.grid.grid.grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(250px, (100% - 48px) / 4)), 1fr)); gap: 12px 16px;
+    .field { min-width: 0; }
+    .label {
+      display: block; margin: 0 0 4px;
+      font: 500 13px/18px var(--tesseract-font-body) !important; color: var(--tesseract-slate-600) !important;
+      span { color: var(--tesseract-error-600) !important; }
+    }
+    .error { margin-top: 4px; font: 400 12px/16px var(--tesseract-font-body) !important; color: var(--tesseract-error-600) !important; }
+    .wardBed {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 0 11px;
+      border: 1px solid var(--tesseract-slate-200); border-radius: 8px; background: var(--tesseract-slate-0); cursor: pointer;
+      span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--tesseract-slate-900) !important; }
+      &[data-empty] span { color: var(--tesseract-slate-500) !important; }
+      [data-tp-icon] { color: var(--tesseract-slate-600) !important; }
+      &:hover { border-color: var(--tesseract-blue-500); }
+      &:focus-visible { outline: 2px solid var(--tesseract-blue-500); outline-offset: 1px; }
+    }
+    .missing :is(:global(.ant-select-selector), :global(.ant-picker), :global(.ant-input), .wardBed) { border-color: var(--tesseract-error-500) !important; }
+  }
+  // One control look for the grid, the patient search and the Zydus form.
+  .page :is(.grid, .card, .zydus):is(.grid, .card, .zydus):is(.grid, .card, .zydus):is(.grid, .card, .zydus):is(.grid, .card, .zydus):is(.grid, .card, .zydus) {
+    --control: 36px;
+    @media (pointer: coarse) { --control: 44px; }
+    :is(:global(.ant-input), :global(.ant-picker), :global(.ant-input-affix-wrapper), .wardBed):not(:global(.ant-input-affix-wrapper) *) {
+      height: var(--control) !important; padding-block: 0 !important; border-radius: 8px !important;
+    }
+    :global(.ant-select) { height: var(--control) !important; }
+    :global(.ant-select-selector) { height: 100% !important; border-radius: 8px !important; }
+    // The search sits in an Ant custom input: its select shell draws nothing.
+    :global(.ant-select-customize-input) :global(.ant-select-selector) { padding: 0 !important; border: 0 !important; }
+    :is(:global(.ant-input), :global(.ant-picker-input) > input, :global(.ant-select-selection-item), input, .wardBed span) {
+      font: 400 14px/20px var(--tesseract-font-body) !important;
+    }
+    :global(.ant-select-selection-placeholder), input::placeholder {
+      font: 400 14px/20px var(--tesseract-font-body) !important; color: var(--tesseract-slate-500) !important;
+    }
+    :global(.ant-select-single) :is(:global(.ant-select-selection-item), :global(.ant-select-selection-placeholder)) { line-height: calc(var(--control) - 2px) !important; }
+    :is(:global(.ant-input), :global(.ant-select-disabled) :global(.ant-select-selector)):is(:disabled, :global(.ant-select-disabled) *) {
+      background: var(--tesseract-slate-50) !important; color: var(--tesseract-slate-700) !important;
+    }
+  }
+
+  // ---- Add new patient page (Parent Link hospitals; the form itself is shared with OPD) ----
+  .page.page.page.page.page.page.addPatient {
+    display: flex; flex-direction: column; height: 100dvh; background: var(--tesseract-bg-page);
+    > :global(.sub-header) { flex: none; }
+    > :global(.patient-form) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    :global(.appointment-wrap) {
+      z-index: 1; flex: 1; min-height: 0; display: flex; flex-direction: column;
+      margin: calc(-1 * var(--ipd-overlap, 40px)) 16px 16px !important;
+      border-radius: 12px !important; background: var(--tesseract-slate-0);
+      // The shared form sets its own viewport height inline.
+      > :first-child { flex: 1; min-height: 0; height: auto !important; padding: 16px !important; overflow-x: hidden; }
+    }
+  }
+
+  // ---- Menus rendered on <body> ----
+  .popup.popup { max-width: calc(100vw - 24px); }
+  .popup.popup .addPatientOption {
+    display: flex; align-items: center; gap: 8px; min-height: 28px;
+    font: 600 14px/20px var(--tesseract-font-body) !important;
+    color: var(--tesseract-blue-700) !important;
+    [data-tp-icon] { color: inherit !important; }
+    @media (pointer: coarse) { min-height: 36px; }
+  }
+  .popup.popup .option {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; min-height: 28px; white-space: normal;
+    > span { color: var(--tesseract-slate-600) !important; }
+    > .optionName { color: var(--tesseract-slate-900) !important; font-weight: 500 !important; }
+    > .optionName span { color: inherit !important; font-weight: inherit !important; }
+    b { font-weight: 600 !important; color: var(--tesseract-blue-700) !important; }
+    em { font-style: normal; color: inherit; }
+  }
+
+  // ---- Ward & bed drawer ----
+  .drawer.drawer.drawer {
+    .confirm.confirm.confirm:disabled { color: var(--tesseract-slate-600) !important; span { color: inherit !important; } }
+    .section { display: flex; flex-direction: column; gap: 12px; }
+    .drawerLabel { margin: 0; font: 600 14px/20px var(--tesseract-font-body) !important; color: var(--tesseract-slate-900) !important; }
+    .bedHead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+    .stats { display: flex; flex-wrap: wrap; gap: 8px; }
+    .stat { padding: 2px 10px; border-radius: 99px; font: 500 12px/18px var(--tesseract-font-body) !important; }
+    .available { color: var(--tesseract-success-700) !important; background: var(--tesseract-success-50); }
+    .occupied { color: var(--tesseract-warning-700) !important; background: var(--tesseract-warning-50); }
+    .blocked { color: var(--tesseract-error-700) !important; background: var(--tesseract-error-50); }
+    .wards { display: flex; flex-direction: column; gap: 8px; }
+    .beds { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 8px; }
+    .choice {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px; padding: 8px 12px;
+      border: 1px solid var(--tesseract-border-soft); border-radius: 8px; background: var(--tesseract-slate-0); text-align: left; cursor: pointer;
+      &:hover:not([aria-disabled="true"]) { border-color: var(--tesseract-blue-500); }
+      &:focus-visible { outline: 2px solid var(--tesseract-blue-500); outline-offset: 1px; }
+      // Muted by colour, not opacity, so the name stays readable.
+      &[aria-disabled="true"] { background: var(--tesseract-slate-50); cursor: not-allowed; }
+      &[data-selected="true"] { border-color: var(--tesseract-blue-500); background: var(--tesseract-blue-50); }
+    }
+    .bed { justify-content: flex-start; :global(.ant-radio-wrapper) { margin: 0; } }
+    .choiceName { min-width: 0; overflow-wrap: anywhere; font: 500 14px/20px var(--tesseract-font-body) !important; color: var(--tesseract-slate-800) !important; }
+    .choiceMeta { flex: none; font: 400 12px/18px var(--tesseract-font-body) !important; color: var(--tesseract-slate-600) !important; &.free { color: var(--tesseract-success-700) !important; } }
+    .none { padding: 32px 16px; text-align: center; color: var(--tesseract-slate-600) !important; }
+    .search { height: 36px; border-radius: 8px; @media (pointer: coarse) { height: 44px; } }
+  }
+}

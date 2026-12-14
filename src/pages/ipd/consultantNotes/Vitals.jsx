@@ -1,19 +1,12 @@
 import React from "react";
 import { createRemoteComponent } from "../../../shared/remoteComponents";
 import { defaultIcons } from "../../../assets/images/consultantNotesIcons";
-import { useSelector, useDispatch } from "react-redux";
-import { setVitals } from "../../../redux/ipd/consultantNotesSlice";
+import useVitalsController from "./useVitalsController";
 
 const UnitInput = createRemoteComponent("UnitInput");
 
 const Vitals = (props) => {
-  const { sectionData } = props || {};
-  const { vitals = {} } = useSelector((state) => state.consultantNotes);
-  const dispatch = useDispatch();
-
-  const handleVitalsValue = (value, key) => {
-    dispatch(setVitals({ ...vitals, [key]: value }));
-  };
+  const { sectionData, vitals, handleVitalsValue } = useVitalsController(props);
 
   const renderVitals = () => {
     return (

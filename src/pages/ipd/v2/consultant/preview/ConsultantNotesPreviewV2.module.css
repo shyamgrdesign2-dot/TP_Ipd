@@ -1,0 +1,213 @@
+/* Consultant Notes preview (v2). Tokens only; no shadows. Day clusters with one card rail each,
+   the Progress Notes layout (owner, 07-Dec-2026). */
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v2-space);
+  width: 100%;
+  min-width: 0;
+  margin: 0 auto;
+  /* Bottom clearance: the floating glass toolbar sits over the last card otherwise (SPEC 17.10). */
+  padding: var(--tesseract-space-1) var(--tesseract-space-1) 96px;
+  box-sizing: border-box;
+}
+
+.alert {
+  min-width: 0;
+}
+
+/* Filter row: the date control and the "All dates" / "Filtered: ..." summary on one line,
+   wrapping under each other on a narrow screen. */
+.filterRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tesseract-space-2) var(--tesseract-space-3);
+  min-width: 0;
+}
+
+.filterSummary {
+  font-size: var(--v2-meta-size);
+  line-height: var(--v2-meta-lh);
+  color: var(--v2-fg-meta) !important;
+  overflow-wrap: anywhere;
+}
+
+/* Day groups, newest first. */
+.days {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v2-space);
+  min-width: 0;
+}
+
+/* ---- Day cluster and record cards (owner, 07-Dec-2026: the Progress Notes information
+   architecture). Each day is one violet cluster (wash from the top-left and the bottom-right, thin
+   violet stroke fading on the sides, 16px radius) holding ONE CardRail row: 2 cards on iPad, 3 when
+   wide, the next one peeking in. Every record card is the same height (--v2-record-h, the handwritten card
+   height); long typed records scroll inside, so the author footer stays pinned at the bottom. */
+.days {
+  gap: var(--tesseract-space-3);
+}
+
+.days > [data-kit="day-group"] {
+  padding: var(--tesseract-space-2-5) var(--tesseract-space-3) var(--tesseract-space-3);
+  border-radius: var(--tesseract-radius-16);
+  /* Owner, 07-Dec-2026: one quiet layer. The day is a very subtle violet surface (owner chose violet over
+     neutral), no stroke,
+     fading out to the left and right, no outline; the note cards inside carry the only frame. */
+  border: 0;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--tesseract-violet-100) 30%, transparent) 0%,
+    color-mix(in srgb, var(--tesseract-violet-100) 55%, transparent) 18%,
+    color-mix(in srgb, var(--tesseract-violet-100) 55%, transparent) 82%,
+    color-mix(in srgb, var(--tesseract-violet-100) 30%, transparent) 100%
+  );
+}
+
+.cards {
+  min-width: 0;
+}
+
+/* Day cluster header (owner, 07-Dec-2026): a real header for the cluster card: taller row, a
+   larger date chip, and space (no stroke) before the cards. */
+.days > [data-kit="day-group"] > div:first-child {
+  padding-bottom: var(--tesseract-space-1);
+}
+
+.days > [data-kit="day-group"] > div:first-child > div {
+  min-height: var(--tesseract-size-40);
+  gap: var(--tesseract-space-2-5);
+}
+
+.days > [data-kit="day-group"] > div:first-child [aria-hidden="true"]:first-child {
+  width: var(--tesseract-size-32);
+  height: var(--tesseract-size-32);
+}
+
+/* Bleeds to the cluster edge only when the day has more cards than fit; one or two cards keep
+   the right padding (owner, 07-Dec-2026). */
+/* The day's card row runs to the cluster's right edge and scrolls under it, so further cards
+   read as continuing inside the cluster (no right padding on the row). */
+.days > [data-kit="day-group"] .cards:not([data-count="1"], [data-count="2"]) {
+  margin-right: calc(var(--tesseract-space-3) * -1);
+}
+
+.days > [data-kit="day-group"] .cards > [role="list"] {
+  border-radius: 0 var(--v2-card-radius) var(--v2-card-radius) 0;
+}
+
+/* Handwritten entry: its own card (TabRxEntryCardV2 / WrittenRecordCardV2) fills the rail item. */
+.bridge {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.bridge > * {
+  flex: 1 1 auto;
+}
+
+.cards :global(section[data-kit="preview-card"]:not([data-flush])) {
+  display: flex;
+  flex-direction: column;
+  height: var(--v2-rail-h, var(--v2-record-h, 520px));
+}
+
+.cards :global(section[data-kit="preview-card"]:not([data-flush])) > div[id] {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: auto; /* scroll chains to the day row and the page (owner, 07-Dec-2026) */
+}
+
+.cards :global(section[data-kit="preview-card"]) {
+  --sc-header-bg: transparent;
+  --sc-border: color-mix(in srgb, var(--tesseract-slate-200) 80%, transparent);
+  --sc-radius: var(--v2-card-radius);
+  corner-shape: squircle;
+  overflow: clip;
+  background: var(--tesseract-bg-surface);
+}
+
+/* Record card header: compact, a mild violet wash from the left, violet record icon. */
+.cards :global(section[data-kit="preview-card"]) > header {
+  padding-block: var(--tesseract-space-1-5) var(--tesseract-space-1);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tesseract-violet-50) 90%, transparent) 0%, transparent 70%);
+  border-radius: var(--v2-card-radius) var(--v2-card-radius) 0 0;
+}
+
+.cards :global(section[data-kit="preview-card"]) > header > div:first-child {
+  min-height: var(--tesseract-size-32);
+  gap: var(--tesseract-space-1-5);
+}
+
+.cards :global(section[data-kit="preview-card"]) > header > div:first-child > span > [data-tp-icon] {
+  color: var(--tesseract-violet-500) !important;
+}
+
+.cards :global(section[data-kit="preview-card"]) > header h3 {
+  font-family: var(--tesseract-font-body);
+  font-size: var(--tesseract-text-body-sm);
+  line-height: var(--tesseract-text-body-sm-lh, 20px);
+  font-weight: var(--tesseract-weight-semibold);
+  color: var(--tesseract-fg-heading);
+}
+
+.cards :global(section[data-kit="preview-card"]) > header + div,
+.cards :global(section[data-kit="preview-card"]) > div[id] {
+  padding-top: 0;
+}
+
+/* Author footer: one AuthorLine per filler (Last Filled By, Created By). */
+.authors {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tesseract-space-1);
+  width: 100%;
+  min-width: 0;
+}
+
+/* "Label: value" facts in a record card: same size and weight, label secondary, value heading
+   colour, one weight (owner, 07-Dec-2026): hierarchy by colour only. */
+.cards :global(dl[data-kit="inline-facts"]) > div > dt {
+  font-size: var(--tesseract-text-body-sm);
+  line-height: var(--tesseract-text-body-sm-lh, 20px);
+  font-weight: var(--tesseract-weight-regular);
+  color: var(--tesseract-fg-secondary) !important;
+}
+
+.cards :global(dl[data-kit="inline-facts"]) > div > dd:not([data-empty]) {
+  font-size: var(--tesseract-text-body-sm);
+  line-height: var(--tesseract-text-body-sm-lh, 20px);
+  font-weight: var(--tesseract-weight-regular);
+  color: var(--tesseract-fg-heading) !important;
+}
+
+/* Typed card title: the period, then its time as a small tag (as TabRxEntryCardV2). */
+.periodTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tesseract-space-1-5);
+  white-space: nowrap;
+}
+
+.timeTag {
+  display: inline-flex;
+  align-items: center;
+  height: var(--tesseract-size-20);
+  padding-inline: var(--tesseract-space-1-5);
+  border-radius: var(--tesseract-radius-10);
+  background: var(--tesseract-slate-100);
+  font-size: var(--tesseract-text-caption);
+  line-height: var(--tesseract-text-caption-lh);
+  font-weight: var(--tesseract-weight-regular);
+  color: var(--tesseract-slate-700) !important;
+}

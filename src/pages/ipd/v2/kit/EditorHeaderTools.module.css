@@ -1,0 +1,51 @@
+/* Autofill (owner, 09-Dec-2026, after review): the UAT chip on Tesseract tokens. A subtle violet
+   gradient tonal fill with a light violet stroke, the copy icon in violet and the label in the AI
+   gradient. Same 36px height and button radius as the other header CTAs. It takes the full title
+   when the header has room and shrinks to an ellipsis when it does not. */
+.autofill[data-variant] {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: clamp(120px, 40vw, 520px);
+  border: 1px solid color-mix(in srgb, var(--tesseract-violet-200) 80%, transparent) !important;
+  background: linear-gradient(
+    91deg,
+    color-mix(in srgb, var(--tesseract-violet-200) 70%, transparent) -2%,
+    color-mix(in srgb, var(--tesseract-violet-100) 35%, transparent) 50%,
+    color-mix(in srgb, var(--tesseract-violet-200) 70%, transparent) 105%
+  ) !important;
+  color: var(--tesseract-violet-500) !important;
+}
+
+/* The DS wraps the label in an ellipsis span; it keeps the violet so the "..." shows. */
+.autofill[data-variant] * {
+  color: var(--tesseract-violet-500) !important;
+}
+
+.autofill[data-variant] .autofillText {
+  background: var(--tesseract-gradient-ai-hero);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+  font-weight: var(--tesseract-weight-medium);
+}
+
+@media (hover: hover) {
+  .autofill[data-variant]:hover:not(:disabled) {
+    background: linear-gradient(
+      91deg,
+      var(--tesseract-violet-200) -2%,
+      var(--tesseract-violet-100) 50%,
+      var(--tesseract-violet-200) 105%
+    ) !important;
+  }
+}
+
+.autofill[data-variant]:disabled {
+  opacity: 0.5;
+}
+
+.autofill:focus-visible {
+  outline: 2px solid var(--tesseract-violet-500);
+  outline-offset: 2px;
+}

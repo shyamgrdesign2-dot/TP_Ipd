@@ -1,0 +1,398 @@
+/* TabRxEntryCardV2: one record card per handwritten entry (SPEC 3). The card is the only box;
+   the page viewer is a quiet slate surface inside it; the Digital values sit on white. */
+
+.root {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.root[data-fill] {
+  min-height: 0;
+}
+
+.root[data-fill="viewport"] {
+  height: var(--v2-rail-h, var(--v2-record-h, 520px));
+}
+
+.root[data-fill] > section {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.root[data-fill] > section > div[id] {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.card {
+  min-width: 0;
+}
+
+.body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--v2-space-tight, var(--tesseract-space-2));
+  min-height: 0;
+  /* Owner, 09-Dec-2026: a little more room, 12px top and bottom, 14px left and right. */
+  padding: var(--tesseract-space-3) calc(var(--tesseract-space-3) + 2px);
+}
+
+/* Digital (owner, 07-Dec-2026): the Written | Digital switch scrolls away with the values; the
+   whole card body is the one scroller, not just the values under a pinned switch. */
+.root[data-fill] .body:has(> .content[data-view="digital"]) {
+  overflow: auto;
+  overscroll-behavior: auto; /* scroll chains to the day row and the page (owner, 07-Dec-2026) */
+  /* Scroll shadows (owner, 09-Dec-2026): an inner shadow at the top or bottom edge only while
+     content is hidden past it. The surface covers scroll with the content (local) and hide the
+     shadows (scroll) once that edge is reached. */
+  background:
+    linear-gradient(var(--tesseract-bg-surface) 40%, color-mix(in srgb, var(--tesseract-bg-surface) 0%, transparent)) center top / 100% var(--tesseract-space-6, 24px) no-repeat local,
+    linear-gradient(color-mix(in srgb, var(--tesseract-bg-surface) 0%, transparent), var(--tesseract-bg-surface) 60%) center bottom / 100% var(--tesseract-space-6, 24px) no-repeat local,
+    linear-gradient(color-mix(in srgb, var(--tesseract-slate-900) 9%, transparent), transparent) center top / 100% var(--tesseract-space-3, 12px) no-repeat scroll,
+    linear-gradient(transparent, color-mix(in srgb, var(--tesseract-slate-900) 9%, transparent)) center bottom / 100% var(--tesseract-space-3, 12px) no-repeat scroll,
+    var(--tesseract-bg-surface);
+}
+
+/* Digital values scrolling on their own (no fill): same scroll shadows. */
+.root:not([data-fill]) .content[data-view="digital"] {
+  /* Scroll shadows (owner, 09-Dec-2026): an inner shadow at the top or bottom edge only while
+     content is hidden past it. The surface covers scroll with the content (local) and hide the
+     shadows (scroll) once that edge is reached. */
+  background:
+    linear-gradient(var(--tesseract-bg-surface) 40%, color-mix(in srgb, var(--tesseract-bg-surface) 0%, transparent)) center top / 100% var(--tesseract-space-6, 24px) no-repeat local,
+    linear-gradient(color-mix(in srgb, var(--tesseract-bg-surface) 0%, transparent), var(--tesseract-bg-surface) 60%) center bottom / 100% var(--tesseract-space-6, 24px) no-repeat local,
+    linear-gradient(color-mix(in srgb, var(--tesseract-slate-900) 9%, transparent), transparent) center top / 100% var(--tesseract-space-3, 12px) no-repeat scroll,
+    linear-gradient(transparent, color-mix(in srgb, var(--tesseract-slate-900) 9%, transparent)) center bottom / 100% var(--tesseract-space-3, 12px) no-repeat scroll,
+    var(--tesseract-bg-surface);
+}
+
+.root[data-fill] .body > .content[data-view="digital"] {
+  flex: 0 0 auto;
+  overflow: visible;
+  max-height: none;
+}
+
+.modeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tesseract-space-2);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* Written: one page fits by default (legacy height rule: min(68vh, 640px)). */
+.content[data-view="written"] {
+  height: min(68vh, 640px);
+}
+
+/* Digital: values scroll inside the card when the record is long. */
+.content[data-view="digital"] {
+  max-height: min(68vh, 640px);
+  overflow: auto;
+  overscroll-behavior: auto; /* scroll chains to the day row and the page (owner, 07-Dec-2026) */
+}
+
+.root[data-fill] .content {
+  flex: 1 1 auto;
+  height: auto;
+  max-height: none;
+}
+
+.root[data-fill] .content[data-view="digital"] {
+  overflow: auto;
+}
+
+.digitizeCta {
+  min-height: var(--v2-tap, var(--tesseract-size-36));
+}
+
+/* Not digitized yet: centred prompt on white, no extra box. */
+.notDigitized {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--tesseract-space-2);
+  padding: var(--tesseract-space-8) var(--v2-space, var(--tesseract-space-3));
+  text-align: center;
+}
+
+span.notDigitizedIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tesseract-space-12);
+  height: var(--tesseract-space-12);
+  border-radius: var(--tesseract-radius-12);
+  background: var(--tesseract-violet-50);
+  color: var(--tesseract-violet-600) !important;
+}
+
+h5.notDigitizedTitle {
+  margin: 0;
+  font-family: var(--tesseract-font-heading);
+  font-size: var(--v2-section-size, var(--tesseract-text-h6));
+  line-height: var(--v2-section-lh, var(--tesseract-text-h6-lh));
+  font-weight: var(--tesseract-weight-semibold);
+  color: var(--v2-fg-title, var(--tesseract-fg-heading));
+}
+
+p.notDigitizedHint {
+  margin: 0 0 var(--tesseract-space-2);
+  max-width: 480px;
+  font-size: var(--v2-value-size, var(--tesseract-text-body-sm));
+  line-height: var(--v2-body-lh, 22px);
+  color: var(--v2-fg-label, var(--tesseract-slate-600)) !important;
+}
+
+/* Single-form page (Admission Assessment): no card header; the glass toolbar floats below. */
+.bare {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v2-space-tight, var(--tesseract-space-2));
+  min-height: 0;
+  /* No bottom padding: the page viewer runs to the bottom, behind the floating glass toolbar
+     (the viewer keeps its own bottom scroll clearance for the last page). */
+  padding-bottom: 0;
+}
+
+.bare[data-fill] .content {
+  flex: 1 1 auto;
+}
+
+.filledBy {
+  flex-shrink: 0;
+}
+
+/* Same placement as the legacy written toolbar: centred at the bottom of the viewport. */
+.floatingToolbar {
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%);
+}
+
+.floatingLeading {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tesseract-space-2-5);
+}
+
+/* Compact Written | Digital switch (28px) at the top of the card body. */
+.headerSwitch :global([role="radiogroup"]) {
+  /* Same height as the header's icon actions, 36px (owner, 07-Dec-2026). */
+  height: var(--tesseract-size-36);
+  padding: var(--tesseract-space-0-5);
+  /* Boxy, not a pill (owner, 07-Dec-2026), so it never reads like a section tag. */
+  border-radius: var(--tesseract-radius-8) !important;
+}
+
+.headerSwitch :global([role="radiogroup"]) > span[aria-hidden="true"] {
+  border-radius: var(--tesseract-radius-6) !important;
+}
+
+/* Header tools: the compact tonal Written | Digital switch, then the actions. */
+.headerTools {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tesseract-space-2);
+  min-width: 0;
+}
+
+/* Title: period, then the time as a small neutral tag. */
+.periodTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tesseract-space-1-5);
+  white-space: nowrap;
+}
+
+.timeTag {
+  display: inline-flex;
+  align-items: center;
+  height: var(--tesseract-size-20);
+  padding-inline: var(--tesseract-space-1-5);
+  border-radius: var(--tesseract-radius-10);
+  background: var(--tesseract-slate-100);
+  font-size: var(--tesseract-text-caption);
+  line-height: var(--tesseract-text-caption-lh);
+  font-weight: var(--tesseract-weight-regular);
+  color: var(--tesseract-slate-700) !important;
+}
+
+.headerSwitch :global([role="radiogroup"]) > button {
+  padding-inline: var(--tesseract-space-2) !important;
+}
+
+.headerSwitch :global([role="radiogroup"]) > button span {
+  font-size: var(--tesseract-text-caption) !important;
+  line-height: var(--tesseract-text-caption-lh) !important;
+}
+
+/* The period title stays on one line beside the header tools. */
+.card > header h3 {
+  white-space: nowrap !important;
+}
+
+/* Admission Assessment, Digital (owner, 07-Dec-2026): the record is not boxed into the viewport;
+   the page scrolls, so the Filled by band scrolls away with it. Written keeps the fitted viewer. */
+.bare:has(> .content[data-view="digital"]) {
+  height: auto !important;
+}
+
+.bare > .content[data-view="digital"] {
+  flex: 0 0 auto;
+  max-height: none;
+  overflow: visible;
+}
+
+/* View more (owner, 07-Dec-2026): a long Digital record fades out at the card bottom instead of
+   scrolling inside the card; expanded, the card grows to its content. */
+.root[data-fill] .body[data-clamp] {
+  overflow: hidden !important;
+  -webkit-mask-image: linear-gradient(180deg, var(--tesseract-bg-surface) 72%, transparent 100%);
+  mask-image: linear-gradient(180deg, var(--tesseract-bg-surface) 72%, transparent 100%);
+}
+
+.root[data-fill][data-expanded] {
+  height: auto !important;
+}
+
+.root[data-fill][data-expanded] .body {
+  overflow: visible !important;
+}
+
+.moreRow {
+  display: flex;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 0 var(--v2-space, var(--tesseract-space-3)) var(--tesseract-space-1-5);
+}
+
+/* Admission Assessment, Written (owner, 07-Dec-2026): the Filled by card scrolls away with the
+   record too; the page viewer keeps a fixed readable height inside the scrolling card. */
+.bare:has(> .content[data-view="written"]) {
+  height: auto !important;
+}
+
+/* Owner, 09-Dec-2026: the viewer fills the white shell down to its bottom (the measured page
+   height less the Filled by strip and its gap), 420px floor; the strip still scrolls away. */
+.bare > .content[data-view="written"] {
+  flex: 0 0 auto;
+  height: max(420px, calc(var(--hw-fill-h, 78vh) - var(--tesseract-size-44, 44px) - var(--v2-space-tight, 8px)));
+}
+
+/* Owner, 07-Dec-2026: the Written | Digital track matches the header's icon actions exactly: the
+   DS tonal primary fill, the same 32px height and radius 10; the active pill radius 8. */
+.headerSwitch :global([role="radiogroup"]) {
+  height: var(--tesseract-size-36) !important;
+  border-radius: var(--tesseract-radius-10) !important;
+  background: color-mix(in srgb, var(--tesseract-blue-500) 10%, transparent) !important;
+}
+
+.headerSwitch :global([role="radiogroup"]) > span[aria-hidden="true"] {
+  border-radius: var(--tesseract-radius-8) !important;
+}
+
+.headerSwitch :global([role="radiogroup"]) > button[aria-checked="false"] span {
+  color: var(--tesseract-blue-700) !important;
+}
+
+/* Scroll edge to edge (owner, 09-Dec-2026): when the Digital values scroll on their own, the card
+   body's padding moves onto the scroller, so content runs to the card's edge and the scroll
+   shadows sit on that edge instead of floating inside the padding. */
+.root:not([data-fill]) .body:has(> .content[data-view="digital"]) {
+  padding: 0;
+}
+
+.root:not([data-fill]) .body:has(> .content[data-view="digital"]) > .modeRow {
+  padding: var(--tesseract-space-3) calc(var(--tesseract-space-3) + 2px) 0;
+}
+
+.root:not([data-fill]) .body > .content[data-view="digital"] {
+  padding: var(--tesseract-space-3) calc(var(--tesseract-space-3) + 2px);
+}
+
+/* Scroll edge to edge, filled cards (owner, 09-Dec-2026): the card's own body padding moved inside
+   the scrolling body, so the values scroll under the header and to the footer, and the scroll
+   shadows sit right on those edges. Same spacing as before (both paddings added together). */
+.root[data-fill] .card > div[id]:has(> .body > .content[data-view="digital"]) {
+  padding: 0 !important;
+}
+
+.root[data-fill] .card > div[id] > .body:has(> .content[data-view="digital"]) {
+  /* Owner, 09-Dec-2026: 24 / 28 read too roomy; 16 / 18 on all four sides. */
+  padding: var(--tesseract-space-4) calc(var(--tesseract-space-4) + 2px);
+}
+
+/* Written canvas edge to edge (owner, 09-Dec-2026): inside a card the page viewer ignores the
+   card's padding and covers the whole card body, header line to footer line. */
+.card > div[id]:has(> .body > .content[data-view="written"]),
+.card > div[id] > .body:has(> .content[data-view="written"]) {
+  padding: 0 !important;
+}
+
+.card > div[id] > .body > .content[data-view="written"] > * {
+  border-radius: 0;
+}
+
+/* Admission Assessment (bare, fill-page): the page count sits bottom-right (owner, 09-Dec-2026). */
+.bare :global([data-v2-page-no]) {
+  left: auto;
+  right: var(--tesseract-space-3);
+  transform: none;
+}
+
+/* Owner, 09-Dec-2026 (later): no "View more" anywhere; a long Digital record scrolls vertically
+   inside the card and never sideways. */
+.root[data-fill] .body:has(> .content[data-view="digital"]) {
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+
+/* Owner, 09-Dec-2026: Digitize is an AI CTA. Subtle AI tonal gradient fill; the label and the magic
+   pen icon carry the AI gradient itself. */
+.digitizeCta {
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--tesseract-bg-surface) !important;
+}
+
+.digitizeCta::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--tesseract-gradient-ai-hero);
+  opacity: 0.12;
+  transition: opacity 120ms ease;
+}
+
+.digitizeCta:hover::before {
+  opacity: 0.2;
+}
+
+.digitizeCta [data-tp-icon] {
+  background-image: var(--tesseract-gradient-ai-hero);
+}
+
+.digitizeCta [data-tp-icon] + span,
+.digitizeCta > span > span:last-child {
+  background-image: var(--tesseract-gradient-ai-hero);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}

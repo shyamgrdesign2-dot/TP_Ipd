@@ -1,0 +1,75 @@
+/* v2 Discharge Summary editor page (SPEC.md 4, 5, 6, 7).
+   Editable: the kit EditorShell owns the frame (DS Header, ModuleRail, one scroll owner, strip);
+   this file only styles the form inside it and the two states outside it:
+   loading (skeleton) and read-only (title, then the sections, no chrome, as legacy).
+   No shadows; the only fills are the page canvas and the white section cards. */
+
+.page {
+  /* Sticky offset under the IPD app header (legacy LayoutWithMenu headerOffset 72). */
+  --ds-sticky-top: calc(var(--tesseract-space-16) + var(--tesseract-space-2));
+  min-height: 100%;
+  background: var(--tesseract-slate-50);
+}
+
+/* ---- Read-only header (title + patient line only) ------------------------------------------ */
+
+.head {
+  position: sticky;
+  top: var(--ds-sticky-top);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  min-height: calc(var(--tesseract-size-40) + var(--tesseract-space-3));
+  padding: var(--tesseract-space-2) var(--tesseract-space-3);
+  border-bottom: 1px solid var(--tesseract-slate-200);
+  background: var(--tesseract-bg-surface);
+}
+
+.titles {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+h1.title {
+  margin: 0;
+  font-family: var(--tesseract-font-heading);
+  font-size: var(--v2-record-size, var(--tesseract-text-h5));
+  line-height: var(--v2-record-lh, var(--tesseract-text-h5-lh));
+  font-weight: var(--tesseract-weight-semibold);
+  color: var(--v2-fg-title, var(--tesseract-fg-heading));
+  overflow-wrap: anywhere;
+}
+
+.subtitle {
+  margin: 0;
+  font-size: var(--v2-meta-size, var(--tesseract-text-caption));
+  line-height: var(--v2-meta-lh, var(--tesseract-text-caption-lh));
+  color: var(--v2-fg-meta, var(--tesseract-slate-600)) !important;
+  overflow-wrap: anywhere;
+}
+
+/* ---- Body (loading and read-only; the editable body is the EditorShell scroll owner) -------- */
+
+.body {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: var(--v2-space, var(--tesseract-space-3)) var(--tesseract-space-3) calc(var(--tesseract-space-16) + var(--tesseract-space-8));
+}
+
+/* ---- Form --------------------------------------------------------------------------------- */
+
+.form {
+  width: 100%;
+  /* Full width at every size (owner, 07-Dec-2026: forms must use the available space). */
+  margin-inline: auto;
+}
+
+.footer {
+  min-width: 0;
+}
+
+.footer:empty {
+  display: none;
+}

@@ -1,8 +1,12 @@
 import api from "./axiosService";
 import config from '../../config';
+import axios from "axios";
+import { PERSISTANT_STORAGE_KEY_GENX_TOKEN } from "../../utils/constants";
+import { jwtDecode } from "jwt-decode";
 
 const baseUrl = { customBaseUrl: config.medication_api_url }
 const doseBaseUrl = { customBaseUrl: config.lab_params_api_url };
+const genxMasterSearchBaseUrl = "https://hmis-v3.tatvacare.in/master-service";
 
 const ApiMedication = {};
 
@@ -48,8 +52,69 @@ ApiMedication.searchMedication = function (query) {
   }, baseUrl);
 };
 
+ApiMedication.getGenxAccessToken = async function () {
+  const storedToken = localStorage.getItem(PERSISTANT_STORAGE_KEY_GENX_TOKEN);
+  if (storedToken) {
+    try {
+      return JSON.parse(storedToken);
+    } catch {
+      return storedToken;
+    }
+  }
+
+  throw new Error("GenX access token is missing from login response");
+};
+
+ApiMedication.decodeGenxAccessToken = function (token) {
+  if (!token) return null;
+
+  try {
+    return jwtDecode(token);
+  } catch (error) {
+    console.error("Failed to decode GenX access token:", error);
+    return null;
+  }
+};
+
+ApiMedication.getGenxBusinessGroupId = async function (token) {
+  const accessToken = token || await ApiMedication.getGenxAccessToken();
+  const decodedToken = ApiMedication.decodeGenxAccessToken(accessToken);
+  const businessGroupId = decodedToken?.businessGroupId;
+
+  if (businessGroupId === undefined || businessGroupId === null) {
+    throw new Error("GenX businessGroupId is missing from access token");
+  }
+
+  return businessGroupId;
+};
+
+ApiMedication.searchGenxMedication = async function (query) {
+  const token = await ApiMedication.getGenxAccessToken();
+  const response = await axios.get(`${genxMasterSearchBaseUrl}/api/v1/item/search`, {
+    params: {
+      query: `%${query}%`,
+      activeFlag: true,
+      page: 0,
+      size: 20,
+    },
+    headers: {
+      accept: "*/*",
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  return Array.isArray(response.data) ? response.data : response.data?.content || [];
+};
+
 ApiMedication.showMedicineFrequency = function () {
   return api.get(`/api/v1/medicine/showMedicineFrequency`, baseUrl);
+};
+
+ApiMedication.showZydusMedicineFrequency = function () {
+  return api.get(
+    `/genx2/masters/frequency`,
+    { customBaseUrl: config.ipd_api_url }
+  );
 };
 
 ApiMedication.showMedicineTime = function () {

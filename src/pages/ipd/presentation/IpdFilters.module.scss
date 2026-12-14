@@ -1,0 +1,207 @@
+@media screen {
+  .barScope {
+    container-type: inline-size;
+    width: 100%;
+    min-width: 0;
+    margin: var(--tesseract-space-2) 0 0;
+  }
+  .barScope .bar[class] {
+    display: flex;
+    align-items: center;
+    gap: var(--tesseract-space-2);
+    min-height: var(--tesseract-size-40);
+    padding: var(--tesseract-space-1-5) var(--tesseract-space-3);
+    border: 1px solid var(--tesseract-border-soft);
+    border-radius: var(--tesseract-radius-10);
+    background: var(--tesseract-bg-page);
+    :where(span, button, div) {
+      font-family: var(--tesseract-font-body) !important;
+      font-weight: var(--tesseract-weight-regular) !important;
+    }
+    .count { flex: none; color: var(--tesseract-fg-secondary); font-size: var(--tesseract-text-body-xs); }
+    .divider { width: 1px; height: var(--tesseract-size-16); background: var(--tesseract-border-strong); flex: none; }
+    .chips { display: flex; flex-wrap: wrap; align-items: center; gap: var(--tesseract-space-2); flex: 1; min-width: 0; }
+    [data-ipd-filter-chip] { border: 0 !important; box-shadow: none !important; background: var(--tesseract-bg-brand-soft) !important; color: var(--tesseract-fg-link) !important; max-width: 100%; font-size: var(--tesseract-text-body-xs) !important; }
+    [data-ipd-filter-chip] span { font-size: var(--tesseract-text-body-xs) !important; }
+    .clear[class] { margin-left: auto; flex: none; color: var(--tesseract-fg-error) !important; text-decoration: underline; min-height: var(--tesseract-size-28); padding: 0 var(--tesseract-space-1); }
+    .clear span { color: inherit !important; }
+  }
+  @container (width < 560px) {
+    .bar .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+    .chips > * { flex: none; }
+  }
+  .controls[class] { width: 100%; min-width: 0; max-width: none !important; flex: 1 0 100% !important; }
+  // One-line toolbar (godbook page anatomy 5; owner 09-Dec-2026): search left, max 350px, filters
+  // hug their content on the right; never a second line. When the card is too narrow the row
+  // scrolls sideways (2px inset keeps focus rings visible).
+  .toolbar {
+    display: flex; flex-wrap: nowrap; align-items: center; gap: var(--tesseract-space-3);
+    overflow-x: auto; scrollbar-width: none; margin: -2px; padding: 2px;
+    &::-webkit-scrollbar { display: none; }
+  }
+  .search { flex: 1 1 180px; max-width: 350px; min-width: 180px; }
+  .actions { display: flex; align-items: center; flex: none; flex-wrap: nowrap; gap: var(--tesseract-space-2); margin-left: auto; }
+  .actions > * { flex: none; }
+  .searchField[class] {
+    border: 0 !important; padding: 0 !important; background: transparent !important; height: auto !important;
+    [class*="_fieldRow_"] { min-height: var(--ipd-toolbar-control, 36px) !important; height: var(--ipd-toolbar-control, 36px) !important; }
+    input { font-family: var(--tesseract-font-body) !important; font-size: var(--tesseract-text-body-sm) !important; color: var(--tesseract-fg-primary) !important; padding-block: 0 !important; font-weight: var(--tesseract-weight-regular) !important; }
+    input::placeholder { color: var(--tesseract-slate-400) !important; opacity: 1; font-weight: var(--tesseract-weight-regular) !important; }
+  }
+  // Search icon in the placeholder tone. Out-ranks the IpdContrast scope's `inherit !important`.
+  .searchField.searchField.searchField.searchField[class] [data-tp-icon] { color: var(--tesseract-slate-400) !important; }
+  .trigger[class][data-ipd-filter-trigger][data-variant][data-theme] {
+    background: var(--tesseract-bg-page-subtle) !important;
+    border: 1px solid transparent !important;
+    color: var(--tesseract-fg-secondary) !important;
+    box-shadow: none !important;
+    span, [data-tp-icon] { color: inherit !important; }
+    &[data-applied="true"] { background: var(--tesseract-bg-selected) !important; color: var(--tesseract-fg-link) !important; }
+  }
+  .columnFilter[class] { display: inline-flex; }
+  .columnTrigger[class][data-ipd-filter-trigger][data-variant][data-theme] {
+    width: 28px; min-width: 28px; height: 28px !important; min-height: 28px !important;
+    padding: 0 !important; background: transparent !important; border: 0 !important;
+    &[data-applied="true"] { background: var(--tesseract-bg-selected) !important; }
+  }
+  .filterPopup :global(.dropdown-content) {
+    position: static !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    width: min(280px, calc(100vw - 24px)) !important;
+    max-height: calc(100dvh - 24px);
+    display: flex;
+    flex-direction: column;
+    :global(.items-list) { min-height: 0; }
+    :global(.filter-header), :global(.search-container), :global(.filter-actions) { flex: none; }
+    :global(.filter-actions) {
+      flex-direction: row;
+      justify-content: flex-end;
+      gap: 8px;
+      padding: 8px 12px;
+      :global(.apply-filter) { margin-bottom: 0; }
+    }
+    &:focus-visible { outline: 2px solid var(--tesseract-blue-600); outline-offset: -2px; }
+  }
+  .filterPopup :global(.ant-popover-inner) { padding: 0; }
+  .filterPopup, .drawer {
+    :global(.item input:focus-visible ~ .checkmark) {
+      outline: 2px solid var(--tesseract-blue-600);
+      outline-offset: 2px;
+    }
+    @media (pointer: coarse) {
+      :global(.checkbox-container), :global(.apply-filter), :global(.clear-filter) { min-height: 44px; }
+    }
+  }
+  .drawer :global(.filter-drawer-header) {
+    flex-wrap: wrap;
+    gap: 8px;
+    :global(.gap-18) { flex-wrap: wrap; gap: 8px; }
+    :global(.apply-filter) { padding-inline: 12px; }
+  }
+  .chevron { transition: transform 120ms ease; }
+  .trigger[aria-expanded="true"] .chevron { transform: rotate(180deg); }
+  // Small screens: one row that scrolls sideways. Margins, not gap, so the
+  // scroll-edge shades do not shift it.
+  @media (max-width: 820px) {
+    .toolbar.toolbar.toolbar.toolbar.toolbar {
+      flex-wrap: nowrap !important; gap: 0 !important; overflow-x: auto; scrollbar-width: none;
+      margin: -2px; padding: 2px;
+      &::-webkit-scrollbar { display: none; }
+      .search { flex: 1 0 180px; max-width: none; }
+      .actions { flex: none; flex-wrap: nowrap; margin-left: 8px; }
+      .actions > * { flex: none; }
+    }
+  }
+}
+
+@media screen {
+  .dateCompact { display: none !important; }
+  @media (max-width: 1100px) { .dateFull { display: none !important; } .dateCompact { display: inline !important; } }
+}
+
+@media screen {
+  // Keep the controlled picker as a positioning anchor, not a second visible input.
+  .pickerAnchor:global(.ant-picker) { opacity: 0 !important; pointer-events: none !important; overflow: hidden; }
+  .rangePopup {
+    max-width: calc(100vw - 16px);
+    :global(.ant-picker-panel-container) { max-height: calc(100dvh - 16px); overflow: auto; }
+    .rangeFooter { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; padding-block: 4px; }
+    .rangeActions { display: flex; flex-wrap: wrap; gap: 4px; }
+    @media (max-width: 680px) {
+      :global(.ant-picker-panel-layout), :global(.ant-picker-panels) { flex-direction: column; }
+      :global(.ant-picker-presets) {
+        max-width: none;
+        padding: 4px 8px;
+        :global(ul) { display: flex; flex-wrap: wrap; gap: 4px; }
+      }
+    }
+  }
+  .searchField.searchField input::placeholder {
+    font-family: var(--tesseract-font-body) !important;
+    font-size: var(--tesseract-text-body-xs) !important;
+    font-weight: 400 !important;
+    font-synthesis: none;
+    color: var(--tesseract-slate-400) !important;
+    opacity: 1;
+  }
+}
+
+@media screen {
+  .trigger.trigger[data-ipd-filter-trigger][data-variant] {
+    height: 36px !important; min-height: 36px !important; padding-block: 0 !important;
+  }
+  .searchField.searchField [class*="_fieldRow_"] { height: 36px !important; min-height: 36px !important; }
+  @media (pointer: coarse) {
+    .trigger.trigger[data-ipd-filter-trigger][data-variant]:not(.columnTrigger),
+    .searchField.searchField.searchField [class*="_fieldRow_"] { height: 44px !important; min-height: 44px !important; }
+  }
+}
+@media screen {
+ .trigger.trigger.trigger[data-ipd-filter-trigger][data-applied="true"] {
+   :global(.filter-text) { color: var(--tesseract-blue-700) !important; font-weight: var(--tesseract-weight-medium) !important; }
+   :global(.select-placeholder) { display: inline-flex; align-items: center; gap: var(--tesseract-space-1-5); }
+   :global(.count-badge) {
+     display: inline-flex; align-items: center; justify-content: center;
+     min-width: 20px; height: 20px; padding: 0 var(--tesseract-space-1);
+     margin: 0; border: 0; border-radius: var(--tesseract-radius-6);
+     background: var(--tesseract-blue-100) !important;
+     color: var(--tesseract-blue-700) !important;
+     font-size: var(--tesseract-text-body-xs) !important;
+     font-weight: var(--tesseract-weight-medium) !important;
+     line-height: 1;
+   }
+ }
+}
+
+// The search box draws the only border; the legacy input border doubled it.
+@media screen {
+  :global(.filter-dropdown) :global(.dropdown-content) :global(.search-container) input,
+  :global(.filter-drawer) :global(.search-container) input {
+    border: 0 !important; box-shadow: none !important; padding: 0 !important; background: transparent !important;
+  }
+}
+
+// Timelines: the trigger is the control, its wrapper draws no second box.
+@media screen {
+  :global(.massage-date-wrapper):has(> .trigger) { padding: 0 !important; border: 0 !important; background: none !important; width: max-content; height: 36px; }
+}
+
+// Date filters read as an input box (owner, 09-Dec-2026): white field, hairline border, hover and
+// focus like a text input. Choice filters (All wards, All doctors) keep the tonal fill above.
+@media screen {
+  .trigger.trigger.trigger[data-ipd-filter-trigger][data-ipd-filter-kind="date"][data-variant][data-theme] {
+    background: var(--tesseract-bg-surface, var(--tesseract-slate-0)) !important;
+    border: 1px solid var(--tesseract-border-default, var(--tesseract-slate-200)) !important;
+    color: var(--tesseract-fg-secondary) !important;
+    font-weight: var(--tesseract-weight-regular) !important;
+    &:hover { border-color: var(--tesseract-slate-300) !important; background: var(--tesseract-bg-surface, var(--tesseract-slate-0)) !important; }
+    &[aria-expanded="true"], &:focus-visible { border-color: var(--tesseract-blue-500) !important; }
+    &[data-applied="true"] {
+      background: var(--tesseract-bg-surface, var(--tesseract-slate-0)) !important;
+      border-color: var(--tesseract-blue-300) !important;
+      color: var(--tesseract-fg-primary) !important;
+    }
+    [data-tp-icon] { color: var(--tesseract-slate-500) !important; }
+  }
+}

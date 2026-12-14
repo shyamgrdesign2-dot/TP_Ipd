@@ -1,0 +1,5 @@
+/* Record-locked notice: sits above the record content with one tight step below it. */
+.notice {
+  min-width: 0;
+  margin-block-end: var(--v2-space-tight, var(--tesseract-space-2));
+}

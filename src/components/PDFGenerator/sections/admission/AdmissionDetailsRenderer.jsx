@@ -165,8 +165,8 @@ const renderWrappedFieldRow = (label, value) => {
   if (!value && value !== 0) return null;
   return (
     <View style={styles.rowWithWrap} key={label}>
-       <Text style={styles.wrappedLabel}>{label}:</Text>
-       <Text style={styles.wrappedValue}> {String(value)}</Text>
+      <Text style={styles.wrappedLabel}>{label}:</Text>
+      <Text style={styles.wrappedValue}> {String(value)}</Text>
     </View>
   );
 };
@@ -205,6 +205,7 @@ const renderPatientDetails = (data) => {
   return (
     <View style={styles.sectionContainer}>
       <View style={styles.topBorder} />
+      {/* Other fields in two columns */}
       <View style={styles.twoColumnContainer}>
         <View style={styles.leftColumn}>
           {leftFields.map((field) =>

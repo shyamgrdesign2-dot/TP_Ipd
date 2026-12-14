@@ -1,0 +1,91 @@
+/* One compact frame for every IPD screen (user, 3 Dec): 52px top bar, then a
+ * 60px title strip, then the white card overlapping the hero by 40px. */
+@media screen {
+  .scope.scope.scope.scope.scope[data-ipd-presentation] {
+    --ipd-bar: 52px;
+    --ipd-strip: 60px;
+    --ipd-overlap: 40px;
+
+    [data-ipd-shell] :global(.portal-header) {
+      height: var(--ipd-bar) !important; min-height: var(--ipd-bar) !important; max-height: var(--ipd-bar);
+    }
+
+    // List pages
+    :global(.sub-header) {
+      min-height: calc(var(--ipd-strip) + var(--ipd-overlap)) !important;
+      > :last-child {
+        margin-block-start: 0 !important; min-height: var(--ipd-strip) !important;
+        padding: 12px 16px calc(12px + var(--ipd-overlap)) !important;
+        > :first-child { min-height: 36px !important; }
+      }
+      button { min-height: 36px !important; height: 36px !important; }
+      @media (pointer: coarse) { button { min-height: 44px !important; height: 44px !important; } }
+    }
+    :global(.sub-header) + :global(.appointment-wrap),
+    :global(.sub-header) + :global(.ward-bed-management-page-wrap),
+    :global(.sub-header) + :global(.create-admission-page) {
+      margin-top: calc(-1 * var(--ipd-overlap)) !important;
+    }
+
+    // Patient workspace
+    :global(.patient-details-neo-menu-dots) {
+      --ipd-patient-overlap: 24px;
+      :global(.patient-details-container) { display: flex; flex-direction: column; }
+      :global(.patient-details-body) { flex: 1 1 auto; height: auto !important; min-height: 0; margin-block-start: 0 !important; }
+      :global(.patient-details-header) { position: relative !important; inset: auto !important; }
+    }
+    :global(.pd-ipd-right-content) > :global(.content-header) {
+      --ipd-patient-title-height: 52px;
+      min-height: calc(var(--ipd-patient-title-height) + var(--ipd-patient-overlap, 24px)) !important;
+      padding: 8px 16px calc(8px + var(--ipd-patient-overlap, 24px)) !important;
+      align-items: center !important;
+      &:global(.with-add-cta), &:has(:global(.emb)) { --ipd-patient-title-height: 60px; }
+      :global(.content-title) {
+        margin: 0 !important;
+        font: 700 clamp(20px, 1.65vw, 22px)/1.3 var(--tesseract-font-heading) !important;
+        min-width: 0;
+        overflow-wrap: anywhere;
+      }
+      > * { align-self: center !important; }
+      button { min-height: 36px; }
+    }
+    :global(.pd-ipd-right-content) > :global(.content-card) {
+      margin: calc(-1 * var(--ipd-patient-overlap, 24px)) 12px 12px !important;
+      min-width: 0;
+    }
+    :global(.pd-ipd-right-content) > :global(.content-card):has(:where(:global(.ipd-assessment-scroll), :global(.medical-progress))) {
+      overflow: clip;
+    }
+    :global(.pd-ipd-right-content) :global(.toolbar__inner) { overflow: hidden; background-clip: padding-box; }
+    :global(.patient-details-header) {
+      box-sizing: border-box;
+      min-height: var(--ipd-bar) !important;
+      height: auto !important;
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0 12px;
+      padding-inline-end: 12px;
+      :global(.left-content) { flex: 1 1 auto; min-width: 0; align-items: center; }
+      :global(.back-btn) { height: var(--ipd-bar) !important; min-height: var(--ipd-bar) !important; }
+      :global(.patient-meta), :global(.meta-text) { min-width: 0; }
+      :global(.right-content) { min-width: 0; max-width: 100%; }
+      :global(.header-pills) { display: flex; flex-wrap: wrap; gap: 4px 6px; }
+      :global(.patient-meta) :global(.name) {
+        font: 600 15px/20px var(--tesseract-font-body) !important; color: var(--tesseract-slate-900) !important;
+        white-space: normal; overflow-wrap: anywhere;
+      }
+      :global(.pill) { min-height: 28px; height: auto; max-width: 100%; padding-block: 3px !important; display: inline-flex; align-items: center; white-space: normal; overflow-wrap: anywhere; }
+    }
+    @media (max-width: 640px) {
+      :global(.patient-details-header) {
+        :global(.left-content), :global(.right-content) { flex: 1 1 100%; }
+        :global(.right-content) { padding: 0 0 6px 8px; }
+        :global(.back-btn) { width: 44px; min-width: 44px; flex-basis: 44px; }
+      }
+      :global(.pd-ipd-right-content) > :global(.content-header) { padding-inline: 12px !important; }
+      :global(.pd-ipd-right-content) > :global(.content-card) { margin-inline: 8px !important; }
+    }
+  }
+}

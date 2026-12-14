@@ -1,0 +1,108 @@
+/* DigitizedContentV2: Digital tab values. No boxes below the record card: sections are split
+   by the SectionStack hairline, groups by dashed dividers; facts sit in the kit ValueGrid and
+   repeating rows in the kit ClinicalTableFrame (one outer stroke, scrolls inside). */
+
+.root {
+  min-width: 0;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tesseract-space-1);
+  min-width: 0;
+}
+
+h6.label {
+  margin: 0;
+  font-family: var(--tesseract-font-body);
+  font-size: var(--v2-label-size, var(--tesseract-text-caption));
+  line-height: var(--v2-label-lh, var(--tesseract-text-caption-lh));
+  font-weight: var(--tesseract-weight-regular);
+  color: var(--v2-fg-label, var(--tesseract-slate-600));
+}
+
+.list {
+  margin: 0;
+  padding-left: var(--tesseract-space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--tesseract-space-1-5);
+}
+
+li.listItem {
+  font-size: var(--v2-value-size, var(--tesseract-text-body-sm));
+  line-height: var(--v2-value-lh, var(--tesseract-text-body-sm-lh));
+  color: var(--v2-fg-value, var(--tesseract-slate-800));
+  overflow-wrap: anywhere;
+}
+
+.sign {
+  display: block;
+  max-width: min(100%, 240px);
+  max-height: calc(var(--tesseract-space-12) + var(--tesseract-space-2));
+  margin-top: var(--tesseract-space-1);
+  border: 1px solid var(--tesseract-slate-200);
+  border-radius: var(--tesseract-radius-10);
+  background: var(--tesseract-bg-surface);
+}
+
+/* Inline Rx list: same 14px as the facts; name in the value colour, details quiet. */
+.rxList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tesseract-space-2);
+  margin: 0;
+  padding-left: var(--tesseract-space-4);
+}
+
+li.rxItem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tesseract-space-0-5);
+  font-size: var(--tesseract-text-body-sm);
+  line-height: var(--tesseract-text-body-sm-lh, 20px);
+  color: var(--tesseract-fg-secondary) !important;
+}
+
+li.rxItem::marker {
+  font-size: var(--tesseract-text-caption);
+  color: var(--tesseract-fg-tertiary);
+}
+
+span.rxName {
+  color: var(--tesseract-fg-heading) !important;
+}
+
+span.rxDetails {
+  font-size: var(--tesseract-text-body-sm);
+  line-height: var(--tesseract-text-body-sm-lh, 20px);
+  color: var(--tesseract-fg-secondary) !important;
+}
+
+/* Bullets sit inside the content column (owner, 07-Dec-2026): a drawn dot, no browser marker
+   hanging past the card padding. */
+.list {
+  list-style: none !important;
+  padding-left: 0 !important;
+}
+
+.list > li {
+  position: relative;
+  padding-left: var(--tesseract-space-3-5, 14px);
+}
+
+.list > li::marker {
+  content: "";
+}
+
+.list > li::before {
+  content: "";
+  position: absolute;
+  left: var(--tesseract-space-1);
+  top: 8px;
+  width: var(--tesseract-size-4, 4px);
+  height: var(--tesseract-size-4, 4px);
+  border-radius: var(--tesseract-radius-full);
+  background: var(--tesseract-slate-400);
+}

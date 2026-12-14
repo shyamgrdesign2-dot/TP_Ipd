@@ -25,7 +25,7 @@ import { useSelector } from "react-redux";
 
 import playIcons from '../../../../assets/images/tube-icon.svg';
 import tutorial from '../../../../assets/images/tutorial-icon.svg';
-import videorotate from '../../../../assets/images/videorotate.gif';
+import videorotate from '../../../../assets/images/videorotate.webp';
 import VideoModal from "../../../../common/VideoModal";
 import { Popover } from "antd";
 

@@ -1,75 +1,66 @@
 import axios from "axios";
-import {
-  AGENT_API_BASE,
-  AGENT_DEV_LOGIN,
-  AGENT_TOKEN_KEY,
-} from "../constants";
 
-var IS_DEMO = process.env.REACT_APP_DEMO === "true";
-
-export const agentApi = axios.create({
-  baseURL: IS_DEMO ? "" : AGENT_API_BASE,
-  headers: { "Content-Type": "application/json" },
+const agentAxios = axios.create({
+  baseURL: "http://localhost:4000",
+  timeout: 15000,
 });
 
-agentApi.interceptors.request.use((config) => {
-  if (IS_DEMO) {
-    var url = config.url || "";
-    config.adapter = function () {
-      return Promise.resolve({
-        data: { status: true, data: [] },
-        status: 200,
-        statusText: "OK",
-        headers: {},
-        config: config,
-      });
-    };
-    return config;
-  }
-  const token = localStorage.getItem(AGENT_TOKEN_KEY);
-  if (token) config.headers.Authorization = `Bearer ${token}`;
-  return config;
-});
-
+let authToken = null;
 let authPromise = null;
 
-export function ensureAgentAuth() {
-  if (IS_DEMO) return Promise.resolve(true);
-  if (localStorage.getItem(AGENT_TOKEN_KEY)) return Promise.resolve(true);
+async function authenticate() {
+  if (authToken) return authToken;
   if (authPromise) return authPromise;
-  authPromise = axios
-    .post(`${AGENT_API_BASE}/auth-service/api/auth/login`, AGENT_DEV_LOGIN, {
-      headers: { "Content-Type": "application/json" },
+
+  authPromise = agentAxios
+    .post("/auth-service/api/auth/login", {
+      userName: "doctor1",
+      password: "doctor123",
     })
     .then((res) => {
-      const token = res?.data?.token;
-      if (token) localStorage.setItem(AGENT_TOKEN_KEY, token);
-      return Boolean(token);
+      authToken = res.data.token;
+      agentAxios.defaults.headers.common["Authorization"] = `Bearer ${authToken}`;
+      return authToken;
     })
     .catch((err) => {
-      console.warn("[DoctorAgent] dev auth failed", err?.message);
-      return false;
-    })
-    .finally(() => {
       authPromise = null;
+      throw err;
     });
+
   return authPromise;
 }
 
-// Admission GraphQL (substring-dispatch mock). Returns res.data.data.
-export async function agentGraphql(operationName, query, variables = {}) {
-  await ensureAgentAuth();
-  const res = await agentApi.post("/admission-service/graphql", {
-    operationName,
-    query,
-    variables,
-  });
-  return res?.data?.data ?? null;
+async function authedGet(url) {
+  await authenticate();
+  const res = await agentAxios.get(url);
+  const body = res.data;
+  return body?.data ?? body;
 }
 
-// Nursing REST (mounted at /admission-service/api/*). `path` starts with a slash.
-export async function agentNursingGet(path, params) {
-  await ensureAgentAuth();
-  const res = await agentApi.get(`/admission-service/api${path}`, { params });
-  return res?.data ?? null;
+export function fetchVitals(patientId) {
+  return authedGet(`/admission-service/api/vitals/${patientId}`);
+}
+
+export function fetchNursingNotes(admissionId) {
+  return authedGet(`/admission-service/api/nursing-daily-notes/by-admission/${admissionId}`);
+}
+
+export function fetchFluidBalance(patientId) {
+  return authedGet(`/admission-service/api/fluid-balance/patient/${patientId}`);
+}
+
+export function fetchDrugAdmin(visitId) {
+  return authedGet(`/admission-service/api/drug-admin/visit/${visitId}`);
+}
+
+export function fetchDiabeticChart(patientId) {
+  return authedGet(`/admission-service/api/diabetic-chart/${patientId}`);
+}
+
+export function fetchRiskScores(patientId) {
+  return authedGet(`/admission-service/api/risk-scores/patient/${patientId}`);
+}
+
+export function fetchPainAssessment(patientId) {
+  return authedGet(`/admission-service/api/pain-assessment/patient/${patientId}`);
 }

@@ -3,7 +3,7 @@ import { createRemoteComponent } from "../../../shared/remoteComponents";
 import { defaultIcons } from "../../../assets/images/icons";
 import { defaultIcons as assessmentsIcons } from "../../../assets/images/assessmentIcons/index";
 import { useSelector, useDispatch } from "react-redux";
-import MedicalHistoryList from "../../../components/MedicalHistoryList";
+import MedicalHistoryList from "../../../components/IPDMedicalHistoryList";
 import MedicalHistoryBox from "../../../components/MedicalHistoryBox";
 import { Drawer, message } from "antd";
 import { setMedicalHistoryData } from "../../../redux/prescriptionSlice";
@@ -12,6 +12,8 @@ import {
   mergeArraysOfObjects,
 } from "../../../utils/utils";
 import { useDischargeSummaryData } from "../dischargeSummary/utils/useDischargeSummaryData";
+import IPDMedicalHistoryBox from "../../../components/IPDMedicalHistoryBox";
+import IPDMedicalHistoryList from "../../../components/IPDMedicalHistoryList";
 import { useVoiceAiRecordingComplete } from "../../../hooks/useVoiceAiRecordingComplete";
 import { useLocation } from "react-router-dom";
 import { listSectionwithTag } from "../../../redux/medicalhistorySlice";
@@ -163,7 +165,7 @@ const PastMedicalHistory = (props) => {
         } ${!isEditable ? "ipdaf-readable-renderer" : null}`}
       >
         {medicalHistoryData?.length ? (
-          <MedicalHistoryList
+          <IPDMedicalHistoryList
             isIPD={true}
             isDischargeSummary={isDischargeSummary}
           />
@@ -238,12 +240,13 @@ const PastMedicalHistory = (props) => {
           onClose={handleAddMedicalHistory}
           bodyStyle={{ backgroundColor: "white" }}
         >
-          <MedicalHistoryBox
+          <IPDMedicalHistoryBox
             handleDrawerMedicalHistory={handleAddMedicalHistory}
             handleCollapsed={handleAddMedicalHistory}
             onSave={handleAddMedicalHistory} // TODO: INTEL - fix
             showMenstrualHistory={false}
             showMedicalHistory={true}
+            isIPD={true}
           />
         </Drawer>
       )}

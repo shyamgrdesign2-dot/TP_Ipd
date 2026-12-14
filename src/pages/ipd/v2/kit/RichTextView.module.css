@@ -1,0 +1,27 @@
+/* RichTextView: frame for the remote read-only editor. Only typography and chrome removal. */
+.view {
+  min-width: 0;
+  font-size: var(--v2-body-size);
+  line-height: var(--v2-body-lh);
+  color: var(--v2-fg-body) !important;
+}
+
+.view :is(p, div, span, li, td, th) {
+  font-size: var(--v2-body-size) !important;
+  line-height: var(--v2-body-lh) !important;
+  color: var(--v2-fg-body) !important;
+}
+
+.view :is([contenteditable], [role="textbox"]) {
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* The legacy read-only container carries a 4px left margin, so text sat right of its heading
+   (owner, 09-Dec-2026: content lines up under its sub-heading). */
+.view :global(.rich-text-editor-container) {
+  margin-inline: 0 !important;
+}

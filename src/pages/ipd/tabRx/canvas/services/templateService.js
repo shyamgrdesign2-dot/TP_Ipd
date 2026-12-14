@@ -2,6 +2,8 @@ import api from '../../../../../api/services/axiosService';
 import { env } from '../../../../../EnvironmentConfig';
 import { PERSISTANT_STORAGE_KEY_AUTH_TOKEN } from '../../../../../utils/constants';
 import { getCustomSyncPadTemplates } from '../../../../smartSync/services/uploadService';
+import { listPrescoTemplates } from '../../services/prescoApi';
+import { isPrescoFormKey } from '../../services/formAdapters';
 
 // Base URL for custom smart sync API calls
 const baseUrl = { customBaseUrl: env.digitization_api_url };
@@ -9,27 +11,73 @@ const baseUrl = { customBaseUrl: env.digitization_api_url };
 const token = localStorage.getItem(PERSISTANT_STORAGE_KEY_AUTH_TOKEN);
 const cleanedToken = token?.replace(/['"]+/g, "");
 
-// Get all templates for tabRx
-export const getTemplates = async () => {
+/**
+ * Map Presco Form Studio templates into the shape the drawer expects.
+ * On select, TabRxCanvas fetches fileUrl and fills uploaded_files with PDF page images.
+ */
+const mapPrescoRecordsForDrawer = (records = []) =>
+  (Array.isArray(records) ? records : []).map((t) => ({
+    id: t.id,
+    title: t.name || t.title || "Untitled template",
+    name: t.name,
+    type: t.type,
+    formKey: t.formKey,
+    clinicId: t.clinicId,
+    fileUrl: t.fileUrl,
+    formJson: t.formJson,
+    outputJson: t.outputJson,
+    // Filled after select via rasterizePrescoPdfToPageUrls(fileUrl).
+    uploaded_files: [],
+    source: "presco",
+    raw: t,
+  }));
+
+/**
+ * Write Form: Presco templates for progress / consultantNotes / otNotes.
+ * Other formKeys still use custom smart-sync letterheads until migrated.
+ */
+export const getTemplates = async ({ formKey = "progress" } = {}) => {
+  if (isPrescoFormKey(formKey)) {
+    try {
+      const records = await listPrescoTemplates({ type: "ipd", formKey });
+      return {
+        success: true,
+        data: mapPrescoRecordsForDrawer(records),
+        source: "presco",
+      };
+    } catch (error) {
+      console.error("Error fetching Presco templates:", error);
+      return {
+        success: false,
+        data: [],
+        source: "presco",
+        error: error?.message || "Failed to fetch Presco templates. Please try again.",
+      };
+    }
+  }
+
   try {
     const result = await getCustomSyncPadTemplates();
     if (result.success && result.data) {
       return {
         success: true,
-        data: Array.isArray(result.data) ? result.data : []
+        data: Array.isArray(result.data) ? result.data : [],
+        source: "smart-sync",
       };
     }
     return {
       success: false,
       data: [],
-      error: result.error || 'Unable to fetch templates'
+      source: "smart-sync",
+      error: result.error || "Unable to fetch templates",
     };
   } catch (error) {
-    console.error('Error fetching templates:', error);
+    console.error("Error fetching templates:", error);
     return {
       success: false,
       data: [],
-      error: 'Failed to fetch templates. Please try again.'
+      source: "smart-sync",
+      error: "Failed to fetch templates. Please try again.",
     };
   }
 };

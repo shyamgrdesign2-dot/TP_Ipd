@@ -1,19 +1,13 @@
 import React, { useState, useEffect } from "react";
-import { useGrowthBook } from "@growthbook/growthbook-react";
 import { useNavigate } from "react-router-dom";
 import { loginWithPassword } from "../authService";
 import "../auth.scss";
 import { isMobile } from "react-device-detect";
 import { Spin } from "antd";
 import tavaPracticeLogo from "../../../assets/images/website-images/tatvacare_logo_with_tag.png";
-import { isProdEnv } from "../../../utils/environment";
-import {
-  getZydusProdLoginUrl,
-  syncPhoneAndCheckZydusAccountUser,
-} from "../../../utils/zydusAccountRouting";
+import { buildCentralAuthRedirectUrl } from "../../../utils/authRedirect";
 
 const LoginWithPassword = ({ handleView, number }) => {
-  const growthbook = useGrowthBook();
   const [mobileNumber, setMobileNumber] = useState(number === "null" ? "" : number);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -67,37 +61,19 @@ const LoginWithPassword = ({ handleView, number }) => {
     try {
       // Step 2: Call login API
       setMobileNumber(trimmedMobileNumber);
-
-      if (isProdEnv()) {
-        const isZydusAccountUser =
-          await syncPhoneAndCheckZydusAccountUser(
-            growthbook,
-            trimmedMobileNumber
-          );
-
-        if (isZydusAccountUser) {
-          const zydusLoginUrl = getZydusProdLoginUrl();
-          if (zydusLoginUrl) {
-            window.location.replace(zydusLoginUrl);
-            return;
-          }
-        }
-      }
-
       const response = await loginWithPassword(trimmedMobileNumber, trimmedPassword);
       window.Moengage.track_event('TP_Login_Success', {
         utm_campaign, utm_source, utm_medium, utm_content
       });
       // Step 3: Extract response fields
       const { message, ssoUrl } = response;
-      console.log('INTEL ==> response ', response, message, ssoUrl);
 
       // Step 4: Handle SSO URL Redirection
       if (ssoUrl) {
-        const updatedSsoUrl = isMobile
-          ? `${ssoUrl}&device_type=mobile`
-          : `${ssoUrl}&device_type=desktop`;
-        console.log('iNTEL ==? ssoUrl', ssoUrl, updatedSsoUrl)
+        const updatedSsoUrl = buildCentralAuthRedirectUrl(
+          ssoUrl,
+          isMobile ? "mobile" : "desktop"
+        );
 
         window.location.href = updatedSsoUrl;
         return;

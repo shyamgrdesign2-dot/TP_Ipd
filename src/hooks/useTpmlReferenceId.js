@@ -41,11 +41,25 @@ const fetchIds = (key) => {
   return promise;
 };
 
-const overlay = (patientDetails, { mrnNo, pmPid }) => ({
-  ...getPatientInformation(patientDetails),
-  mrnNo: mrnNo ?? "",
-  patientId: pmPid ?? "",
-});
+const firstNonEmpty = (...values) =>
+  values.find(
+    (value) =>
+      value !== null &&
+      value !== undefined &&
+      String(value).trim() !== "" &&
+      String(value).trim().toLowerCase() !== "undefined" &&
+      String(value).trim().toLowerCase() !== "null"
+  ) || "";
+
+const overlay = (patientDetails, { mrnNo, pmPid }) => {
+  const patientInformation = getPatientInformation(patientDetails);
+
+  return {
+    ...patientInformation,
+    mrnNo: firstNonEmpty(patientInformation.mrnNo, mrnNo),
+    patientId: firstNonEmpty(pmPid, patientInformation.patientId),
+  };
+};
 
 /**
  * Resolves `{ mrnNo, pmPid }` for a patient from `/patients/tpml-reference-id`.

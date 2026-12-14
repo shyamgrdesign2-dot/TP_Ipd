@@ -1,0 +1,78 @@
+/* v2 Consultant Notes editor on the kit EditorShell (DS Header 52px, ModuleRail, one scroll
+   owner, FilledByStrip). This file only adds what the editor owns: the autofill label wrap, the
+   form width, the custom module footer and the Agent Alex column / sheet (shell `after` slot).
+   No shadows; the only fills are the page canvas, the white section cards and the violet Agent
+   Alex header. */
+
+/* Closed editor (open false or no model yet): the scope that hosts the Customise drawer. */
+.page {
+  min-height: 100%;
+  background: var(--tesseract-bg-page);
+}
+
+.shell {
+  /* The Agent Alex column / sheet is positioned against the shell, under its 52px header. */
+  position: relative;
+  --cn-head-h: calc(var(--tesseract-size-40) + var(--tesseract-space-3));
+  /* No sticky Save bar any more (Save is in the header): the AI dock sits at the bottom edge. */
+  --cn-foot-h: 0px;
+  /* Room kept under the Agent Alex panel for the AI dock (launcher + Progress Summary pill). */
+  --cn-dock-room: calc(var(--tesseract-space-16) + var(--tesseract-space-4));
+  --cn-aux-w: min(calc(var(--tesseract-space-16) * 7), 36%);
+}
+
+/* The autofill label carries the previous note's date and time; it may wrap, never overflows. */
+.autofill {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}
+
+.form {
+  width: 100%;
+  /* Full width at every size (owner, 07-Dec-2026: forms must use the available space). */
+  margin-inline: auto;
+}
+
+.footer {
+  min-width: 0;
+}
+
+.footer:empty {
+  display: none;
+}
+
+/* ---- Agent Alex ---------------------------------------------------------------------------- */
+
+/* Narrow pages (viewport < 960px: iPad portrait, phones): a right sheet over the form, under
+   the editor header, above the AI dock. */
+.aux {
+  position: absolute;
+  top: var(--cn-head-h);
+  right: 0;
+  bottom: var(--cn-dock-room);
+  z-index: 4;
+  display: flex;
+  width: min(calc(var(--tesseract-space-16) * 7), 100%);
+  padding: var(--tesseract-space-2);
+  background: var(--tesseract-bg-page);
+  border-left: 1px solid var(--tesseract-slate-200);
+}
+
+.aux > * {
+  flex: 1 1 auto;
+}
+
+/* Wide pages (iPad landscape 1024, desktop, large): Agent Alex sits beside the form as a column;
+   the shell's scroll owner gives up that width so nothing is covered. */
+@media (min-width: 960px) {
+  .auxOpen :global([data-shell-scroll]) {
+    margin-right: var(--cn-aux-w);
+  }
+
+  .aux {
+    width: var(--cn-aux-w);
+    padding: var(--tesseract-space-3) var(--tesseract-space-3) var(--tesseract-space-3) 0;
+    border-left: 0;
+  }
+}

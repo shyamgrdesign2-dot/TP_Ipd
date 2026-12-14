@@ -40,6 +40,12 @@ $ed-border: #ecedf2;
     gap: 12px;
   }
 
+  &__save-guard {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+  }
+
   &__back {
     border: 0;
     background: none;
@@ -269,10 +275,12 @@ $ed-border: #ecedf2;
 .tabrx-filled {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  height: 44px;
-  padding: 0 16px;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  height: auto;
+  min-height: 44px;
+  padding: 8px 16px;
   background: #fff;
   border-bottom: 1px solid $ed-border;
   flex-shrink: 0;
@@ -281,7 +289,9 @@ $ed-border: #ecedf2;
   &__who {
     display: flex;
     align-items: center;
+    flex: 0 0 auto;
     gap: 6px;
+    white-space: nowrap;
 
     strong {
       font-weight: 600;
@@ -291,37 +301,78 @@ $ed-border: #ecedf2;
 
   &__label {
     color: $ed-muted;
+    white-space: nowrap;
+    line-height: 1;
+  }
+
+  &__req {
+    color: #e5484d;
+    margin-left: 2px;
   }
 
   &__when {
     display: flex;
     align-items: center;
-    gap: 8px;
+    flex: 1 1 280px;
+    // Stay on the right while everything fits on one line. A wrapped row uses
+    // the full strip and starts at the left edge.
+    margin-left: auto;
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 8px 12px;
 
+    .tabrx-filled__field {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 32px;
+    }
+
+    .ant-input,
     .ant-picker,
-    .ant-select-selector {
+    .ant-select:not(.ant-select-multiple) .ant-select-selector {
+      height: 32px !important;
       border-radius: 8px !important;
       font-family: Poppins, sans-serif;
     }
 
+    .ant-input {
+      width: 160px;
+      font-size: 13px;
+    }
+
+    .tabrx-filled__lookup {
+      width: 200px;
+    }
+
+    .tabrx-filled__lookup.ant-select-multiple,
+    .tabrx-filled__lookup.ant-select-multiple .ant-select-selector {
+      height: auto !important;
+      min-height: 32px !important;
+    }
+
     .ant-picker {
-      width: 132px;
+      width: 140px;
     }
 
-    // Small select renders 24px tall next to the 28px pickers.
-    .ant-select-sm {
-      height: 28px;
+    .ant-select:not(.ant-select-multiple) {
+      height: 32px;
     }
 
-    .ant-select-sm .ant-select-selector {
-      height: 28px !important;
+    .ant-select-sm:not(.ant-select-multiple),
+    .ant-select-sm:not(.ant-select-multiple) .ant-select-selector {
+      height: 32px !important;
+    }
+
+    .ant-select-selector {
       align-items: center;
     }
 
-    .ant-select-sm .ant-select-selection-item,
-    .ant-select-sm .ant-select-selection-search-input {
-      line-height: 26px !important;
-      height: 26px !important;
+    .ant-select-sm:not(.ant-select-multiple) .ant-select-selection-item,
+    .ant-select-sm:not(.ant-select-multiple) .ant-select-selection-search-input {
+      line-height: 30px !important;
+      height: 30px !important;
     }
 
     .ant-picker-input > input,
@@ -330,7 +381,7 @@ $ed-border: #ecedf2;
     }
 
     // A little room between the period and its dropdown arrow.
-    .ant-select .ant-select-selection-item {
+    .ant-select:not(.tabrx-filled__lookup) .ant-select-selection-item {
       padding-inline-end: 30px !important;
     }
   }
@@ -510,24 +561,61 @@ body.tabrx-split-dragging {
   font-weight: 500;
 }
 
-// iPad (stylus, fingers): 44px targets in the Filled by strip and the header.
+// iPad (stylus, fingers): one control height in the Filled by strip and the header.
 @media (pointer: coarse) {
   .tabrx-filled {
-    height: auto;
+    align-items: flex-start;
     min-height: 56px;
-    padding-top: 6px;
-    padding-bottom: 6px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+
+  .tabrx-filled__who {
+    min-height: 40px;
   }
 
   .tabrx-filled__when {
-    .ant-picker,
-    .ant-select,
-    .ant-select-selector {
-      min-height: 44px !important;
+    flex-basis: 100%;
+    margin-left: 0;
+
+    .tabrx-filled__field {
+      min-height: 40px;
     }
 
-    .ant-select-selector {
+    .ant-input,
+    .ant-picker,
+    .ant-select:not(.ant-select-multiple),
+    .ant-select:not(.ant-select-multiple) .ant-select-selector {
+      height: 40px !important;
+      min-height: 40px !important;
+    }
+
+    .ant-picker {
+      width: 156px;
+    }
+
+    .ant-input {
+      width: 168px;
+    }
+
+    .tabrx-filled__lookup.ant-select-multiple,
+    .tabrx-filled__lookup.ant-select-multiple .ant-select-selector {
+      height: auto !important;
+      min-height: 40px !important;
+    }
+
+    .ant-select:not(.ant-select-multiple) .ant-select-selector,
+    .ant-select-sm:not(.ant-select-multiple) .ant-select-selector {
       align-items: center;
+      height: 40px !important;
+    }
+
+    .ant-select:not(.ant-select-multiple) .ant-select-selection-item,
+    .ant-select-sm:not(.ant-select-multiple) .ant-select-selection-item,
+    .ant-select-sm:not(.ant-select-multiple) .ant-select-selection-search-input,
+    .ant-picker-input > input {
+      line-height: 38px !important;
+      height: 38px !important;
     }
   }
 

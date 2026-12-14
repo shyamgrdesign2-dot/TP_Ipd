@@ -4,6 +4,7 @@ import {setupClinic} from "../authService";
 import "../auth.scss"; // Assuming the provided styles are in this CSS file
 import {Button, Layout, Spin} from "antd";
 import {Header} from "antd/es/layout/layout";
+import { buildCentralAuthRedirectUrl } from "../../../utils/authRedirect";
 
 const ClinicSetup = ({ reason, handleView, number }) => {
 
@@ -58,7 +59,10 @@ const ClinicSetup = ({ reason, handleView, number }) => {
                         clinicName: clinicName
                     });
                     localStorage.removeItem('mo_mobile');
-                    window.location.href = response?.data?.ssoUrl + "&device_type=Desktop";
+                    window.location.href = buildCentralAuthRedirectUrl(
+                        response?.data?.ssoUrl,
+                        "Desktop"
+                    );
                 } else {
                     setLoading(false);
                     setSubmitDisabled(false);

@@ -1,0 +1,49 @@
+/* SPEC 18.3: the written viewer fills the space the workspace gives it (WorkspaceContentV2 is a
+   flex column at least as tall as the shell region, which already keeps the floating-toolbar
+   clearance), so the root grows instead of carrying its own bottom padding. */
+.root {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--v2-space-tight, var(--tesseract-space-2));
+  min-height: 0;
+}
+
+.content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 420px;
+  min-width: 0;
+}
+
+/* At least the legacy viewer height; grows to the bottom of the region when it is taller. */
+.content[data-view="written"] {
+  min-height: min(72vh, 720px);
+}
+
+/* Digital view: the violet section cards stack, no extra frame. */
+.document {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+/* The Filled by band bleeds to the workspace card's edges (as the Admission Assessment preview). */
+.root [data-kit="info-strip"][data-variant="fade"] {
+  margin: calc(var(--shell-card-pad, var(--tesseract-space-2)) * -1);
+  margin-bottom: 0;
+}
+
+.filledBy {
+  flex-shrink: 0;
+}
+
+.floatingToolbar {
+  left: 50% !important;
+  right: auto !important;
+  transform: translateX(-50%);
+}
+
+.summary {
+  min-width: 0;
+}

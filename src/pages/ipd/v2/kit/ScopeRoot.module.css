@@ -1,0 +1,119 @@
+/*
+ * ScopeRoot: the root of every v2 surface. Owns fonts, the type scale, the spacing step and the
+ * guard against the legacy global rule in src/assets/scss/common.scss:
+ *
+ *   body table, body p, body div, body span, body tr, body th, body td {
+ *     font-family: "Poppins" !important; color: #454551 !important;
+ *   }
+ *
+ * Since 07-Dec-2026 that rule skips [data-ipd-v2] subtrees (common.scss uses
+ * :not(:where([data-ipd-v2], [data-ipd-v2] *))), so Tesseract components keep their own colours,
+ * e.g. white icons on selected tiles. Kept as a belt-and-braces guard:
+ *   - an UNCLASSED table/p/div/span/tr/th/td inherits colour and font from its parent;
+ *   - a CLASSED one (kit, builder or Tesseract module class) always inherits the font, so the
+ *     heading font goes on h1-h6 / dt / legend / label elements (never on a span or div);
+ *   - a classed span/div/p/td/th that needs its own colour declares `color: ... !important`
+ *     (one class, 0,1,0, beats the global 0,0,2). Without it the text is slate-700, which is
+ *     --tesseract-fg-primary, so plain body copy needs nothing.
+ */
+
+
+/* Fonts: @font-face lives in ../theme/ipdV2Theme.css (global, loaded at app start). */
+
+.root {
+  --tesseract-font-body: "IPD V2 Inter", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --tesseract-font-heading: "IPD V2 Mulish", "Mulish", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Type scale (SPEC.md section 2). Even sizes only; strictly decreasing. */
+  --v2-hero-size: var(--tesseract-text-body-lg); /* 18px; no 18px heading token exists */
+  --v2-hero-lh: 26px;
+  --v2-record-size: var(--tesseract-text-h5);
+  --v2-record-lh: var(--tesseract-text-h5-lh);
+  --v2-section-size: var(--tesseract-text-h6);
+  --v2-section-lh: var(--tesseract-text-h6-lh);
+  --v2-sub-size: var(--tesseract-text-caption);
+  --v2-sub-lh: var(--tesseract-text-caption-lh);
+  --v2-label-size: var(--tesseract-text-caption);
+  --v2-label-lh: var(--tesseract-text-caption-lh);
+  --v2-value-size: var(--tesseract-text-body-sm);
+  --v2-value-lh: var(--tesseract-text-body-sm-lh);
+  --v2-body-size: var(--tesseract-text-body-sm);
+  --v2-body-lh: 22px;
+  --v2-meta-size: var(--tesseract-text-caption);
+  --v2-meta-lh: var(--tesseract-text-caption-lh);
+
+  /* Colours by role. */
+  --v2-fg-title: var(--tesseract-fg-heading);
+  --v2-fg-value: var(--tesseract-slate-800);
+  /* Values read one step heavier than their labels (owner, 09-Dec-2026: medium, never bold);
+     labels stay regular in the secondary colour. Long paragraphs stay regular. */
+  --v2-value-weight: var(--tesseract-weight-medium);
+  --v2-fg-body: var(--tesseract-slate-800);
+  --v2-fg-sub: var(--tesseract-slate-700);
+  --v2-fg-label: var(--tesseract-slate-600);
+  --v2-fg-meta: var(--tesseract-slate-600);
+  --v2-fg-empty: var(--tesseract-slate-500);
+
+  /* Geometry. */
+  --v2-space: var(--tesseract-space-3);
+  /* Record card height ceiling in the day rails (Progress, Consultant, OT, Cross Referral). A row
+     is as tall as its tallest text card up to this (CardRail sets --v2-rail-h). */
+  --v2-record-h: 520px;
+  --v2-space-tight: var(--tesseract-space-2);
+  /* Smoother, larger corners (owner, 07-Dec-2026): cards 16, clusters 20, squircle where supported. */
+  --v2-card-radius: var(--tesseract-radius-16);
+  --v2-cluster-radius: var(--tesseract-radius-20);
+  --v2-card-border: var(--tesseract-slate-200);
+  --v2-tap: var(--tesseract-size-36);
+  --v2-icon-record: var(--tesseract-size-20);
+  --v2-icon-section: var(--tesseract-size-18);
+  --v2-chip-section: var(--tesseract-size-28);
+
+  display: block;
+  min-width: 0;
+  font-family: var(--tesseract-font-body) !important;
+  font-size: var(--v2-value-size);
+  line-height: var(--v2-value-lh);
+  color: var(--tesseract-fg-primary) !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Compact spacing at every width (owner, 07-Dec-2026): HMS V3 "compact" density is the v2
+   default. 12px inside cards and sections, 8px between related blocks. */
+
+@media (pointer: coarse) {
+  .root {
+    --v2-tap: var(--tesseract-size-42);
+  }
+}
+
+.root[data-fill] {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.root :is(table, p, div, span, tr, th, td):not([class]) {
+  font-family: inherit !important;
+  color: inherit !important;
+}
+
+.root :is(h1, h2, h3, h4, h5, h6, p) {
+  margin: 0;
+}
+
+.root :focus-visible {
+  outline: 2px solid var(--tesseract-border-focus);
+  outline-offset: 2px;
+}
+
+/* CTA text weight (owner, 09-Dec-2026: "CTA text is very bold"): DS buttons in v2 read medium
+   (500), not semibold. The IPD typography scope (IpdTypography.module.scss) forces 600 on every
+   DS button at (0,5,1) !important for the legacy IPD pages; this v2-only rule out-ranks it inside
+   the v2 scope and leaves those pages unchanged. */
+.root.root.root.root.root button[data-variant],
+.root.root.root.root.root button[data-variant] span {
+  font-weight: var(--tesseract-weight-medium) !important;
+}
+

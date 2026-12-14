@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useFeatureIsOn } from "@growthbook/growthbook-react";
 import { useLocation } from "react-router-dom";
 import { Col, Tabs, Row, Spin } from "antd";
@@ -7,18 +7,13 @@ import QRCode from "qrcode";
 import config from "../../config";
 import { useSelector, useDispatch } from "react-redux";
 
-import {
-  setDraftSettings,
-  setFile,
-} from "../../redux/ipd/printSettingsSlice";
+import { setDraftSettings, setFile } from "../../redux/ipd/printSettingsSlice";
 
 import IPDHeaderPrintSetting from "./IPDHeaderPrintSetting";
 import FormatStyleLayout from "./FormatStyleLayout";
 import IPDHeaderFooterLayout from "./IPDHeaderFooterLayout";
 import IPDPageFormatLayout from "./IPDPageFormatLayout";
 import PDFGenerator from "../PDFGenerator/PDFGenerator";
-import { LETTERHEAD_FORMATS } from "../PDFGenerator/constants";
-import { setCurrentSessionRx } from "../../redux/obstetricSlice";
 
 import {
   TAB_FORMAT_STYLE,
@@ -32,7 +27,6 @@ import usePrintPreviewSetup from "../../hooks/usePrintPreviewSetup";
 import { sanitizePrintSettingsForPdf } from "../../utils/printSettings";
 import useResolvedAssetUrl from "../../hooks/useResolvedAssetUrl";
 import { useResolvedPatientInfo } from "../../hooks/useTpmlReferenceId";
-import { resolveCertificatePatientDetails } from "../../utils/certificatePatientInfo";
 
 // Document type mapping for PDF generation
 const DOCUMENT_TYPE_MAPPING = {
@@ -42,7 +36,6 @@ const DOCUMENT_TYPE_MAPPING = {
   otNotes: "otNotes",
   crossReferral: "crossReferral",
   dischargeSummary: "dischargeSummary",
-  medicalCertificate: "medicalCertificate",
 };
 
 // Module title mapping
@@ -53,19 +46,13 @@ const MODULE_TITLE_MAPPING = {
   otNotes: "Operation Notes",
   crossReferral: "Cross Referral",
   dischargeSummary: "Discharge Summary",
-  medicalCertificate: "Medical Certificate",
 };
 
-const EMPTY_MODULE_FILE_STATES = {};
-
 function IPDConfigurePrintSetting({ moduleType, data }) {
-  const isMedicalCertificate = moduleType === "medicalCertificate";
   const divRef = useRef(null);
   const previewJobRef = useRef(0);
   const previewDebounceRef = useRef(null);
   const pdfUrlRef = useRef(null);
-  const initModuleRef = useRef(null);
-  const makePDFUrlRef = useRef(null);
   const isIpdDynamicDischargeHeadingEnabled = useFeatureIsOn(
     GB_IPD_DYNAMIC_DISCHARGE_HEADING
   );
@@ -73,57 +60,17 @@ function IPDConfigurePrintSetting({ moduleType, data }) {
   const { draftSettings, fileStates, printSettings } = useSelector(
     (state) => state.printSettings
   );
-  const fileStatesRef = useRef(fileStates);
-  fileStatesRef.current = fileStates;
   const { frequencyList, timingList } = useSelector((state) => state.doctors);
-  const storePatientDetails = useSelector((state) => state.ipd.patientDetails);
 
   const { state: locationState } = useLocation();
-  const { returnPath, patientDetails, patient_data: routePatientData } =
-    locationState || {};
-  const patientDetailsForPdf = useMemo(
-    () =>
-      resolveCertificatePatientDetails({
-        patientDetails,
-        patient_data: routePatientData,
-        storePatientDetails,
-      }),
-    [patientDetails, routePatientData, storePatientDetails]
-  );
-  const resolvedPatientInfo = useResolvedPatientInfo(patientDetailsForPdf);
-  const resolvedPatientInfoRef = useRef(resolvedPatientInfo);
-  resolvedPatientInfoRef.current = resolvedPatientInfo;
-
-  const patientInfoKey = useMemo(() => {
-    if (!resolvedPatientInfo) return "";
-    return [
-      resolvedPatientInfo.mrnNo || "",
-      resolvedPatientInfo.patientId || "",
-      resolvedPatientInfo.patientName || "",
-      resolvedPatientInfo.age || "",
-      resolvedPatientInfo.gender || "",
-      resolvedPatientInfo.contactNumber || "",
-      resolvedPatientInfo.address || "",
-      resolvedPatientInfo.admissionId || "",
-      resolvedPatientInfo.admissionNo || "",
-      resolvedPatientInfo.admissionDate || "",
-      resolvedPatientInfo.wardBedNo || "",
-      resolvedPatientInfo.doctorName || "",
-      resolvedPatientInfo.dischargeSummaryNo || "",
-      resolvedPatientInfo.dischargedAt || "",
-    ].join("|");
-  }, [resolvedPatientInfo]);
+  const patientDetails = locationState?.patientDetails;
+  const resolvedPatientInfo = useResolvedPatientInfo(patientDetails);
 
   const [divWidth, setDivWidth] = useState(0);
-  const [selectedTab, setSelectedTab] = useState(
-    isMedicalCertificate ? TAB_HEADER_FOOTER : TAB_FORMAT_STYLE
-  );
+  const [selectedTab, setSelectedTab] = useState(TAB_FORMAT_STYLE);
 
-  // Get file states from Redux for this module (stable empty fallback)
-  const moduleFileStates = useMemo(
-    () => fileStates[moduleType] || EMPTY_MODULE_FILE_STATES,
-    [fileStates, moduleType]
-  );
+  // Get file states from Redux for this module
+  const moduleFileStates = fileStates[moduleType] || {};
   const fileFooter = moduleFileStates.fileFooter || null;
 
   // Helper function to update footer file in Redux
@@ -179,53 +126,103 @@ function IPDConfigurePrintSetting({ moduleType, data }) {
     const initializePrintSettings = async () => {
       if (!moduleType) return;
 
+      // Initialize draft settings with current saved settings for this module
       const moduleSettings = printSettings?.[moduleType];
-      if (!moduleSettings) return;
+      if (moduleSettings) {
+        const copyPrintSettings = JSON.parse(
+          JSON.stringify({
+            ...moduleSettings,
+            qrcode: await QRCode.toDataURL(
+              `${config.doctor_website_url}${parseInt(
+                printSettings?.um_contact,
+                10
+              ).toString(36)}_${printSettings?.hm_refer_code}`
+            ),
+          })
+        );
 
-      // Avoid re-init loops that regenerate the preview repeatedly
-      const settingsId =
-        printSettings?._id || printSettings?.updatedAt || "printSettings";
-      const initKey = `${moduleType}:${settingsId}`;
-      if (initModuleRef.current === initKey) return;
-      initModuleRef.current = initKey;
+        // Initialize draft settings for this module
+        dispatch(
+          setDraftSettings({
+            moduleType,
+            settings: copyPrintSettings,
+          })
+        );
+      }
 
-      const copyPrintSettings = JSON.parse(
-        JSON.stringify({
-          ...moduleSettings,
-          qrcode: await QRCode.toDataURL(
-            `${config.doctor_website_url}${parseInt(
-              printSettings?.um_contact,
-              10
-            ).toString(36)}_${printSettings?.hm_refer_code}`
-          ),
-        })
-      );
-
-      dispatch(
-        setDraftSettings({
-          moduleType,
-          settings: copyPrintSettings,
-        })
-      );
-
-      // IPD assets live under headerFooter; seed fileFooter when footer image exists
-      const footerImg = moduleSettings?.headerFooter?.footer?.footerImg;
+      // Initialize file states if they exist in settings
+      if (moduleSettings?.logo_enable === "Y" && moduleSettings.logo_image) {
+        dispatch(
+          setFile({
+            moduleType,
+            fileType: "fileLogo",
+            fileData: {
+              imageShow: true,
+              showFile: moduleSettings.logo_image,
+            },
+          })
+        );
+      }
       if (
-        footerImg &&
-        fileStatesRef.current[moduleType]?.fileFooter?.showFile !== footerImg
+        moduleSettings?.water_mark_enable === "Y" &&
+        moduleSettings.water_mark_image
       ) {
+        dispatch(
+          setFile({
+            moduleType,
+            fileType: "fileWatermark",
+            fileData: {
+              imageShow: true,
+              showFile: moduleSettings.water_mark_image,
+            },
+          })
+        );
+      }
+      if (
+        moduleSettings?.signature_enable === "Y" &&
+        moduleSettings.signature_image
+      ) {
+        dispatch(
+          setFile({
+            moduleType,
+            fileType: "fileSignature",
+            fileData: {
+              imageShow: true,
+              showFile: moduleSettings.signature_image,
+            },
+          })
+        );
+      }
+      if (moduleSettings?.header_image) {
+        dispatch(
+          setFile({
+            moduleType,
+            fileType: "fileHeader",
+            fileData: {
+              imageShow: true,
+              showFile: moduleSettings.header_image,
+            },
+          })
+        );
+      }
+      if (moduleSettings?.footer_image) {
         dispatch(
           setFile({
             moduleType,
             fileType: "fileFooter",
             fileData: {
               imageShow: true,
-              showFile: footerImg,
+              showFile: moduleSettings.footer_image,
             },
           })
         );
-        updateFooterImageHeight({ showFile: footerImg }, true);
+        updateFooterImageHeight(
+          { showFile: moduleSettings?.footer_image },
+          true
+        );
       }
+
+      // setPrintSettings(copyPrintSettings);
     };
 
     initializePrintSettings();
@@ -305,26 +302,20 @@ function IPDConfigurePrintSetting({ moduleType, data }) {
     [fileFooter, updateFooterImageHeight]
   );
 
-  const TabsPrintSetting = useMemo(() => {
-    const tabs = [
-      {
-        key: TAB_FORMAT_STYLE,
-        label: getModuleTitle(),
-      },
-      {
-        key: TAB_HEADER_FOOTER,
-        label: "Header & Footer",
-      },
-      {
-        key: TAB_PAGE_FORMAT,
-        label: "Page Format",
-      },
-    ];
-    if (isMedicalCertificate) {
-      return tabs.filter((tab) => tab.key !== TAB_FORMAT_STYLE);
-    }
-    return tabs;
-  }, [isMedicalCertificate, moduleType]);
+  const TabsPrintSetting = [
+    {
+      key: TAB_FORMAT_STYLE,
+      label: getModuleTitle(),
+    },
+    {
+      key: TAB_HEADER_FOOTER,
+      label: "Header & Footer",
+    },
+    {
+      key: TAB_PAGE_FORMAT,
+      label: "Page Format",
+    },
+  ];
 
   const documentType = getDocumentType();
 
@@ -354,16 +345,8 @@ function IPDConfigurePrintSetting({ moduleType, data }) {
     fileType: "fileFooter",
     settingsPath: ["headerFooter", "footer", "footerImg"],
   });
-  const usesUploadedLetterhead =
-    currentSettings?.headerFooter?.letterHeadFormat === LETTERHEAD_FORMATS.UPLOAD;
-  const configuredFooterImg = usesUploadedLetterhead
-    ? currentSettings?.headerFooter?.footer?.footerImg
-    : null;
   const footerReady =
-    !configuredFooterImg ||
-    (Boolean(resolvedFooterImg) &&
-      typeof fileFooter?.renderedFooterImageHeight === "number" &&
-      fileFooter.renderedFooterImageHeight > 0);
+    !resolvedFooterImg || fileFooter?.renderedFooterImageHeight != null;
   const resolvedLogo = useResolvedAssetUrl({
     moduleType,
     assetKey: "logo",
@@ -375,19 +358,12 @@ function IPDConfigurePrintSetting({ moduleType, data }) {
   const settingsWithResolvedAssets = React.useMemo(() => {
     if (!currentSettings) return currentSettings;
     const next = JSON.parse(JSON.stringify(currentSettings));
-    if (!next.headerFooter) next.headerFooter = {};
-    if (!next.headerFooter.header) next.headerFooter.header = {};
-    if (!next.headerFooter.footer) next.headerFooter.footer = {};
-
-    if (!usesUploadedLetterhead) {
-      next.headerFooter.header.headerImg = "";
-      next.headerFooter.footer.footerImg = "";
-    } else if (resolvedHeaderImg) {
+    if (resolvedHeaderImg) {
       if (!next.headerFooter) next.headerFooter = {};
       if (!next.headerFooter.header) next.headerFooter.header = {};
       next.headerFooter.header.headerImg = resolvedHeaderImg;
     }
-    if (usesUploadedLetterhead && resolvedFooterImg) {
+    if (resolvedFooterImg) {
       if (!next.headerFooter) next.headerFooter = {};
       if (!next.headerFooter.footer) next.headerFooter.footer = {};
       next.headerFooter.footer.footerImg = resolvedFooterImg;
@@ -398,13 +374,7 @@ function IPDConfigurePrintSetting({ moduleType, data }) {
       next.headerFooter.header.logo = resolvedLogo;
     }
     return next;
-  }, [
-    currentSettings,
-    usesUploadedLetterhead,
-    resolvedHeaderImg,
-    resolvedFooterImg,
-    resolvedLogo,
-  ]);
+  }, [currentSettings, resolvedHeaderImg, resolvedFooterImg, resolvedLogo]);
 
   const settingsWithFooterDimensions = React.useMemo(() => {
     if (!settingsWithResolvedAssets) return settingsWithResolvedAssets;
@@ -428,7 +398,6 @@ function IPDConfigurePrintSetting({ moduleType, data }) {
     fileFooter?.renderedFooterImageHeight,
     fileFooter?.showFile,
   ]);
-
   const sanitizedSettingsWithFooterDimensions = React.useMemo(
     () => sanitizePrintSettingsForPdf(settingsWithFooterDimensions),
     [settingsWithFooterDimensions]
@@ -443,59 +412,58 @@ function IPDConfigurePrintSetting({ moduleType, data }) {
       const jobId = ++previewJobRef.current;
       setIsPreviewGenerating(true);
 
+      const PDF_TIMEOUT_MS = 90000;
+      let timer;
       try {
-        const blob = await pdf(
-          <PDFGenerator
-            settings={settings}
-            data={data}
-            documentType={documentType}
-            patientData={resolvedPatientInfoRef.current}
-            frequencyList={frequencyList}
-            timingList={timingList}
-            isIpdDynamicDischargeHeadingEnabled={
-              documentType === "dischargeSummary" &&
-              isIpdDynamicDischargeHeadingEnabled
-            }
-          />
-        ).toBlob();
+        const blob = await Promise.race([
+          pdf(
+            <PDFGenerator
+              settings={settings}
+              data={data}
+              documentType={documentType}
+              patientData={resolvedPatientInfo}
+              frequencyList={frequencyList}
+              timingList={timingList}
+              isIpdDynamicDischargeHeadingEnabled={
+                documentType === "dischargeSummary" &&
+                isIpdDynamicDischargeHeadingEnabled
+              }
+            />
+          ).toBlob(),
+          new Promise((_, reject) => {
+            timer = setTimeout(
+              () =>
+                reject(
+                  new Error("Print preview timed out. Try again.")
+                ),
+              PDF_TIMEOUT_MS
+            );
+          }),
+        ]);
 
-        // Drop superseded jobs so only the latest render updates state
-        if (jobId !== previewJobRef.current) {
-          return;
-        }
+        if (jobId === previewJobRef.current) {
+          const nextUrl = URL.createObjectURL(blob);
 
-        const nextUrl = URL.createObjectURL(blob);
+          if (pdfUrlRef.current) {
+            URL.revokeObjectURL(pdfUrlRef.current);
+          }
 
-        if (pdfUrlRef.current) {
-          URL.revokeObjectURL(pdfUrlRef.current);
-        }
-
-        pdfUrlRef.current = nextUrl;
-        setPdfUrl(nextUrl);
-        if (isMedicalCertificate) {
-          dispatch(setCurrentSessionRx(nextUrl));
+          pdfUrlRef.current = nextUrl;
+          setPdfUrl(nextUrl);
         }
       } catch (error) {
         if (jobId === previewJobRef.current) {
           console.error("Error generating PDF:", error);
         }
       } finally {
+        if (timer) clearTimeout(timer);
         if (jobId === previewJobRef.current) {
           setIsPreviewGenerating(false);
         }
       }
     },
-    [
-      data,
-      dispatch,
-      documentType,
-      frequencyList,
-      isIpdDynamicDischargeHeadingEnabled,
-      isMedicalCertificate,
-      timingList,
-    ]
+    [data, documentType, frequencyList, resolvedPatientInfo, timingList, isIpdDynamicDischargeHeadingEnabled]
   );
-  makePDFUrlRef.current = makePDFUrl;
 
   useEffect(() => {
     if (!sanitizedSettingsWithFooterDimensions) return;
@@ -507,7 +475,7 @@ function IPDConfigurePrintSetting({ moduleType, data }) {
 
     previewDebounceRef.current = setTimeout(() => {
       previewDebounceRef.current = null;
-      makePDFUrlRef.current?.(sanitizedSettingsWithFooterDimensions);
+      makePDFUrl(sanitizedSettingsWithFooterDimensions);
     }, 400);
 
     return () => {
@@ -516,7 +484,7 @@ function IPDConfigurePrintSetting({ moduleType, data }) {
         previewDebounceRef.current = null;
       }
     };
-  }, [sanitizedSettingsWithFooterDimensions, footerReady, patientInfoKey]);
+  }, [sanitizedSettingsWithFooterDimensions, makePDFUrl, footerReady]);
 
   useEffect(() => {
     return () => {
@@ -535,7 +503,6 @@ function IPDConfigurePrintSetting({ moduleType, data }) {
         printSettings={getCurrentModuleSettings()}
         moduleType={moduleType}
         moduleTitle={getModuleTitle()}
-        returnPath={returnPath}
       />
       <div className={"w-100 bg-body wrapper2 over-flow-y-hidden"}>
         <Row justify="space-between">
@@ -545,14 +512,12 @@ function IPDConfigurePrintSetting({ moduleType, data }) {
               style={{ height: "calc(100vh - 60px)" }}
             >
               <Tabs
-                defaultActiveKey={
-                  isMedicalCertificate ? TAB_HEADER_FOOTER : TAB_FORMAT_STYLE
-                }
+                defaultActiveKey="1"
                 items={TabsPrintSetting}
                 onChange={onTabChange}
                 className="print-tabs"
               />
-              {!isMedicalCertificate && selectedTab === TAB_FORMAT_STYLE && (
+              {selectedTab === TAB_FORMAT_STYLE && (
                 <FormatStyleLayout
                   moduleType={moduleType}
                   formatSettings={getCurrentModuleSettings()?.formatStyle}

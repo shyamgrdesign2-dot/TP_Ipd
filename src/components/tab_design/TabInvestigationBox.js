@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useContext, useMemo } from "react";
-import { Input, Button, Drawer, Tabs, Select, Card, Spin, Segmented, Tooltip } from 'antd';
+import { Input, Button, Drawer, Tabs, Select, Card, Spin, Segmented, Tooltip, Checkbox, AutoComplete, message } from 'antd';
 
 import { LoadingOutlined } from "@ant-design/icons";
 import { useSelector, useDispatch } from "react-redux";
@@ -8,7 +8,7 @@ import { v4 as uuidv4 } from 'uuid';
 import CommonModal from '../../common/CommonModal';
 import alertIcon from '../../assets/images/alertIcon.svg';
 import CashManagerContext from '../../context/CashManagerContext';
-import { errorMessage, removeBeforeWhiteSpace } from "../../utils/utils";
+import { errorMessage, onlyNumberFormat, removeBeforeWhiteSpace } from "../../utils/utils";
 import Investigationicon from "../../assets/images/Lab.svg";
 import {
     addTemplate,
@@ -16,6 +16,9 @@ import {
     deleteTemplate,
     getInvestigationTemplates,
     getFrequentlySearchedInvestigation,
+    fetchGenxInvestigationAccessToken,
+    clearInvestigationOptions,
+    getDurationUomLookup,
 } from "../../redux/investigationSlice";
 
 import TabInvestigationSearch from "../../components/tab_design/TabInvestigationSearch";
@@ -24,11 +27,19 @@ import { SortableContainer, SortableElement } from 'react-sortable-hoc';
 import DifferentialDiagnosis from "../DifferentialDiagnosis";
 import { setIsLabTestBox } from "../../redux/ddxSlice";
 
-function TabInvestigationBox({handleDDxDrawer, generatedDDx, investigationData: propInvestigationData, setInvestigationData: propSetInvestigationData, diagnosisData: propDiagnosisData}) {
+const RECURRING_DURATION_OPTIONS = [
+    { value: "Day(s)", label: "Days" },
+    { value: "Week(s)", label: "Weeks" },
+    { value: "Month(s)", label: "Months" },
+    { value: "Year(s)", label: "Years" },
+];
+
+function TabInvestigationBox({handleDDxDrawer, generatedDDx, investigationData: propInvestigationData, setInvestigationData: propSetInvestigationData, diagnosisData: propDiagnosisData, isIpd = false}) {
 
     const {
         selectedInvestigationList,
         parentOptionsList,
+        durationUomLookup,
         templates,
         loading,
     } = useSelector((state) => state.investigation);
@@ -96,6 +107,7 @@ function TabInvestigationBox({handleDDxDrawer, generatedDDx, investigationData: 
     const [isModalOpen1, setIsModalOpen1] = useState(false);
     const [removeTemplateId, setRemoveTemplateId] = useState(null);
     const [saveDrawer, setSaveDrawer] = useState(false);
+    const [recurringDurationOptions, setRecurringDurationOptions] = useState([]);
 
     const [inputTemplateName, setInputTemplateName] = useState(null);
     const TAB_ADD_TEMPLATE = 1;
@@ -119,7 +131,87 @@ function TabInvestigationBox({handleDDxDrawer, generatedDDx, investigationData: 
 
     useEffect(() => {
         dispatch(getInvestigationTemplates());
-        dispatch(getFrequentlySearchedInvestigation());
+        if (isIpd) {
+            dispatch(clearInvestigationOptions());
+            dispatch(fetchGenxInvestigationAccessToken());
+            dispatch(getDurationUomLookup());
+        } else {
+            dispatch(getFrequentlySearchedInvestigation());
+        }
+    }, []);
+
+    const recurringFrequencyOptions = useMemo(() => {
+        const lookupList = Array.isArray(durationUomLookup) ? durationUomLookup : [];
+
+        return lookupList
+            .map((item) => {
+                const id =
+                    item?.lookUpId ??
+                    item?.lookupId ??
+                    item?.lookup_id ??
+                    item?.id ??
+                    item?.value ??
+                    item?.code ??
+                    item?.lookupCode;
+                const code =
+                    item?.lookupCode ??
+                    item?.lookup_code ??
+                    item?.code ??
+                    item?.durationUomCode ??
+                    "";
+                const label =
+                    item?.lookupName ??
+                    item?.lookup_name ??
+                    item?.name ??
+                    item?.label ??
+                    item?.durationUomName ??
+                    code ??
+                    "";
+
+                return {
+                    value: JSON.stringify({ id, code, label }),
+                    label,
+                };
+            })
+            .filter((option) => option.label);
+    }, [durationUomLookup]);
+
+    const getRecurringDurationOptions = useCallback((query = "") => {
+        const durationValue = onlyNumberFormat(query);
+
+        if (!durationValue) return [];
+
+        return RECURRING_DURATION_OPTIONS.map((option) => ({
+            key: `${durationValue || "base"}-${option.value}`,
+            value: durationValue ? `${durationValue} ${option.value}` : option.value,
+            label: <>{`${durationValue} ${option.label}`}</>,
+        }));
+    }, []);
+
+    const onRecurringIntegerKeyDown = useCallback((e) => {
+        const allowedKeys = [
+            "Backspace",
+            "Delete",
+            "ArrowLeft",
+            "ArrowRight",
+            "ArrowUp",
+            "ArrowDown",
+            "Tab",
+            "Enter",
+            "Home",
+            "End",
+        ];
+
+        if (
+            allowedKeys.includes(e.key) ||
+            ((e.metaKey || e.ctrlKey) && ["a", "c", "v", "x"].includes(e.key.toLowerCase()))
+        ) {
+            return;
+        }
+
+        if (!/^\d$/.test(e.key)) {
+            e.preventDefault();
+        }
     }, []);
 
     useEffect(() => {
@@ -128,8 +220,7 @@ function TabInvestigationBox({handleDDxDrawer, generatedDDx, investigationData: 
     }, [templates]);
 
     const onRemoveRow = (index) => {
-        investigationData.splice(index, 1);
-        setInvestigationData((prev) => [...prev]);
+        setInvestigationData(investigationData.filter((_, itemIndex) => itemIndex !== index));
         setSelectedIndex(null)
     };
 
@@ -147,15 +238,15 @@ function TabInvestigationBox({handleDDxDrawer, generatedDDx, investigationData: 
             window.Moengage.track_event("investigation_select", {
                 "value": e.investigation_name
             });
-            investigationData.push({
+            const nextInvestigationData = [...investigationData, {
                 ...e,
                 note: "",
-            });
-            setInvestigationData((prev) => [...prev]);
-            setSelectedIndex(investigationData.length - 1);
+            }];
+            setInvestigationData(nextInvestigationData);
+            setSelectedIndex(nextInvestigationData.length - 1);
             handleDrawerParent()
         },
-        [investigationData, selectedIndex, parentDrawer]
+        [investigationData, setInvestigationData, handleDrawerParent]
     );
 
     // Handle Child Drawer
@@ -340,24 +431,54 @@ function TabInvestigationBox({handleDDxDrawer, generatedDDx, investigationData: 
     //     );
     // }, [investigationData]);
 
+    const getChipDetails = (item = {}) => {
+        const details = [];
+
+        if (item.isRecurringService) {
+            const frequency = [
+                item.recurringIntervalValue,
+                item.recurringIntervalUnitName,
+            ].filter(Boolean).join(" ");
+            const recurringParts = [
+                frequency ? `Every ${frequency}` : "",
+                item.recurringDuration ? `Till ${item.recurringDuration}` : "",
+            ].filter(Boolean);
+
+            details.push(`Recurring: ${recurringParts.join(" | ") || "true"}`);
+        }
+
+        if (item.note) {
+            details.push(item.note);
+        }
+
+        if (!details.length) {
+            details.push("Add Details");
+        }
+
+        return details.join(" • ");
+    };
+
+    const getChipWidth = (item = {}) => {
+        const contentLength = `${item.investigation_name || ""} ${getChipDetails(item)}`.length;
+        return `${Math.min(Math.max(contentLength * 8.5, 170), 440)}px`;
+    };
+
     const SortableItem = SortableElement(({ item }) => (
         <div
             style={{
-                width: item.investigation_name.length > 12 && item.investigation_name.length < 24
-                    ? `${item.investigation_name.length * 10.5}px`
-                    : item.investigation_name.length >= 24
-                        ? '256px'
-                        : '150px'
+                width: getChipWidth(item),
+                maxWidth: "100%",
             }}
-            className={"d-flex align-items-center justify-content-between text-truncate closable-chips closable-chips-active"}
+            className={"d-flex align-items-center justify-content-between closable-chips closable-chips-active"}
         >
-            <div className="text-truncate p-2" onClick={() => handleDrawerChild(item)}>
-                <div className="text-truncate">{item.investigation_name}
-                    {item.note ? (
-                        <div className="text-truncate small">{item.note}</div>
-                    ) : (
-                        <div className="text-truncate small">Add Details</div>
-                    )}
+            <div className="p-2 flex-grow-1" style={{ minWidth: 0 }} onClick={() => handleDrawerChild(item)}>
+                <div>
+                    <div style={{ whiteSpace: "normal", lineHeight: "20px" }}>
+                        {item.investigation_name}
+                    </div>
+                    <div className="small" style={{ whiteSpace: "normal", lineHeight: "18px" }}>
+                        {getChipDetails(item)}
+                    </div>
                 </div>
             </div>
             <Button type="text" className="rounded-0 btn-close-chips" onClick={() => onRemoveRow(item.index)}>
@@ -533,10 +654,83 @@ function TabInvestigationBox({handleDDxDrawer, generatedDDx, investigationData: 
         [childDrawerData]
     );
 
+    const onChangeRecurringService = useCallback(
+        (e) => {
+            const checked = e.target.checked;
+            setChildDrawerData({
+                ...childDrawerData,
+                isRecurringService: checked,
+                recurringIntervalValue: checked ? childDrawerData?.recurringIntervalValue || "" : "",
+                recurringIntervalUnit: checked ? childDrawerData?.recurringIntervalUnit || "" : "",
+                recurringIntervalUnitName: checked ? childDrawerData?.recurringIntervalUnitName || "" : "",
+                recurringDuration: checked ? childDrawerData?.recurringDuration || "" : "",
+            });
+        },
+        [childDrawerData]
+    );
+
+    const onChangeRecurringIntervalValue = useCallback(
+        (e) => {
+            setChildDrawerData({
+                ...childDrawerData,
+                recurringIntervalValue: onlyNumberFormat(e.target.value),
+            });
+        },
+        [childDrawerData]
+    );
+
+    const onChangeRecurringIntervalUnit = useCallback(
+        (value) => {
+            const unit = value ? JSON.parse(value) : {};
+            setChildDrawerData({
+                ...childDrawerData,
+                recurringIntervalUnit: unit.id || "",
+                recurringIntervalUnitName: unit.label || "",
+            });
+        },
+        [childDrawerData]
+    );
+
+    const onSearchRecurringDuration = useCallback(
+        (query) => {
+            setRecurringDurationOptions(getRecurringDurationOptions(query));
+            setChildDrawerData({
+                ...childDrawerData,
+                recurringDuration: onlyNumberFormat(query),
+            });
+        },
+        [childDrawerData, getRecurringDurationOptions]
+    );
+
+    const onChangeRecurringDuration = useCallback(
+        (value) => {
+            setChildDrawerData({
+                ...childDrawerData,
+                recurringDuration: value || "",
+            });
+        },
+        [childDrawerData]
+    );
+
     const updateChild = (item) => {
+        if (
+            item?.isRecurringService &&
+            (!String(item?.recurringIntervalValue || "").trim() ||
+                !String(item?.recurringIntervalUnit || "").trim() ||
+                !String(item?.recurringDuration || "").trim())
+        ) {
+            message.warning("Please fill recurring frequency and recurring till for recurring lab investigations.");
+            return;
+        }
+
         const { index, ...updatedReqData } = item;
-        investigationData[item.index] = { ...investigationData[item.index], ...updatedReqData };
-        setInvestigationData((prev) => [...prev]);
+        setInvestigationData(
+            investigationData.map((investigation, investigationIndex) =>
+                investigationIndex === index
+                    ? { ...investigation, ...updatedReqData }
+                    : investigation
+            )
+        );
         handleDrawerChild()
     }
 
@@ -559,12 +753,78 @@ function TabInvestigationBox({handleDDxDrawer, generatedDDx, investigationData: 
                         </div>
                     </Card>
                     <div className="p-4">
+                        {isIpd && (
+                            <div className="mb-3">
+                                <Checkbox
+                                    checked={Boolean(childDrawerData.isRecurringService)}
+                                    onChange={onChangeRecurringService}
+                                >
+                                    Recurring Service
+                                </Checkbox>
+                                <div className="d-flex mt-3">
+                                    <Input
+                                        disabled={!childDrawerData.isRecurringService}
+                                        value={childDrawerData.recurringIntervalValue}
+                                        placeholder="Every"
+                                        inputMode="numeric"
+                                        className="me-2"
+                                        style={{
+                                            width: 96,
+                                            height: 41,
+                                            borderRadius: 6,
+                                            textAlign: "center",
+                                            background: childDrawerData.isRecurringService ? "#fff" : "#f5f5f5",
+                                        }}
+                                        onKeyDown={onRecurringIntegerKeyDown}
+                                        onChange={onChangeRecurringIntervalValue}
+                                    />
+                                    <Select
+                                        allowClear
+                                        disabled={!childDrawerData.isRecurringService}
+                                        value={childDrawerData.recurringIntervalUnitName || undefined}
+                                        placeholder="Unit"
+                                        options={recurringFrequencyOptions}
+                                        className="autocomplete-custom w-100 inputheight41"
+                                        onChange={onChangeRecurringIntervalUnit}
+                                    />
+                                </div>
+                                <AutoComplete
+                                    allowClear
+                                    disabled={!childDrawerData.isRecurringService}
+                                    value={childDrawerData.recurringDuration || ""}
+                                    placeholder="Recurring Till"
+                                    options={recurringDurationOptions}
+                                    filterOption={false}
+                                    defaultOpen={false}
+                                    className="autocomplete-custom w-100 inputheight41 mt-3"
+                                    onFocus={() => setRecurringDurationOptions([])}
+                                    onKeyDown={onRecurringIntegerKeyDown}
+                                    onSearch={onSearchRecurringDuration}
+                                    onSelect={onChangeRecurringDuration}
+                                    onClear={() => onChangeRecurringDuration("")}
+                                />
+                            </div>
+                        )}
                         <Input.TextArea value={childDrawerData.note !== undefined && childDrawerData.note} placeholder="Enter any specific details here" className="textareaPlaceholder" rows={3} onChange={onChangeInputNoteChild} />
                     </div>
                 </>
             )
         );
-    }, [childDrawer, childDrawerData]);
+    }, [
+        childDrawer,
+        childDrawerData,
+        getRecurringDurationOptions,
+        isIpd,
+        onChangeInputNoteChild,
+        onChangeRecurringDuration,
+        onChangeRecurringIntervalUnit,
+        onChangeRecurringIntervalValue,
+        onChangeRecurringService,
+        onRecurringIntegerKeyDown,
+        onSearchRecurringDuration,
+        recurringDurationOptions,
+        recurringFrequencyOptions,
+    ]);
 
     const showHideClearData = useCallback(() => {
         setIsModalOpen1(!isModalOpen1);
@@ -650,7 +910,7 @@ function TabInvestigationBox({handleDDxDrawer, generatedDDx, investigationData: 
                     { filteredDdxInvestigationOptionsList?.length > 0 && <DifferentialDiagnosis handleDDxDrawer={handleDDxDrawer} ddxOptionsList={filteredDdxInvestigationOptionsList} onSelectParent={onSelectParent} />}
                 </div>
                 <Drawer closeIcon={false} placement="right" onClose={handleDrawerParent} open={parentDrawer || isLabTestBox} width={'100%'} className="searchdrawer-content">
-                    {(parentDrawer || isLabTestBox) && (<TabInvestigationSearch passIndex={isLabTestBox ? investigationData?.length - 1 : selectedIndex} onClose={handleDrawerParent} ddxOptionsList={filteredDdxInvestigationOptionsList} investigationData={investigationData} setInvestigationData={setInvestigationData} />)}
+                    {(parentDrawer || isLabTestBox) && (<TabInvestigationSearch passIndex={isLabTestBox ? investigationData?.length - 1 : selectedIndex} onClose={handleDrawerParent} ddxOptionsList={filteredDdxInvestigationOptionsList} investigationData={investigationData} setInvestigationData={setInvestigationData} isIpd={isIpd} />)}
                 </Drawer>
                 <div className="d-flex flex-wrap p-14-pb0 overflow-hidden" style={{ maxHeight: '114px' }}>
                     {parentOptionsList.length > 0 &&

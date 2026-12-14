@@ -1,0 +1,63 @@
+/* FilledByStrip: one band under the form header. Field labels are visually hidden (still
+   announced). The band stays one line. */
+.strip {
+  container: filled-by / inline-size;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: var(--tesseract-space-2);
+  min-width: 0;
+}
+
+.controls label,
+.controls [data-kit="select-field"] [class*="_label_"]:not(button *) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.controls > div {
+  gap: 0;
+}
+
+.date {
+  width: 168px;
+}
+
+.time {
+  width: 140px;
+}
+
+.period {
+  width: 140px;
+}
+
+/* Narrow form (iPad portrait, split view): still one line (owner, 09-Dec-2026). The pickers
+   shrink to fit and the "Being filled by" words drop visually (still announced) before anything
+   wraps; the name and role tag stay. */
+@container filled-by (width < 760px) {
+  /* Pickers keep the width their text needs; the "who" side gives way first. */
+  .controls {
+    flex: none;
+  }
+  .date { width: 150px; }
+  .time { width: 128px; }
+  .period { width: 136px; }
+}
+
+@container filled-by (width < 680px) {
+  .strip > p > span:first-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

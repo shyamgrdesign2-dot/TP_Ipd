@@ -1,0 +1,191 @@
+/* IPD control adapter. HMS V3 ListToolbar uses Tesseract sm controls (36px),
+   while the actual Tesseract Header defaults to 62px. Forms retain their
+   established 72px remote-layout offset; no editor tree or values are replaced. */
+@media screen {
+  .controlsScope {
+    --ipd-toolbar-control: var(--tesseract-size-36);
+
+    [data-ipd-shell-content] { height: 100% !important; }
+
+    [data-ipd-shell] :global(.portal-header) {
+      height: 62px !important;
+      min-height: 62px !important;
+      padding: 0 var(--tesseract-space-4) !important;
+      border-bottom: 1px solid var(--tesseract-border-soft);
+      background: var(--tesseract-bg-surface);
+      :global(.navbar-nav) { flex-direction: row; gap: var(--tesseract-space-3); }
+      :global(.ant-select) { height: var(--tesseract-size-36); }
+      :global(.ant-select-selector) {
+        border-radius: var(--tesseract-radius-8) !important;
+        border-color: var(--tesseract-border-soft) !important;
+        box-shadow: none !important;
+      }
+      [class*="_title_"] {
+        font-family: var(--tesseract-font-heading) !important;
+        font-size: var(--tesseract-text-h5) !important;
+        font-weight: var(--tesseract-weight-medium) !important;
+      }
+    }
+
+    :global(.inpatients-main) :global(.filters) {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--tesseract-space-3);
+      margin: 0 0 var(--tesseract-space-3);
+      > div:first-child { flex: 1 100 320px; min-width: 160px; max-width: 30rem; }
+      > div:last-child { flex: 0 1 auto; margin-left: auto; }
+      > div:last-child > div { gap: var(--tesseract-space-2) !important; }
+    }
+
+    :global(.inpatients-main) :global(.ipd-search-input) {
+      width: 100% !important;
+      max-width: none !important;
+      height: auto !important;
+      min-height: 0 !important;
+      padding: 0 !important;
+      border: 0 !important;
+      box-shadow: none !important;
+      background: transparent !important;
+      [class*="_fieldRow_"] {
+        min-height: var(--ipd-toolbar-control);
+        height: var(--ipd-toolbar-control);
+        border-radius: var(--tesseract-radius-8);
+      }
+      input {
+        font-family: var(--tesseract-font-body) !important;
+        font-size: var(--tesseract-text-body-sm) !important;
+        font-weight: var(--tesseract-weight-regular) !important;
+        text-overflow: ellipsis;
+        min-width: 0;
+        padding-block: 0 !important;
+      }
+    }
+
+    :global(.inpatients-main) :global(.filter-dropdown) :global(.filter-select),
+    :global(.inpatients-main) :global(.massage-date-wrapper) > [role="button"],
+    :global(.billing-content-header) > :global(.ant-btn):not(:global(.ant-btn-primary), :global(.ant-btn-dangerous)) {
+      box-sizing: border-box;
+      min-height: var(--ipd-toolbar-control) !important;
+      height: var(--ipd-toolbar-control) !important;
+      padding: 0 var(--tesseract-space-3) !important;
+      border: 1px solid var(--tesseract-border-soft) !important;
+      border-radius: var(--tesseract-radius-8) !important;
+      background: var(--tesseract-bg-surface) !important;
+      box-shadow: none !important;
+      color: var(--tesseract-fg-primary) !important;
+      font-family: var(--tesseract-font-body) !important;
+      font-size: var(--tesseract-text-body-sm) !important;
+      font-weight: var(--tesseract-weight-regular) !important;
+      line-height: var(--tesseract-text-body-sm-lh) !important;
+      gap: var(--tesseract-space-2);
+      &:hover { background: var(--tesseract-bg-surface-hover) !important; border-color: var(--tesseract-slate-300) !important; }
+      &:focus-visible { outline: 2px solid var(--tesseract-border-focus); outline-offset: 2px; }
+      &:global(.filter-active) {
+        background: var(--tesseract-bg-selected) !important;
+        border-color: transparent !important;
+        color: var(--tesseract-fg-link) !important;
+      }
+    }
+
+    :global(.inpatients-main) :global(.massage-date-wrapper) {
+      min-height: var(--ipd-toolbar-control) !important;
+      height: var(--ipd-toolbar-control) !important;
+      border: 0 !important;
+      :global(.massage-input) { opacity: 0; pointer-events: none; }
+      :global(.date-placeholder) { color: var(--tesseract-fg-tertiary) !important; }
+    }
+
+    :global(.filter-dropdown) :global(.dropdown-content) {
+      border: 1px solid var(--tesseract-border-soft);
+      border-radius: var(--tesseract-radius-12);
+      box-shadow: var(--tesseract-shadow-md);
+      :global(.filter-header) { color: var(--tesseract-fg-secondary) !important; font-weight: var(--tesseract-weight-regular) !important; }
+      :global(.item.selected) { background: var(--tesseract-bg-selected) !important; }
+      :global(.item-name) { font-weight: var(--tesseract-weight-regular) !important; }
+      :global(.search-container) input {
+        height: var(--tesseract-size-36);
+        padding: 0 var(--tesseract-space-3);
+        color: var(--tesseract-fg-primary) !important;
+        box-shadow: none;
+        border-color: var(--tesseract-border-soft);
+      }
+    }
+
+    // Patient identity chrome stays distinct from document content.
+    :global(.patient-details-header) {
+      min-height: 62px;
+      height: auto;
+      background: var(--tesseract-bg-surface);
+      border-bottom: 1px solid var(--tesseract-border-soft);
+      :global(.header-pills) { gap: var(--tesseract-space-2); }
+      :global(.header-pills) > * {
+        border-radius: var(--tesseract-radius-8);
+        font-size: var(--tesseract-text-body-xs) !important;
+        font-weight: var(--tesseract-weight-regular) !important;
+      }
+    }
+
+    [data-ipd-clinical-form="editable"] {
+      :global(.lm-patient-details-header) {
+        min-height: calc(var(--tesseract-space-16) + var(--tesseract-space-2));
+        padding-inline: var(--tesseract-space-4);
+        background: var(--tesseract-bg-surface);
+        border-bottom: 1px solid var(--tesseract-border-soft);
+      }
+      :global(.patient-section) {
+        :global(.ant-input):not(textarea), :global(.ant-input-affix-wrapper),
+        :global(.ant-select-single) :global(.ant-select-selector), :global(.ant-picker) {
+          min-height: var(--tesseract-size-42);
+          border: 1px solid var(--tesseract-border-soft);
+          border-radius: var(--tesseract-radius-8) !important;
+          background: var(--tesseract-bg-surface);
+          box-shadow: none;
+          font-family: var(--tesseract-font-body) !important;
+          font-size: var(--tesseract-text-body-sm) !important;
+          font-weight: var(--tesseract-weight-regular) !important;
+        }
+        :global(.ant-input-affix-wrapper) > :global(.ant-input) { min-height: 0; border: 0; }
+        :global(.ant-input):focus, :global(.ant-input-affix-wrapper-focused), :global(.ant-picker-focused) {
+          border-color: var(--tesseract-border-focus);
+          box-shadow: 0 0 0 2px var(--tesseract-blue-100);
+        }
+        :global(.ant-input-disabled), :global(.ant-select-disabled) :global(.ant-select-selector) {
+          background: var(--tesseract-bg-page-subtle);
+          color: var(--tesseract-fg-disabled);
+        }
+      }
+    }
+
+    @media (pointer: coarse) {
+      --ipd-toolbar-control: calc(var(--tesseract-size-22) * 2);
+    }
+    @media (max-width: 560px) {
+      :global(.inpatients-main) :global(.filters) > div:first-child { flex-basis: 100%; max-width: none; }
+      :global(.inpatients-main) :global(.filters) > div:last-child { flex-basis: 100%; margin-left: 0; }
+      [data-ipd-shell] :global(.portal-header) { padding-inline: var(--tesseract-space-2) !important; }
+    }
+  }
+}
+
+@media screen {
+  .controlsScope {
+    button[data-variant="solid"][data-theme="primary"]:not([data-surface="dark"]), :global(.ant-btn-primary) {
+      color: var(--tesseract-slate-0) !important;
+      span, [data-tp-icon] { color: inherit !important; }
+    }
+    :global(.filter-actions) :global(.apply-filter) { background: var(--tesseract-blue-500) !important; }
+    :global(.clear-filter) { color: var(--tesseract-fg-error) !important; span { color: inherit !important; } }
+    :global(.filter-select.filter-active) { border-color: transparent !important; }
+  }
+}
+
+@media screen {
+ // Explicit specificity boundary against deeply nested legacy important color rules.
+ .controlsScope.controlsScope.controlsScope.controlsScope {
+   button[data-variant="solid"][data-theme="primary"]:not([data-surface="dark"]) span { color: var(--tesseract-slate-0) !important; }
+   :global(.clear-filter), :global(.clear-filter) span { color: var(--tesseract-error-500) !important; }
+   [data-ipd-filter-chip] { border: 0 !important; box-shadow: none !important; color: var(--tesseract-fg-link) !important; background: var(--tesseract-bg-brand-soft) !important; }
+   :global(.patientProfile), :global(.patientProfile) span { color: var(--tesseract-slate-700) !important; }
+ }
+}

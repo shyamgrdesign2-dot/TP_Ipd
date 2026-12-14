@@ -3,12 +3,15 @@ import { Drawer, Button, Spin } from "antd";
 import { Document, Page, pdfjs } from "react-pdf";
 import { pdf } from "@react-pdf/renderer";
 import { PDFGenerator } from "../../../../components/PDFGenerator";
-import { isZydus } from "../../../../utils/utils";
+import { isGenxIntegratedIpdHospital } from "../../../../utils/utils";
 import { printModule, downloadModule } from "../../utils/printDownload";
 import { useResolvedPatientInfo } from "../../../../hooks/useTpmlReferenceId";
 import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import "./AdmissionDetailsDrawer.scss";
+import { Button as TesseractButton, TPIcon } from "@dhspl-tatvacare/tesseract-ui";
+import popupStyles from "../../presentation/IpdPopup.module.scss";
+import styles from "./ListDrawer.module.scss";
 import { isMobile } from "react-device-detect";
 
 // Configure PDF.js worker
@@ -27,6 +30,10 @@ const AdmissionDetailsDrawer = ({ open, onClose, patientData }) => {
   const { printSettings } = useSelector((state) => state.printSettings);
   const { frequencyList, timingList } = useSelector((state) => state.doctors);
   const resolvedPatientInfo = useResolvedPatientInfo(patientData);
+  // Contract v0.6 (2026-07-21) — per-step clearance display is OUT OF SCOPE; the v0.5 progress
+  // strip was removed. `clearances` may still land in the admission payload via the inbound
+  // /clearance/status call, but nothing renders it — only `billingCleared` drives behavior
+  // (watermark + DS lock), and that is consumed elsewhere.
 
   // Build admission details data for PDF
   const admissionDetailsData = useMemo(() => {
@@ -69,7 +76,7 @@ const AdmissionDetailsDrawer = ({ open, onClose, patientData }) => {
         mlcNumber: metadata?.mlcno === "0" ? "" : metadata?.mlcno || "",
 
        // Conditional logic
-        ...(isZydus()
+        ...(isGenxIntegratedIpdHospital()
           ? {
               // For Zydus show both AdmissionNo & MRNO
               admissionNo: patientData?.admissionNo || "",
@@ -77,7 +84,7 @@ const AdmissionDetailsDrawer = ({ open, onClose, patientData }) => {
             }
           : {
               // For Non-Zydus show only AdmissionId
-              admissionId: patientData?.displayAdmissionId || "",
+              admissionId: patientData?.admissionId || "",
             }),
       },
       careTakerDetails: {
@@ -225,53 +232,52 @@ const AdmissionDetailsDrawer = ({ open, onClose, patientData }) => {
       onClose={onClose}
       open={open}
       width= {isMobile ? "100%" : "55%"}
-      className="admission-details-drawer"
+      rootClassName={popupStyles.scope}
+      className={`admission-details-drawer ${styles.drawer}`}
       closeIcon={false}
     >
       <div className="admission-details-drawer-container">
         {/* Header */}
         <div className="admission-details-header">
           <div className="header-left">
-            <div className="back-button" onClick={onClose}>
-              <i className="icon-right"></i>
-            </div>
             <div className="header-title">Admission Details</div>
           </div>
           <div className="header-actions">
-            {!isZydus() && (
+            {!isGenxIntegratedIpdHospital() && (
               <Button
                 type="text"
                 icon={
-                  <i className="icon-Edit ms-2" style={{ color: "#4b4ad5" }} />
+                  <i className="icon-Edit" />
                 }
                 onClick={handleEditClick}
+                aria-label="Edit" title="Edit"
                 className="header-action-btn"
               />
             )}
             <Button
               type="text"
               icon={
-                <i className="icon-Print ms-2" style={{ color: "#4b4ad5" }} />
+                <i className="icon-Print" />
               }
               onClick={handlePrintClick}
+              aria-label="Print" title="Print"
               disabled={!printBlob && !pdfUrl}
               className="header-action-btn"
             />
             <Button
               type="text"
               icon={
-                <i
-                  className="icon-download ms-2"
-                  style={{ color: "#4b4ad5" }}
-                />
+                <i className="icon-download" />
               }
               onClick={handleDownloadClick}
+              aria-label="Download" title="Download"
               disabled={!pdfUrl}
               className="header-action-btn"
             />
+            <TesseractButton variant="ghost" theme="neutral" size="sm" className={styles.close} aria-label="Close" title="Close"
+            icon={<TPIcon name="close-square" variant="bold" size={24} />} onClick={onClose} />
           </div>
         </div>
-
         {/* PDF Preview */}
         <div className="admission-details-content">
           {loading ? (
@@ -325,4 +331,3 @@ const AdmissionDetailsDrawer = ({ open, onClose, patientData }) => {
 };
 
 export default AdmissionDetailsDrawer;
-

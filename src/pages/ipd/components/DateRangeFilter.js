@@ -1,5 +1,9 @@
+import popupStyles from "../presentation/IpdPopup.module.scss";
 import React, { useMemo, useRef, useEffect } from "react";
-import { DatePicker, Button } from "antd";
+import { DatePicker } from "antd";
+import { Button, TPIcon } from "@dhspl-tatvacare/tesseract-ui";
+import styles from "../presentation/IpdFilters.module.scss";
+import { ipdPickerAlignment } from "../presentation/ipdPickerAlignment";
 import dayjs from "dayjs";
 import './DateRangeFilter.scss';
 const { RangePicker } = DatePicker;
@@ -8,7 +12,7 @@ const DATE_FORMAT = "YYYY-MM-DD";
 const DISPLAY_FORMAT = "DD-MM-YYYY";
 
 const DateRangeFilter = ({
-  dateRange,
+  dateRange: inputDateRange,
   dateStatus,
   isOpen,
   onRangeChange,
@@ -20,6 +24,11 @@ const DateRangeFilter = ({
   wrapperClassName = "",
 }) => {
   const containerRef = useRef(null);
+  // Some existing consumers store the same applied range as a tuple. Normalize
+  // only presentation; onRangeChange continues receiving the original picker args.
+  const dateRange = useMemo(() => Array.isArray(inputDateRange)
+    ? (inputDateRange[0] && inputDateRange[1] ? { startDate: inputDateRange[0], endDate: inputDateRange[1] } : null)
+    : inputDateRange, [inputDateRange]);
 
   // Handle clicks outside the component to close the calendar
   useEffect(() => {
@@ -114,7 +123,7 @@ const DateRangeFilter = ({
 
   // Compute picker value - kept as useMemo for performance
   const pickerValue = useMemo(() => {
-    if (!dateRange || dateRange.startDate === dateRange.endDate) {
+    if (!dateRange) {
       return null;
     }
 
@@ -128,28 +137,24 @@ const DateRangeFilter = ({
     <div
       ref={containerRef}
       className={`massage-date-wrapper ${wrapperClassName}`}
+      onKeyDown={(event) => {
+        if (!isOpen || event.key !== "Escape") return;
+        event.stopPropagation();
+        onToggleModal();
+        containerRef.current?.querySelector("[data-ipd-filter-trigger]")?.focus();
+      }}
     >
-      <div
-        className={`fs-14 h-100 w-100 d-flex align-items-center justify-content-center ${className} ${
-          dateRange ? "filter-active" : ""
-        }`}
+      <Button
+        variant="solid" theme="neutral" size="sm"
+        className={`${styles.trigger} ${className} ${dateRange ? "filter-active" : ""}`}
+        data-ipd-filter-trigger="" data-ipd-filter-kind="date" data-applied={!!dateRange}
+        aria-haspopup="dialog" aria-expanded={isOpen} aria-label={formatDateRange()}
         onClick={onToggleModal}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            onToggleModal();
-          }
-        }}
+        leftIcon={<TPIcon name="calendar-2" size={16} />}
+        rightIcon={<TPIcon name="chevron-down" size={16} className={styles.chevron} />}
       >
-        <i className="me-2 fs-18 icon-calendar" aria-hidden="true" />
-        <span>
-          <span className={!dateRange ? "date-placeholder" : ""}>
-            {formatDateRange()}
-          </span>
-        </span>
-      </div>
+        {!dateRange && placeholder === "Filter by Admitted Date" ? <><span className={styles.dateFull}>{placeholder}</span><span className={styles.dateCompact}>Admitted date</span></> : formatDateRange()}
+      </Button>
 
       <RangePicker
         disabledDate={disabledDate}
@@ -157,12 +162,14 @@ const DateRangeFilter = ({
         presets={rangePresets}
         format={DISPLAY_FORMAT}
         onChange={onRangeChange}
-        popupClassName="massage-date"
-        className="massage-input"
+        popupAlign={ipdPickerAlignment}
+        popupClassName={`massage-date ${popupStyles.scope} ${styles.rangePopup}`}
+        className={`massage-input ${styles.pickerAnchor}`}
         inputReadOnly
+        tabIndex={isOpen ? 0 : -1}
         value={pickerValue}
         renderExtraFooter={() => (
-          <div className="d-flex align-items-center justify-content-between py-1">
+          <div className={styles.rangeFooter}>
             <div>
               {dateRange ? (
                 <>
@@ -173,11 +180,11 @@ const DateRangeFilter = ({
                 "No dates selected"
               )}
             </div>
-            <div>
-              <button className="btn btn-text me-3 px-0" onClick={onCancel}>
+            <div className={styles.rangeActions}>
+              <Button size="sm" variant="link" theme="neutral" onClick={onCancel}>
                 <span className="clear-filter">Clear Filter</span>
-              </button>
-              <Button className="px-4" type="primary" onClick={onToggleModal}>
+              </Button>
+              <Button size="sm" variant="solid" theme="primary" onClick={onToggleModal}>
                 Apply Filter
               </Button>
             </div>

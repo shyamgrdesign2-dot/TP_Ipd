@@ -1,11 +1,13 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 
 import ApiInvestigation from "../api/services/ApiInvestigation";
+import { convertGenxInvestigationSearchResults } from "../utils/genxMedicationUtils";
 
 const initialState = {
   selectedInvestigationList: [],
   parentOptionsList: [],
   childOptionsList: [],
+  durationUomLookup: [],
   templates: [],
   loading: false,
   error: null,
@@ -86,9 +88,53 @@ export const searchInvestigation = createAsyncThunk(
   }
 );
 
+export const fetchGenxInvestigationAccessToken = createAsyncThunk(
+  "investigation/fetchGenxInvestigationAccessToken",
+  async () => {
+    return ApiInvestigation.fetchGenxAccessToken();
+  }
+);
+
+export const searchGenxInvestigation = createAsyncThunk(
+  "investigation/searchGenxInvestigation",
+  async (data, { rejectWithValue }) => {
+    try {
+      const result = await ApiInvestigation.searchGenxInvestigation(
+        data.searchQuery
+      );
+      return convertGenxInvestigationSearchResults(result);
+    } catch (error) {
+      return rejectWithValue({
+        visible: false,
+        message: error?.response?.data?.message,
+      });
+    }
+  }
+);
+
+export const getDurationUomLookup = createAsyncThunk(
+  "investigation/getDurationUomLookup",
+  async (_, { rejectWithValue }) => {
+    try {
+      return await ApiInvestigation.getDurationUomLookup();
+    } catch (error) {
+      return rejectWithValue({
+        visible: false,
+        message: error?.response?.data?.message,
+      });
+    }
+  }
+);
+
 const investigationSlice = createSlice({
   name: "investigation",
   initialState,
+  reducers: {
+    clearInvestigationOptions: (state) => {
+      state.parentOptionsList = [];
+      state.childOptionsList = [];
+    },
+  },
   extraReducers: (builder) => {
     builder
       .addCase(addTemplate.pending, (state) => {
@@ -162,8 +208,39 @@ const investigationSlice = createSlice({
         } else {
           state.childOptionsList = [];
         }
+      })
+      .addCase(fetchGenxInvestigationAccessToken.rejected, () => {})
+      .addCase(searchGenxInvestigation.fulfilled, (state, action) => {
+        if (action.meta.arg.type == "parent") {
+          state.parentOptionsList = action.payload;
+        } else {
+          state.childOptionsList = action.payload;
+        }
+      })
+      .addCase(searchGenxInvestigation.rejected, (state, action) => {
+        if (action.meta.arg.type == "parent") {
+          state.parentOptionsList = [];
+        } else {
+          state.childOptionsList = [];
+        }
+      })
+      .addCase(getDurationUomLookup.fulfilled, (state, action) => {
+        const payload = action.payload;
+        state.durationUomLookup =
+          payload?.data?.lookUpEntityList ||
+          payload?.data?.lookup ||
+          payload?.data?.content ||
+          payload?.data ||
+          payload?.lookUpEntityList ||
+          payload?.lookup ||
+          payload?.content ||
+          (Array.isArray(payload) ? payload : []);
+      })
+      .addCase(getDurationUomLookup.rejected, (state) => {
+        state.durationUomLookup = [];
       });
   },
 });
 
+export const { clearInvestigationOptions } = investigationSlice.actions;
 export default investigationSlice.reducer;

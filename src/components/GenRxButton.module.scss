@@ -22,7 +22,7 @@
   bottom: 0;
   z-index: -1; /* Behind the button content */
   border-radius: inherit; /* Match the button's border radius */
-  background: url('../assets/images/gen-rx-bg.gif') no-repeat center center; /* Your animated gradient */
+  background: url('../assets/images/gen-rx-bg.webp') no-repeat center center; /* Your animated gradient */
   background-size: cover; /* Scale the background */
   padding: 2px; /* Thickness of the border */
   -webkit-mask: 
@@ -101,7 +101,7 @@
   bottom: 0;
   z-index: -1;
   border-radius: inherit;
-  background: url('../assets/images/gen-rx-bg.gif') no-repeat center center;
+  background: url('../assets/images/gen-rx-bg.webp') no-repeat center center;
   background-size: cover;
   padding: 2px;
   -webkit-mask:

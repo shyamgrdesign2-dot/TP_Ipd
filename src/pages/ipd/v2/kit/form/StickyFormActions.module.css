@@ -1,0 +1,41 @@
+/* StickyFormActions: bottom bar, start content left, CTAs right, wraps on narrow widths. */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tesseract-space-2) var(--tesseract-space-3);
+  padding: var(--tesseract-space-3) var(--tesseract-space-3);
+  border-top: 1px solid var(--tesseract-border-neutral);
+  background: var(--tesseract-bg-surface);
+}
+
+.bar[data-sticky] {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+}
+
+.start {
+  display: flex;
+  align-items: center;
+  gap: var(--tesseract-space-2);
+  min-width: 0;
+  color: var(--v2-fg-meta) !important;
+  font-size: var(--v2-meta-size);
+}
+
+.end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--tesseract-space-2);
+  margin-left: auto;
+}
+
+@media (pointer: coarse) {
+  .end button {
+    min-height: var(--tesseract-size-42);
+  }
+}

@@ -1,18 +1,12 @@
-import React, { useState } from "react";
+import React from "react";
 import CollapsibleSummaryTracker from "./CollapsibleSummaryTracker";
 import "./styles.scss";
-import { IPD } from "../../../../../utils/locale";
-import { mapSectionsWithData } from "../../../../../utils/utils";
-import { useSelector } from "react-redux";
+import { useDischargeSummaryTrackerController } from "./useSummaryTrackerController";
 
 export const DischargeSummaryTracker = (props) => {
-  const dischargeSummaryState = useSelector((state) => state.dischargeSummary);
-  const [openId, setOpenId] = useState(null);
-
-  const sectionsWithData = mapSectionsWithData(
-    IPD.DEFAULT_DISCHARGE_SUMMARY_FORM_STRUCTURE,
-    props.data || dischargeSummaryState.actualDischargeSummaryData
-  );
+  // Behaviour (store read, open section, section mapping) lives in the shared controller.
+  const { openId, setOpenId, sectionsWithData } =
+    useDischargeSummaryTrackerController();
 
   return (
     <div className="sumtrack-full-container no-scrollbar">

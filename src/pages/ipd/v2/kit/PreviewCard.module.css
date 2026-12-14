@@ -1,0 +1,83 @@
+/* PreviewCard: record cluster on the DS SectionCard. `section.card` outranks the DS card class. */
+section.card {
+  --sc-radius: var(--v2-card-radius, var(--tesseract-radius-16));
+  /* Content never spills past the rounded corner (owner, 07-Dec-2026). */
+  overflow: clip;
+  corner-shape: squircle;
+  --sc-border: var(--v2-card-border, var(--tesseract-slate-200));
+  --sc-header-bg: var(--tesseract-slate-50);
+  --sc-pad: var(--v2-space, var(--tesseract-space-3));
+  box-shadow: none;
+  min-width: 0;
+}
+
+section.card > header {
+  container: v2-head / inline-size;
+  gap: var(--tesseract-space-1);
+  padding-block: var(--tesseract-space-2);
+}
+
+/* Title row: wraps instead of truncating; the actions keep the right edge. */
+section.card > header > div:first-child {
+  flex-wrap: wrap;
+  min-height: var(--v2-tap, var(--tesseract-size-36));
+  gap: var(--tesseract-space-2);
+}
+
+/* Title block keeps its own width (period + time tag never truncate); when the header actions
+   do not fit beside it (e.g. Written | Digital + Digitize on a narrow rail card) they drop to a
+   second row at the right edge instead. */
+section.card > header > div:first-child > :has(> h3) {
+  flex: 1 0 auto;
+  max-width: 100%;
+}
+
+/* Record icon (the DS icon chip is a span; the collapse toggle is a button and stays neutral). */
+section.card > header > div:first-child > span > [data-tp-icon] {
+  color: var(--tesseract-blue-500) !important;
+}
+
+section.card > header h3 {
+  font-family: var(--tesseract-font-heading);
+  font-size: var(--v2-record-size, var(--tesseract-text-h5));
+  line-height: var(--v2-record-lh, var(--tesseract-text-h5-lh));
+  font-weight: var(--tesseract-weight-semibold);
+  color: var(--v2-fg-title, var(--tesseract-fg-heading));
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+
+section.card[data-flush] > div[id] {
+  padding: 0;
+}
+
+/* Author footer (metaInFooter): a quiet band pinned to the card bottom, one hairline above. */
+.metaFooter {
+  flex: 1 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tesseract-space-2);
+  min-width: 0;
+}
+
+section.card > footer:has(.metaFooter) {
+  margin-top: auto;
+  justify-content: flex-start;
+  padding: var(--tesseract-space-2) var(--v2-space, var(--tesseract-space-3));
+  border-top: 1px solid color-mix(in srgb, var(--tesseract-slate-200) 45%, transparent);
+  background: color-mix(in srgb, var(--tesseract-slate-50) 70%, var(--tesseract-bg-surface));
+  border-radius: 0 0 var(--v2-card-radius, var(--tesseract-radius-12)) var(--v2-card-radius, var(--tesseract-radius-12));
+}
+
+/* Header / body divider: a very light hairline (owner, 07-Dec-2026). */
+section.card[data-divided] > div[id] {
+  border-top-color: color-mix(in srgb, var(--tesseract-slate-200) 45%, transparent) !important;
+}
+
+/* Record cards in the day rails (Progress, Consultant, OT, Cross Referral), owner 09-Dec-2026:
+   a little more room inside, 12px top and bottom, 14px left and right (was 8 / 12). */
+:global([data-kit="card-rail"]) section.card > div[id] {
+  padding: var(--tesseract-space-3) calc(var(--tesseract-space-3) + 2px) !important;
+}

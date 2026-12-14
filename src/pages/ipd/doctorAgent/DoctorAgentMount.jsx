@@ -1,69 +1,84 @@
-import { useEffect } from "react";
+import React, { useEffect } from "react";
 import { useLocation } from "react-router-dom";
-import "@dhspl-tatvacare/tesseract-ui/styles.css";
+import usePanelStore from "./stores/panelStore";
+import useWorkspaceStore from "./stores/workspaceStore";
+import usePatientContext from "./stores/patientContext";
+import { WORKSPACE } from "./constants";
+import DoctorAgentFab from "./DoctorAgentFab";
+import { isReceptionistDashboard } from "../../../utils/receptionistDashboard";
+import DoctorAgentPanel from "./DoctorAgentPanel";
 import "./styles/doctorAgent.css";
-import { DoctorAgentFab } from "./DoctorAgentFab.jsx";
-import { DoctorAgentPanel } from "./DoctorAgentPanel.jsx";
-import { NursingNotePrintView } from "./panel/NursingNotePrintView.jsx";
-import { ProgressNotesPrintView } from "./panel/ProgressNotesPrintView.jsx";
-import { useAgentOpen, openPanel, closePanel } from "./stores/panelStore.js";
-import { setAgentPatient, clearAgentPatient } from "./stores/patientContext.js";
-import { ensureAgentAuth } from "./services/agentApi.js";
-import { verifyWiring } from "./services/doctorAgentService.js";
-import { IPD_PATH_PREFIX } from "./constants.js";
 
-/**
- * Root-level mount for the doctor-facing Doctor Agent. Self-gates to the IPD module
- * (whole module: board + patient hub) so it survives the IPD split routing. When
- * open, toggles a body class so the app content shrinks and the panel docks beside.
- */
-export function DoctorAgentMount() {
+const PATIENT_DETAIL_PATH = "/ipd/patient-details";
+
+function extractPatientParams(location) {
+  const state = location.state || {};
+  const pd = state.patientDetails || {};
+  const details = pd.details || {};
+
+  return {
+    patientId: details.id || pd.patient_unique_id || null,
+    admissionId: pd.admissionId || null,
+    admissionNo:
+      pd.admissionNo ||
+      details.admissionNo ||
+      pd.displayAdmissionId ||
+      null,
+    patientName: details.name || "",
+    bed: pd.room?.title || "",
+    ward: pd.ward?.title || "",
+    uhid: details.pm_pid || pd.displayAdmissionId || "",
+    gender: details.gender || "",
+    age: details.age ? `${details.age}y` : "",
+    consultant: pd.doctor?.name || "",
+    admissionDate: pd.admittedOn || null,
+  };
+}
+
+const DoctorAgentMount = () => {
   const location = useLocation();
-  const open = useAgentOpen();
-  const onIpd = (location.pathname || "").startsWith(IPD_PATH_PREFIX);
-  const active = onIpd && open;
+  const isOpen = usePanelStore((s) => s.isOpen);
+  const setMode = useWorkspaceStore((s) => s.setMode);
+  const setPatient = usePatientContext((s) => s.setPatient);
+  const clearPatient = usePatientContext((s) => s.clearPatient);
 
-  // Push-content dock (body class drives #root padding-right in the css).
+  const isIpdRoute = location.pathname.startsWith("/ipd");
+  const isPatientRoute = location.pathname.startsWith(PATIENT_DETAIL_PATH);
+
   useEffect(() => {
-    document.body.classList.toggle("da-panel-open", active);
-    return () => document.body.classList.remove("da-panel-open");
-  }, [active]);
+    setMode(isPatientRoute ? WORKSPACE.PATIENT : WORKSPACE.WARD);
+  }, [isPatientRoute, setMode]);
 
-  // Close the panel when leaving the IPD module.
   useEffect(() => {
-    if (!onIpd && open) closePanel();
-  }, [onIpd, open]);
+    if (isPatientRoute) {
+      const info = extractPatientParams(location);
+      if (info.patientId || info.admissionId) {
+        setPatient(info);
+      }
+    } else {
+      clearPatient();
+    }
+  }, [isPatientRoute, location.search, location.state, setPatient, clearPatient]);
 
-  // Standalone dev bootstrap: get a :4000 JWT on first IPD visit + log a one-time
-  // wiring check (login + one IPD data call).
   useEffect(() => {
-    if (!onIpd) return undefined;
-    let cancelled = false;
-    ensureAgentAuth().then(() => {
-      if (cancelled) return;
-      verifyWiring().then((r) => {
-        // eslint-disable-next-line no-console
-        console.info("[DoctorAgent] wiring:", r.ok ? `OK (${r.admissions} admissions on :4000)` : "FAILED", r);
-      });
-    });
-    return () => { cancelled = true; };
-  }, [onIpd]);
+    if (isOpen) {
+      document.body.classList.add("da-panel-docked");
+    } else {
+      document.body.classList.remove("da-panel-docked");
+    }
+    return () => document.body.classList.remove("da-panel-docked");
+  }, [isOpen]);
 
-  // Dev-only QA affordance: drive patient context + panel from the console.
-  useEffect(() => {
-    if (process.env.NODE_ENV === "production") return;
-    window.__doctorAgent = { setAgentPatient, clearAgentPatient, openPanel, closePanel };
-  }, []);
+  // Dr. Agent is a doctor-facing surface and is never shown inside the Kea
+  // receptionist iframe.
+  if (!isIpdRoute || isReceptionistDashboard()) return null;
 
-  if (!onIpd) return null;
   return (
     <>
-      <DoctorAgentFab hidden={open} />
+      <DoctorAgentFab />
       <DoctorAgentPanel />
-      <NursingNotePrintView />
-      <ProgressNotesPrintView />
     </>
   );
-}
+};
 
 export default DoctorAgentMount;

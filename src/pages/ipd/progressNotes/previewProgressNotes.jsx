@@ -17,6 +17,10 @@ import usePrintPreviewSetup from "../../../hooks/usePrintPreviewSetup";
 import useResolvedAssetUrl from "../../../hooks/useResolvedAssetUrl";
 import { useResolvedPatientInfo } from "../../../hooks/useTpmlReferenceId";
 import { sanitizePrintSettingsForPdf } from "../../../utils/printSettings";
+import {
+  hydrateWrittenImagesForPdf,
+  mapNotesForPrint,
+} from "../tabRx/utils/tabRxExport";
 
 const PreviewProgressNotes = () => {
   const navigate = useNavigate();
@@ -26,8 +30,16 @@ const PreviewProgressNotes = () => {
   const [printBlob, setPrintBlob] = useState(null);
   const [pdfUrl, setPdfUrl] = useState(null);
   const { state } = useLocation();
-  const { patientDetails, fromTab, progressNotesData: stateProgressNotesData } =
-    state || {};
+  const {
+    patientDetails,
+    fromTab,
+    progressNotesData: stateProgressNotesData,
+    printMode: statePrintMode,
+  } = state || {};
+  const previewPrintMode =
+    statePrintMode === "written" || statePrintMode === "digital"
+      ? statePrintMode
+      : "auto";
   const { printSettings } = useSelector((state) => state.printSettings);
   const { progressNotes: storeProgressNotes } = useSelector(
     (state) => state.progressNotes
@@ -136,14 +148,31 @@ const PreviewProgressNotes = () => {
     ) {
       makePDFUrl(sanitizedWithFooterDimensions, resolvedProgressNotes);
     }
-  }, [sanitizedWithFooterDimensions, resolvedProgressNotes, footerReady, patientInformation]);
+  }, [
+    sanitizedWithFooterDimensions,
+    resolvedProgressNotes,
+    footerReady,
+    patientInformation,
+    previewPrintMode,
+  ]);
 
   const makePDFUrl = async (settings, notes) => {
     try {
+      // Same Write Form mapping as printModule (written images / digitized typed).
+      const mapOptions =
+        previewPrintMode === "auto" ? {} : { mode: previewPrintMode };
+      const mapped = await mapNotesForPrint(notes, "progress", mapOptions);
+      if (!mapped.length) {
+        setPdfUrl(null);
+        setPrintBlob(null);
+        return;
+      }
+      // Same hydrate as printModule — avoid react-pdf hang on remote page images.
+      const progressNotes = await hydrateWrittenImagesForPdf(mapped);
       const blob = await pdf(
         <PDFGenerator
           settings={settings}
-          data={{ patientInformation, progressNotes: notes }}
+          data={{ patientInformation, progressNotes }}
           documentType="progressNotes"
         />
       ).toBlob();

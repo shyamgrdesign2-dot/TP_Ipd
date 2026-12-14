@@ -2,7 +2,7 @@ import iPhoneBg from "../../../../assets/images/iPhone.png";
 import { Button } from "antd";
 import "./Preview.scss";
 import profile from "../../../../assets/images/profile-blue.svg";
-import genRxBg from "../../../../assets/images/gen-rx-bg.gif";
+import genRxBg from "../../../../assets/images/gen-rx-bg.webp";
 
 const SetupPreview = ({
   name,

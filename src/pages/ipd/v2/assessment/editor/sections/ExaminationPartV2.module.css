@@ -1,0 +1,16 @@
+/* General Examination findings: one card per finding (the remote notes editor), laid out in a
+   container-sized grid so iPad landscape shows two per row and a phone one. */
+.findings {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: var(--tesseract-space-3) var(--tesseract-space-3);
+  /* The outer General Examination editor is unboxed (EditorSection.module.css), so the grid sits
+     on the section content edge, 8 below its part header. */
+  padding: var(--tesseract-space-2) 0 0;
+}
+
+/* The finding's choice sits where the legacy "Title :" + radio header was. */
+.finding {
+  min-width: 0;
+  padding: var(--tesseract-space-2) var(--tesseract-space-3) 0;
+}

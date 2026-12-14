@@ -1,6 +1,10 @@
+import popupStyles from "../../presentation/IpdPopup.module.scss";
 import React, { useState, useRef, useEffect } from "react";
-import { Drawer } from "antd";
+import { Drawer, Popover } from "antd";
+import { Button as TesseractButton, TPIcon, InputBox } from "@dhspl-tatvacare/tesseract-ui";
 import "./FilterDropdown.scss";
+import styles from "../../presentation/IpdFilters.module.scss";
+import { ipdPickerAlignment } from "../../presentation/ipdPickerAlignment";
 import { isMobile } from "react-device-detect";
 
 const FilterDropdown = ({
@@ -10,6 +14,8 @@ const FilterDropdown = ({
   onFilterChange,
   searchPlaceholder = "Search",
   selectedItems: propSelectedItems = [],
+  iconOnly = false,
+  formatName = (name) => name,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [drawerVisible, setDrawerVisible] = useState(false);
@@ -17,6 +23,9 @@ const FilterDropdown = ({
   const [selectedItems, setSelectedItems] = useState(propSelectedItems);
   const [tempSelectedItems, setTempSelectedItems] = useState([]);
   const dropdownRef = useRef(null);
+  const panelRef = useRef(null);
+  const keyboardOpen = useRef(false);
+  const focusTrigger = () => dropdownRef.current?.querySelector("[data-ipd-filter-trigger]")?.focus();
 
   const showSearchBar = items.length > 6;
 
@@ -34,18 +43,22 @@ const FilterDropdown = ({
     getItemDisplayName(item).toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const toggleDropdown = () => {
+  const toggleDropdown = (event) => {
+    keyboardOpen.current = event.detail === 0;
     if (isMobile && showSearchBar) {
       setDrawerVisible(true);
     } else {
-      setIsOpen(true);
+      setIsOpen((open) => !open);
     }
     setTempSelectedItems([...selectedItems]);
   };
 
   const handleItemSelect = (itemId) => {
-    if (tempSelectedItems.includes(itemId)) {
-      setTempSelectedItems(tempSelectedItems.filter((id) => id !== itemId));
+    const itemIdString = String(itemId);
+    if (tempSelectedItems.some((id) => String(id) === itemIdString)) {
+      setTempSelectedItems(
+        tempSelectedItems.filter((id) => String(id) !== itemIdString)
+      );
     } else {
       setTempSelectedItems([...tempSelectedItems, itemId]);
     }
@@ -59,6 +72,8 @@ const FilterDropdown = ({
     }
     setSelectedItems(tempSelectedItems);
     onFilterChange(tempSelectedItems);
+    setSearchQuery("");
+    if (!drawerVisible) focusTrigger();
   };
 
   const handleClearFilter = () => {
@@ -69,7 +84,9 @@ const FilterDropdown = ({
     }
     setTempSelectedItems([]);
     setSelectedItems([]);
+    setSearchQuery("");
     onFilterChange([]);
+    if (!drawerVisible) focusTrigger();
   };
 
   const handleDrawerClose = () => {
@@ -80,7 +97,7 @@ const FilterDropdown = ({
   // Close dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target) && !panelRef.current?.contains(event.target)) {
         setIsOpen(false);
       }
     };
@@ -91,32 +108,48 @@ const FilterDropdown = ({
     };
   }, []);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const dismiss = (event) => {
+      if (event.key !== "Escape") return;
+      event.stopPropagation();
+      setIsOpen(false);
+      focusTrigger();
+    };
+    document.addEventListener("keydown", dismiss);
+    return () => document.removeEventListener("keydown", dismiss);
+  }, [isOpen]);
+
   // Find the name of the selected item if only one is selected
   const getDisplayText = () => {
     if (selectedItems.length === 0) {
       return placeholder;
     } else if (selectedItems.length === 1) {
-      const selectedItem = items.find((item) => item.id === selectedItems[0]);
-      return selectedItem ? getItemDisplayName(selectedItem) : placeholder;
+      const selectedItem = items.find(
+        (item) => String(item.id) === String(selectedItems[0])
+      );
+      return selectedItem ? formatName(getItemDisplayName(selectedItem)) : placeholder;
     } else {
       // For multiple selections, show the category name (without "All")
       // For example: "All Doctor" becomes "Doctors", "All Ward" becomes "Wards"
       if (placeholder.startsWith("All")) {
         const category = placeholder.split(" ")[1];
-        return category + "s"; // Add plural 's' to make "Doctor" -> "Doctors"
+        return category.endsWith("s") ? category : category + "s"; // Add plural 's' to make "Doctor" -> "Doctors"
       }
       return placeholder;
     }
   };
 
   // Render the filter items list (used in both dropdown and drawer)
-  const renderFilterItems = (useTemp = false) => {
+  const renderFilterItems = () => {
     const currentSelections = tempSelectedItems;
 
     return (
       <div className="items-list">
         {filteredItems.map((item, i) => {
-          const isSelected = currentSelections.includes(item.id);
+          const isSelected = currentSelections.some(
+            (id) => String(id) === String(item.id)
+          );
           return (
             <div
               key={`${item.id}-${i}`}
@@ -129,7 +162,7 @@ const FilterDropdown = ({
                   onChange={() => handleItemSelect(item.id)}
                 />
                 <span className="checkmark"></span>
-                <span className="item-name">{getItemDisplayName(item)}</span>
+                <span className="item-name">{formatName(getItemDisplayName(item))}</span>
               </label>
             </div>
           );
@@ -142,8 +175,9 @@ const FilterDropdown = ({
   const renderSearchBar = () => {
     return (
       <div className="search-container">
-        <input
-          type="text"
+        <InputBox
+          size="sm" fullWidth
+          leftIcon={<TPIcon name="search-normal" size={16} />}
           placeholder={searchPlaceholder}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
@@ -153,70 +187,88 @@ const FilterDropdown = ({
   };
 
   const ApplyFilter = () => {
+    const hasAppliedSelection = selectedItems.length > 0;
+    const hasTempSelection = tempSelectedItems.length > 0;
+
     return (
-      <button
+      <TesseractButton
+        size="sm" variant="solid" theme="primary"
         className="apply-filter"
         onClick={handleApplyFilter}
-        disabled={tempSelectedItems.length === 0}
+        disabled={!hasTempSelection && !hasAppliedSelection}
       >
         Apply Filter{" "}
         {tempSelectedItems.length > 0 && `(${tempSelectedItems.length})`}
-      </button>
+      </TesseractButton>
     );
   };
 
   const ClearFilter = () => {
+    const hasAppliedSelection = selectedItems.length > 0;
+    const hasTempSelection = tempSelectedItems.length > 0;
+
     return (
-      <button
+      <TesseractButton
+        size="sm" variant="link" theme="neutral"
         className="clear-filter"
         onClick={handleClearFilter}
-        disabled={tempSelectedItems.length === 0}
+        disabled={!hasTempSelection && !hasAppliedSelection}
       >
         Clear Filter
-      </button>
+      </TesseractButton>
     );
   };
 
-  return (
-    <div className="filter-dropdown" ref={dropdownRef}>
-      <div
-        className={`filter-select ${
+  const panel = (
+    <div className="dropdown-content" ref={panelRef} role="dialog" aria-label={title} tabIndex={-1}>
+      <div className="filter-header">{title}</div>
+      {showSearchBar && renderSearchBar()}
+      {renderFilterItems()}
+      <div className="filter-actions"><ApplyFilter /><ClearFilter /></div>
+    </div>
+  );
+  const trigger = <TesseractButton
+        type="button"
+        variant="solid"
+        theme="neutral"
+        size="sm"
+        rightIcon={!iconOnly ? <TPIcon name="chevron-down" size={16} className={styles.chevron} /> : undefined}
+        icon={iconOnly ? <TPIcon name="filter" size={14} /> : undefined}
+        aria-label={iconOnly ? title : undefined}
+        title={iconOnly ? title : undefined}
+        data-ipd-filter-trigger=""
+        data-applied={selectedItems.length > 0}
+        aria-expanded={isOpen || drawerVisible}
+        aria-haspopup="dialog"
+        className={`filter-select ${styles.trigger} ${iconOnly ? styles.columnTrigger : ""} ${
           selectedItems.length > 0 ? "filter-active" : ""
         }`}
         onClick={toggleDropdown}
       >
-        <span className="select-placeholder">
+        {!iconOnly && <span className="select-placeholder">
           <span className="filter-text">{getDisplayText()}</span>
           {selectedItems.length > 1 && (
             <span className="count-badge">{selectedItems.length}</span>
           )}
-        </span>
-        <div style={{ width: "16px", height: "16px" }}>
-          <i
-            className={`icon-right ${isOpen ? "open" : ""}`}
-            style={{
-              display: "block",
-              transform: `rotate(270deg)`,
-            }}
-          />
-        </div>
-      </div>
+        </span>}
+      </TesseractButton>;
 
-      {/* Regular dropdown for desktop or mobile without search */}
-      {isOpen && (
-        <div className="dropdown-content">
-          <div className="filter-header">{title}</div>
-
-          {showSearchBar && renderSearchBar()}
-
-          {renderFilterItems()}
-
-          <div className="filter-actions">
-            <ApplyFilter />
-            <ClearFilter />
-          </div>
-        </div>
-      )}
+  return (
+    <div className={`filter-dropdown ${iconOnly ? styles.columnFilter : ""}`} ref={dropdownRef}>
+      <Popover
+        open={isOpen}
+        placement="bottomLeft"
+        align={ipdPickerAlignment}
+        trigger={[]}
+        arrow={false}
+        afterOpenChange={(open) => {
+          if (open && keyboardOpen.current) panelRef.current?.focus({ preventScroll: true });
+        }}
+        overlayClassName={`${popupStyles.scope} ${styles.filterPopup}`}
+        content={<div className="filter-dropdown">{panel}</div>}
+      >
+        {trigger}
+      </Popover>
 
       {/* Ant Design Drawer for mobile/tablet with search */}
       <Drawer
@@ -232,11 +284,11 @@ const FilterDropdown = ({
         placement="right"
         onClose={handleDrawerClose}
         open={drawerVisible}
-        width={585}
-        className="filter-drawer"
+        width="min(585px, 100vw)"
+        className={`filter-drawer ${popupStyles.scope} ${styles.drawer}`}
       >
         {showSearchBar && renderSearchBar()}
-        {renderFilterItems(true)}
+        {renderFilterItems()}
       </Drawer>
     </div>
   );

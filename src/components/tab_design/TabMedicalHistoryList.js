@@ -8,7 +8,7 @@ import { useFeatureIsOn } from "@growthbook/growthbook-react";
 import TabGynecHistoryList from "./TabGynecHistoryList";
 import { useAccess } from "../../pages/vaccination/useAccess";
 import { useSelector } from "react-redux";
-import genRxBg from "../../assets/images/gen-rx-bg.gif";
+import genRxBg from "../../assets/images/gen-rx-bg.webp";
 
 // Read More content
 const ReadMore = ({ children }) => {

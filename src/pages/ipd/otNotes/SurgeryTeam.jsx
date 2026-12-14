@@ -1,26 +1,68 @@
-import React, { useEffect, useMemo } from "react";
+import React from "react";
 import { createRemoteComponent } from "../../../shared/remoteComponents";
 import { defaultIcons as otNotesIcons } from "../../../assets/images/indices";
 import "./surgeryDetails.scss";
-import { useDispatch, useSelector } from "react-redux";
 import { Select } from "antd";
-import { setSurgeryTeam } from "../../../redux/ipd/otNotesSlice";
-import { fetchFilters } from "../../../redux/ipd/inPatientsSlice";
+import useSurgeryTeamController from "./useSurgeryTeamController";
+import {
+  buildGenxSurgeonOptions,
+  buildTeamRoleOptions,
+} from "./otNotesHelpers";
 
 const CollapsibleWrapper = createRemoteComponent("CollapsibleWrapper");
 const UnitInput = createRemoteComponent("UnitInput");
 
 const SurgeryTeam = (props) => {
-  const { isEditable = true, sectionData } = props || {};
-  const { surgeryTeam } = useSelector((state) => state.otNotes);
-  const { filters } = useSelector((state) => state.inPatients);
-  const doctorsList = filters?.doctor || [];
-  const initialValue = useMemo(() => surgeryTeam || {}, [surgeryTeam]);
-  const dispatch = useDispatch();
+  // Behaviour (redux reads, doctor fetch, change handlers) lives in useSurgeryTeamController;
+  // option lists come from otNotesHelpers.
+  const {
+    isEditable,
+    sectionData,
+    genxSurgeonOptions,
+    doctorsList,
+    initialValue,
+    isGenxPrimarySurgeonSelect,
+    handleGenxPrimarySurgeonChange,
+    handleAnaesthesiologistChange,
+    handleTeamSearch,
+    handleTeamRoleChange,
+  } = useSurgeryTeamController(props);
 
-  useEffect(() => {
-    dispatch(fetchFilters({ field: "doctor" }));
-  }, []);
+  const renderGenxPrimarySurgeon = (role) => {
+    const selected = Array.isArray(initialValue?.[role.id])
+      ? initialValue[role.id][0]
+      : null;
+    const options = buildGenxSurgeonOptions(genxSurgeonOptions, (item) => (
+      <div key={item.employeeId}>{item.name}</div>
+    ));
+
+    return (
+      <div className="ipdot-st-section" key={role.id}>
+        <label className="otNotes-label">{role.name || role.title}*</label>
+        <Select
+          showSearch
+          optionLabelProp="label"
+          options={options}
+          value={
+            selected?.employeeId !== undefined && selected?.employeeId !== null
+              ? String(selected.employeeId)
+              : selected?.name || undefined
+          }
+          className="autocomplete-custom w-100 popinput inputheight41"
+          placeholder={`Select ${role.name || role.title}`}
+          allowClear
+          filterOption={(input, option) =>
+            String(option?.entry?.name || "")
+              .toLowerCase()
+              .includes(String(input || "").toLowerCase())
+          }
+          onChange={(value, option) =>
+            handleGenxPrimarySurgeonChange(role, value, option)
+          }
+        />
+      </div>
+    );
+  };
 
   const renderChildren = (data) => {
     return (
@@ -35,45 +77,20 @@ const SurgeryTeam = (props) => {
   };
 
   const renderSection = (role) => {
-    const removeDoctors =
-      role.id === "floorCirculatingNurse" || role.id === "scrubNurse";
-    const isAnaesthesiologist = role.id === "anaesthesiologist";
-    const options = (doctorsList || [])
-      .filter((item) =>
-        removeDoctors
-          ? item.role && !/Doctor|Dr\./i.test(item.role)
-          : item.role && !!/Doctor|Dr\./i.test(item.role)
-      )
-      .map((item) => ({
-        key: JSON.stringify(item),
-        value: item.name,
-        label: <div key={item.id}>{item.name}</div>,
-      }));
-    const seenIds = new Set();
-    const uniqueOptions = [];
-    for (const opt of options) {
-      let item;
-      try {
-        item = opt.key ? JSON.parse(opt.key) : null;
-      } catch (e) {
-        item = null;
-      }
-      if (item && item.id !== undefined && !seenIds.has(item.id)) {
-        seenIds.add(item.id);
-        uniqueOptions.push(opt);
-      } else if (!item || item.id === undefined) {
-        uniqueOptions.push(opt);
-      }
+    if (isGenxPrimarySurgeonSelect && role.id === "primarySurgeon") {
+      return renderGenxPrimarySurgeon(role);
     }
+    const isAnaesthesiologist = role.id === "anaesthesiologist";
+    const uniqueOptions = buildTeamRoleOptions(doctorsList, role, (item) => (
+      <div key={item.id}>{item.name}</div>
+    ));
     if (isAnaesthesiologist) {
       return (
         <div className="ipdot-st-section" key={role.id}>
           <UnitInput
             key={role.id}
             containerStyle={{ marginBottom: "20px" }}
-            onChange={(e) =>
-              dispatch(setSurgeryTeam({ roleId: role.id, value: e }))
-            }
+            onChange={(e) => handleAnaesthesiologistChange(role, e)}
             value={
               Array.isArray(initialValue?.[role.id])
                 ? ""
@@ -91,7 +108,10 @@ const SurgeryTeam = (props) => {
     }
     return (
       <div className="ipdot-st-section">
-        <label className="otNotes-label">{role.name || role.title}</label>
+        <label className="otNotes-label">
+          {role.name || role.title}
+          {role.id === "primarySurgeon" ? "*" : ""}
+        </label>
         <Select
           showSearch
           optionLabelProp="label"
@@ -104,48 +124,11 @@ const SurgeryTeam = (props) => {
           }
           className="multiple-select-custom autocomplete-custom w-100 popinput inputheight41"
           placeholder={`Select ${role.name || role.title}`}
-          onSearch={(q) =>
-            dispatch(fetchFilters({ field: "doctor", search: q }))
-          }
+          onSearch={handleTeamSearch}
           allowClear
-          onChange={(values, options) => {
-            if (!values || values.length === 0) {
-              dispatch(setSurgeryTeam({ roleId: role.id, value: [] }));
-              return;
-            }
-
-            const parsedValues = [];
-
-            if (Array.isArray(options)) {
-              // Handle multiple selections
-              options.forEach((option, index) => {
-                try {
-                  const parsed = option?.key ? JSON.parse(option.key) : null;
-                  if (parsed) {
-                    parsedValues.push(parsed);
-                  } else {
-                    parsedValues.push({ name: values[index] });
-                  }
-                } catch (e) {
-                  parsedValues.push({ name: values[index] });
-                }
-              });
-            } else {
-              // Handle single selection (fallback)
-              try {
-                const parsed = options?.key ? JSON.parse(options.key) : null;
-                if (parsed) {
-                  parsedValues.push(parsed);
-                } else {
-                  parsedValues.push({ name: values });
-                }
-              } catch (e) {
-                parsedValues.push({ name: values });
-              }
-            }
-
-            dispatch(setSurgeryTeam({ roleId: role.id, value: parsedValues }));
-          }}
+          onChange={(values, options) =>
+            handleTeamRoleChange(role, values, options)
+          }
         />
       </div>
     );

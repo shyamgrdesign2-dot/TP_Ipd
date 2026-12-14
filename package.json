@@ -1,6 +1,6 @@
 {
   "name": "react-thyrocare",
-  "version": "4.4.0",
+  "version": "4.3.9",
   "private": true,
   "homepage": "/",
   "dependencies": {
@@ -43,6 +43,7 @@
     "css-loader": "^6.5.1",
     "css-minimizer-webpack-plugin": "^5.0.1",
     "dayjs": "^1.11.10",
+    "dompurify": "^3.4.12",
     "dotenv": "^10.0.0",
     "dotenv-expand": "^5.1.0",
     "env-cmd": "^10.1.0",
@@ -78,6 +79,7 @@
     "postcss-normalize": "^10.0.1",
     "postcss-preset-env": "^7.0.1",
     "prompts": "^2.4.2",
+    "pubnub": "^8.10.0",
     "qrcode": "^1.5.3",
     "qrcode.react": "^4.2.0",
     "react": "^18.2.0",
@@ -127,16 +129,16 @@
     "webpack-dev-server": "^4.15.2",
     "webpack-manifest-plugin": "^4.0.2",
     "workbox-webpack-plugin": "^6.4.1",
-    "xlsx": "^0.18.5"
+    "xlsx": "^0.18.5",
+    "zustand": "^5.0.14"
   },
   "scripts": {
-    "start": "node scripts/start.js",
-    "start:dev": "env-cmd -f .env.dev node scripts/start.js",
-    "form-studio:proxy": "node scripts/form-studio-proxy/server.mjs",
-    "build": "node scripts/build.js",
-    "lint:errors": "echo lint ok",
-    "build:debug": "GENERATE_SOURCEMAP=true node scripts/build.js",
-    "build:release": "PROD_SOURCEMAP_MODE=hidden node scripts/build.js",
+    "start": "DISABLE_ESLINT_PLUGIN=true node scripts/start.js",
+    "start:dev": "DISABLE_ESLINT_PLUGIN=true env-cmd -f .env.dev node scripts/start.js",
+    "build": "DISABLE_ESLINT_PLUGIN=true node scripts/build.js",
+    "build:rspack": "NODE_ENV=production rspack build",
+    "build:debug": "GENERATE_SOURCEMAP=true DISABLE_ESLINT_PLUGIN=false node scripts/build.js",
+    "build:release": "DISABLE_ESLINT_PLUGIN=true PROD_SOURCEMAP_MODE=hidden node scripts/build.js",
     "test": "node scripts/test.js",
     "eject": "react-scare-jl --project tatvapractice ./build && sentry-cli sourcemaps upload --org tatvacare-jl --project tatvapractice ./build"
   },
@@ -209,6 +211,9 @@
     ]
   },
   "devDependencies": {
-    "@babel/plugin-syntax-dynamic-import": "^7.8.3"
+    "@babel/plugin-syntax-dynamic-import": "^7.8.3",
+    "@rspack/cli": "^1.6.4",
+    "@rspack/core": "^1.6.4",
+    "@rspack/plugin-html": "^0.5.8"
   }
 }

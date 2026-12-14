@@ -48,9 +48,9 @@ const RecordCard = ({
   const decodedToken = getDecodedToken();
   const location = useLocation();
   const { state } = location;
-  const { patient_data, patientDetails } = state;
+  const { patient_data, patientDetails } = state || {};
   const { mrno: ipdMrno } = patientDetails || {};
-  const mrnNo = isIpd ? ipdMrno : patient_data.mrno;
+  const mrnNo = isIpd || isIPDFlow ? ipdMrno : patient_data?.mrno;
   
   const { uploadDocCategories, patientUploadedDocs } = useSelector(
     (state) => state.uploadDoc
@@ -323,7 +323,7 @@ const RecordCard = ({
       } else if (tokenData.clinic_id == 10739) {//Anand Hospital
         window.open(`http://10.10.11.108:6162/Launch_Viewer.asp?Username=hisuser&Password=hisuser&patientid=${mrnNo}`);
       } else {//Ahmedabad Hospital
-        window.open(`https://10.11.100.106/PACSAPI/Launch_Viewer?Username=hisuser&Password=hisuser&patientid=${mrnNo}`);
+        window.open(`http://10.11.100.106:6162/Launch_Viewer.asp?Username=hisuser&Password=hisuser&patientid=${mrnNo}`);
       }
     } else {
       setShowPreview(true);

@@ -1,3 +1,5 @@
+import popupStyles from "../../presentation/IpdPopup.module.scss";
+import tableStyles from "../../presentation/IpdAuxiliaryTables.module.scss";
 import React, { useState, useCallback, useMemo, useEffect } from "react";
 import { useDispatch } from "react-redux";
 import { message } from "antd";
@@ -18,7 +20,7 @@ import {
 } from "../../../../redux/ipd/wardAndBedManagementSlice";
 import { TABS, BED_NAME_FORMAT } from "../constants";
 import { transformBedsFromAPI } from "../utils/bedUtils";
-import crossIcon from "../../../../assets/images/icons/cross.svg";
+import { TPIcon } from "@dhspl-tatvacare/tesseract-ui";
 
 // Map component bed name format to API format
 const mapBedNameFormatToAPI = (format) => {
@@ -515,6 +517,7 @@ const AddBedsDrawer = ({
 
   return (
     <Drawer
+      rootClassName={`${popupStyles.scope} ${tableStyles.scope}`}
       open={open}
       onClose={onClose}
       placement="right"
@@ -529,8 +532,9 @@ const AddBedsDrawer = ({
             <button
               onClick={handleBackClick}
               className="add-beds-drawer-back-btn"
+              aria-label="Close"
             >
-              <img src={crossIcon} className="icon-right" alt="Close" />
+              <TPIcon name="close-square" variant="bold" size={24} />
             </button>
             <h2 className="add-beds-drawer-title">{drawerTitle}</h2>
           </div>
@@ -609,6 +613,7 @@ const AddBedsDrawer = ({
                 wardId={currentSelectedWard}
                 loading={bedsLoading}
                 currentSearchQuery={currentSearchQuery}
+                statusFilter={bedsStatusFilter || []}
                 onStatusFilterChange={(filterValue) => {
                   // Update filter and reset to page 1
                   // filterValue can be null (cleared) or an array of selected statuses

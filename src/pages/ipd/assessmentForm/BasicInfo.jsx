@@ -8,37 +8,35 @@ import PastMedicalHistory from "./PastMedicalHistory.jsx";
 import ObstetricHistory from "./ObstetricHistory.jsx";
 import { defaultIcons } from "../../../assets/images/assessmentIcons/index.js";
 import GynecHistory from "./GynecHistory.jsx";
-import { useSelector, useDispatch } from "react-redux";
 import {
   formatDateToShortMonthYear,
   isEmptyRichText,
 } from "../../../utils/utils.js";
 import { setTopInformant } from "../../../redux/ipd/assessmentsFormSlice.js";
+import useBasicInfoController from "./useBasicInfoController";
 
 const CollapsibleWrapper = createRemoteComponent("CollapsibleWrapper");
 const AutoFillButton = createRemoteComponent("AutoFillButton");
 const UnitInput = createRemoteComponent("UnitInput");
 
 const BasicInfo = (props) => {
-  const { isEditable = true, sectionData, patientDetails = {} } = props;
   const {
+    isEditable,
+    sectionData,
+    patientDetails,
     chiefComplaint,
-    lastPrescriptionDate,
     historyOfPresentIllness,
     labResults,
     gynecHistoryData,
     obstetricHistory,
-  } = useSelector((state) => state.assessment);
-  const dispatch = useDispatch();
-  const {medicationData} = useSelector((state) => state.prescription);
-  const { obstetricDetails: allObstetricDetails } = useSelector(
-    (state) => state.obstetric
-  );
-  const obstetricDetails = allObstetricDetails?.currentPregnancy || {};
-  const { pregnancyHistory = [] } = allObstetricDetails;
-  let { medicalHistoryData } = useSelector((state) => state.prescription);
-  const { topInformant } = useSelector((state) => state.assessment);
-  const { lastRxDate } = lastPrescriptionDate || {};
+    dispatch,
+    medicationData,
+    obstetricDetails,
+    pregnancyHistory,
+    medicalHistoryData,
+    topInformant,
+    lastRxDate,
+  } = useBasicInfoController(props);
 
   const renderAutoFillButton = () => {
     return (

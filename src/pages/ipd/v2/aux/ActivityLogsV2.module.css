@@ -1,0 +1,134 @@
+/*
+ * Activity Logs: a Tesseract list page inside the shell card (owner, 07-Dec-2026).
+ *   toolbar  search left (DS input height, max 352px), result count right, 12 below
+ *   frame    one 1px token border, radius 12; the DS DataTable scrolls inside it under a tinted,
+ *            sticky, one-line header. Compact rows, 14px body, the Info column wraps.
+ */
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tesseract-space-3);
+  min-width: 0;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tesseract-space-2) var(--tesseract-space-3);
+  min-width: 0;
+}
+
+.search {
+  flex: 0 1 352px;
+  min-width: 0;
+}
+
+.count {
+  padding-right: var(--tesseract-space-3);
+  font-size: var(--v2-meta-size);
+  line-height: var(--v2-meta-lh);
+  color: var(--v2-fg-meta) !important;
+  white-space: nowrap;
+}
+
+@media (width <= 520px) {
+  .search {
+    flex-basis: 100%;
+  }
+}
+
+/* No outer stroke (owner, 07-Dec-2026): the table sits on the card; only the tinted header (with
+   rounded top corners) and hairline rows frame it. */
+.frame {
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+  border-radius: var(--tesseract-radius-12) var(--tesseract-radius-12) 0 0;
+}
+
+/* Header: tinted, one line, sentence case (no tracking), square inside the 12-radius frame. */
+.table :global(thead th) {
+  padding: var(--tesseract-space-2) var(--tesseract-space-3);
+  border-right: 0;
+  border-radius: 0 !important;
+  font-size: var(--tesseract-text-body-xs);
+  line-height: var(--tesseract-text-body-xs-lh);
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  color: var(--tesseract-slate-700) !important;
+}
+
+/* Body: compact, 14px, hairline row dividers, top-aligned so multi-line Info reads cleanly. */
+.table :global(tbody td) {
+  padding: var(--tesseract-space-2) var(--tesseract-space-3);
+  vertical-align: top;
+  font-size: var(--tesseract-text-body-sm);
+  line-height: var(--tesseract-text-body-sm-lh);
+  border-right: 0;
+  border-bottom: 1px solid var(--tesseract-border-soft);
+}
+
+.table :global(tbody tr:last-child td) {
+  border-bottom: 0;
+}
+
+.index {
+  color: var(--v2-fg-meta) !important;
+}
+
+.infoCell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tesseract-space-0-5);
+  min-width: 0;
+}
+
+.infoLine {
+  overflow-wrap: anywhere;
+  color: var(--v2-fg-value) !important;
+}
+
+/* Text hierarchy (owner, 07-Dec-2026): Status is the row's headline (medium, heading colour),
+   Info and User read as body (regular), the time and the index are quiet. One 14px size. */
+.table :global(tbody td:nth-child(2)) :global(span) {
+  font-weight: var(--tesseract-weight-medium) !important;
+  color: var(--tesseract-fg-heading) !important;
+}
+
+.table :global(tbody td:nth-child(3)) :global(span) {
+  font-weight: var(--tesseract-weight-regular) !important;
+}
+
+.table :global(tbody td:nth-child(5)) :global(span) {
+  font-weight: var(--tesseract-weight-regular) !important;
+  color: var(--tesseract-fg-primary) !important;
+}
+
+.infoLine {
+  color: var(--tesseract-fg-primary) !important;
+}
+
+.infoLine + .infoLine {
+  color: var(--tesseract-fg-secondary) !important;
+}
+
+/* Header row: rounded top corners, no stroke, the DS tint. */
+.table :global(thead th:first-child) {
+  border-top-left-radius: var(--tesseract-radius-12) !important;
+}
+
+.table :global(thead th:last-child) {
+  border-top-right-radius: var(--tesseract-radius-12) !important;
+}
+
+/* iPad portrait and below: the Info column keeps a readable measure; the table scrolls sideways
+   inside its own frame instead of squeezing. */
+@media (width < 900px) {
+  .table :global(table) {
+    min-width: 760px;
+  }
+}

@@ -1,0 +1,40 @@
+/* A legacy global (`body span, body div, ... { color: #454551 !important }`)
+ * repaints every Tesseract glyph and label dark, also on solid colours. Inside
+ * IPD a glyph or label always takes the colour of the control that owns it. */
+@media screen {
+  .scope.scope[data-ipd-presentation] {
+    [data-tp-icon] { color: inherit !important; }
+    button[data-variant][data-theme] :is(span, div),
+    [class*="_railItem_"] [class*="_railLabel"] { color: inherit !important; }
+
+    // Tesseract rail chips (form sections).
+    [class*="_railItem_"] {
+      [class*="_chip_"] { color: var(--tesseract-slate-600) !important; }
+      [class*="_chipActive_"] { color: var(--tesseract-slate-0) !important; }
+    }
+  }
+
+  // The entry button in the patient hero is a white split button. Outranks the
+  // solid-primary white label rule in IpdControls.
+  .scope.scope.scope.scope.scope.scope.scope[data-ipd-presentation] :global(.content-header) {
+    button:is(:global(.emb__main), :global(.emb__caret))[data-variant][data-theme] {
+      height: 36px !important; min-height: 36px !important; border: 0 !important;
+      background: var(--tesseract-slate-0) !important; color: var(--tesseract-blue-700) !important;
+      span, [data-tp-icon] { color: var(--tesseract-blue-700) !important; }
+      &:hover:not(:disabled) { background: var(--tesseract-blue-50) !important; }
+    }
+    button:global(.emb__main)[data-variant][data-theme] {
+      border-start-end-radius: 0 !important;
+      border-end-end-radius: 0 !important;
+    }
+    button:global(.emb__caret)[data-variant][data-theme] {
+      padding: 0 8px !important;
+      border-inline-start: 1px solid var(--tesseract-blue-100) !important;
+      border-start-start-radius: 0 !important;
+      border-end-start-radius: 0 !important;
+    }
+    @media (pointer: coarse) {
+      button:is(:global(.emb__main), :global(.emb__caret))[data-variant][data-theme] { min-height: 44px !important; }
+    }
+  }
+}

@@ -1,0 +1,141 @@
+@import "../../../assets/scss/_typography-mixins";
+
+.research-detail-header {
+  border-radius: 12px;
+  border: 1px solid #eaecf0;
+  background: #fbfafd;
+  box-shadow: 0px 0px 12px 0px rgba(0, 0, 0, 0.01);
+  padding: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  margin-bottom: 20px;
+
+  .research-detail-header-item {
+    .label {
+      @include fs12-normal;
+      color: #454551;
+      opacity: 0.8;
+      margin-bottom: 2px;
+    }
+    .value {
+      @include fs16-semibold;
+      color: #171725;
+    }
+  }
+}
+
+.research-group-title {
+  @include fs18-semibold;
+  color: #581c87;
+  margin: 24px 0 12px;
+
+  &:first-child {
+    margin-top: 0;
+  }
+}
+
+.cnp-group-header {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  border-radius: 12px;
+  margin-bottom: 8px;
+
+  .cnp-gh-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    .cnp-gh-calendar {
+      width: 22px;
+      height: 22px;
+    }
+    .cnp-gh-date {
+      color: #581c87 !important;
+      font-family: "Poppins", sans-serif;
+      font-weight: 600;
+      font-size: 16px;
+    }
+    .cnp-gh-time {
+      display: inline-flex;
+      padding: 4px 10px;
+      border-radius: 100px;
+      background: rgba(88, 28, 135, 0.06);
+      color: #581c87 !important;
+      font-family: "Poppins", sans-serif;
+      font-size: 12px;
+      font-weight: 500;
+    }
+  }
+}
+
+.research-entry-wrapper {
+  margin-bottom: 16px;
+}
+
+// Generic readonly table matching MedicationReadonlyTable's visual language,
+// for research-only tables (provisional diagnosis, lab results, OT details)
+// that don't have a shared component to reuse.
+.research-readonly-table {
+  width: 100%;
+  border: 1px solid #e4e4eb;
+  border-radius: 8px;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+
+  th {
+    background: #fbf7ff;
+    color: #171725;
+    font-family: "Poppins", sans-serif;
+    font-weight: 600;
+    font-size: 12px;
+    text-align: left;
+    padding: 8px 12px;
+  }
+  td {
+    color: #454551;
+    font-family: "Poppins", sans-serif;
+    font-size: 12px;
+    padding: 8px 12px;
+    border-top: 1px solid #e4e4eb;
+  }
+}
+
+.research-attachment-card {
+  background: rgba(243, 237, 252, 0.4);
+  border: 0.3px solid rgba(238, 222, 255, 0.5);
+  border-radius: 12px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+
+  img.research-attachment-thumb {
+    width: 48px;
+    height: 48px;
+    object-fit: cover;
+    border-radius: 6px;
+  }
+
+  .research-attachment-name {
+    color: #171725;
+    font-family: "Poppins", sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .research-attachment-meta {
+    color: #454551;
+    font-family: "Poppins", sans-serif;
+    font-size: 12px;
+    opacity: 0.8;
+  }
+  a {
+    color: #4b4ad5;
+    font-family: "Poppins", sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+  }
+}

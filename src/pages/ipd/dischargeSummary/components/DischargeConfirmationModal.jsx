@@ -1,142 +1,44 @@
-import React, {
-  useState,
-  useEffect,
-  forwardRef,
-  useImperativeHandle,
-  useRef,
-  useCallback,
-} from "react";
-import { DatePicker, TimePicker, Select } from "antd";
+import React, { Suspense, forwardRef, lazy } from "react";
+import { DatePicker, TimePicker, Select, Input } from "antd";
 import dayjs from "dayjs";
-import customParseFormat from "dayjs/plugin/customParseFormat";
+import { useLocation } from "react-router-dom";
 import DrawerWrapper from "../../components/DrawerWrapper/DrawerWrapper.jsx";
-import { createRemoteComponent } from "../../../../shared/remoteComponents.js";
 import { defaultIcons } from "../../../../assets/images/icons/index.js";
 import "./DischargeConfirmationModal.scss";
-import { useDispatch } from "react-redux";
-import { defaultIcons as defaultAssetIcons } from "../../../../assets/images/icons";
-import { isEmptyRichText } from "../../../../utils/utils";
-import { useVoiceAiRecordingComplete } from "../../../../hooks/useVoiceAiRecordingComplete";
+import { useIpdUiV2 } from "../../v2/kit";
+import { isDischargeV2Workspace } from "../../v2/discharge/preview/dischargeV2Scope";
+import useDischargeConfirmationController, {
+  dateDisplayFormat,
+  timeFormat,
+} from "./useDischargeConfirmationController";
 
-const RichTextEditWrapper = createRemoteComponent("RichTextEditWrapper");
-const dateDisplayFormat = "DD-MM-YYYY";
-const timeFormat = "hh:mm A";
+const DischargeConfirmationDrawerV2 = lazy(() =>
+  import("../../v2/discharge/preview/DischargeConfirmationDrawerV2")
+);
 
-dayjs.extend(customParseFormat);
-
-const initialState = {
-  dateOfDischarge: dayjs(),
-  timeOfDischarge: dayjs(),
-  dischargeType: "Normal",
-  dischargeRemarks: [{ type: "paragraph", children: [{ text: "" }] }],
-};
-
-const DischargeConfirmationModal = forwardRef(
-  (
-    {
-      open,
-      closeClick,
-      submitClick,
-      dateOfDischarge,
-      timeOfDischarge,
-      dischargeType,
-      dischargeRemarks,
-      onDischargeDataChange,
-      apiToCall,
-      patientId = null,
-      admissionId = null,
-    },
-    ref
-  ) => {
-    const dispatch = useDispatch();
-    const apiRef = useRef(null);
-    const [formData, setFormData] = useState(initialState);
-    const [autoFillTextToAppend, setAutoFillTextToAppend] = useState([]);
-    const { submitVoiceAiRecording } = useVoiceAiRecordingComplete({
-      patientId,
-      admissionId,
-    });
-
-    const dischargeTypeOptions = [
-      { value: "Normal", label: <div>Normal</div> },
-      { value: "Daycare", label: <div>Daycare</div> },
-      { value: "LAMA", label: <div>LAMA</div> },
-      { value: "Death", label: <div>Death</div> },
-    ];
-
-    const isIntimationFlow = apiToCall === "markIntimationDischarge";
-
-    useEffect(() => {
-      setFormData({
-        dateOfDischarge: dateOfDischarge || dayjs(),
-        timeOfDischarge: timeOfDischarge || dayjs(),
-        dischargeType: dischargeType || "Normal",
-        dischargeRemarks:
-          dischargeRemarks && dischargeRemarks.length > 0
-            ? dischargeRemarks
-            : [{ type: "paragraph", children: [{ text: "" }] }],
-      });
-    }, [dateOfDischarge, timeOfDischarge, dischargeType, dischargeRemarks]);
-
-    const handleFieldChange = (field, value) => {
-      const updatedData = {
-        ...formData,
-        [field]: value,
-      };
-      setFormData(updatedData);
-
-      if (onDischargeDataChange) {
-        onDischargeDataChange(updatedData);
-      }
-    };
-
-    useEffect(() => {
-      return () => {
-        setFormData(initialState);
-      };
-    }, []);
-
-    const clearFormData = () => {
-      setFormData(initialState);
-      setTimeout(() => {
-        apiRef?.current?.clear();
-      }, 100);
-    };
-    useImperativeHandle(ref, () => ({
-      clearFormData,
-    }));
-    const handleDischarge = () => {
-      if (submitClick) {
-        submitClick(formData);
-      }
-    };
-
-    const handleAIRecordingComplete = useCallback(
-      (payload, callback) =>
-        submitVoiceAiRecording({
-          payload,
-          schemaKey:
-            "DISCHARGED_SUMMARY.dischargeConfirmation",
-          previousOutput: formData.dischargeRemarks,
-          onSuccess: (updatedData) => {
-            if (!isEmptyRichText(updatedData)) {
-              handleFieldChange("dischargeRemarks", updatedData);
-            }
-          },
-          callback,
-        }),
-      [formData.dischargeRemarks, handleFieldChange, submitVoiceAiRecording]
-    );
-
-    const parseDateValue = (value, format) => {
-      if (!value) return null;
-      if (dayjs.isDayjs(value)) return value;
-      if (typeof value === "string") {
-        const parsedWithFormat = dayjs(value, format, true);
-        if (parsedWithFormat.isValid()) return parsedWithFormat;
-      }
-      return dayjs(value);
-    };
+const DischargeConfirmationModalLegacy = forwardRef(
+  (props, ref) => {
+    const { open, closeClick, apiToCall } = props;
+    // Behaviour (form state, master options, validation toasts, submit payload, clearFormData)
+    // lives in the shared controller; the markup below is git HEAD.
+    const {
+      formData,
+      configOptions,
+      dischargeTypeOptions,
+      dischargeReasonOptions,
+      dischargePriorityOptions,
+      readmissionRiskFallbackOptions,
+      isIntimationFlow,
+      isInitiateFlow,
+      isEditDischargeDetailsFlow,
+      isDischargeDetailsFlow,
+      showPlanningFields,
+      dischargeTypeField,
+      dischargeTypeLabel,
+      handleFieldChange,
+      handleDischarge,
+      parseDateValue,
+    } = useDischargeConfirmationController(props, ref);
 
     return (
       <DrawerWrapper
@@ -144,13 +46,25 @@ const DischargeConfirmationModal = forwardRef(
         onClose={closeClick}
         width={580}
         onSave={handleDischarge}
-        title={isIntimationFlow ? "Intimate Discharge Details" : "Discharge Details"}
+        title={
+          isIntimationFlow
+            ? "Intimate Discharge Details"
+            : isEditDischargeDetailsFlow
+            ? "Edit Discharge Details"
+            : isInitiateFlow
+            ? "Intimate Discharge"
+            : "Discharge Details"
+        }
         saveButtonText={
           isIntimationFlow
             ? "Continue"
+            : isEditDischargeDetailsFlow
+            ? "Save Changes"
+            : isInitiateFlow
+            ? "Intimate Discharge"
             : apiToCall === "markPatientAsDischarged"
             ? "Discharge"
-            : "Send for Discharge Approval"
+            : "Send Summary for Approval"
         }
         showDisclaimerBanner={false}
         sectionFrom="Discharge Summary"
@@ -160,8 +74,12 @@ const DischargeConfirmationModal = forwardRef(
           <div className="discharge-row">
             <div className="discharge-field">
               <label className="discharge-label">
-                {isIntimationFlow ? "Intimation Date" : "Discharge Date"}
-                <span className="required-asterisk">*</span>
+                {isIntimationFlow
+                  ? "Intimation Date"
+                  : isDischargeDetailsFlow
+                  ? "Planned Discharge Date"
+                  : "Discharge Date"}
+                {!isDischargeDetailsFlow && <span className="required-asterisk">*</span>}
               </label>
               <DatePicker
                 className="w-100 popinput inputheight41"
@@ -187,8 +105,12 @@ const DischargeConfirmationModal = forwardRef(
 
             <div className="discharge-field">
               <label className="discharge-label">
-                {isIntimationFlow ? "Intimation Time" : "Discharge Time"}
-                <span className="required-asterisk">*</span>
+                {isIntimationFlow
+                  ? "Intimation Time"
+                  : isDischargeDetailsFlow
+                  ? "Planned Discharge Time"
+                  : "Discharge Time"}
+                {!isDischargeDetailsFlow && <span className="required-asterisk">*</span>}
               </label>
               <TimePicker
                 className="w-100 popinput inputheight41"
@@ -218,49 +140,119 @@ const DischargeConfirmationModal = forwardRef(
               {/* Type of Discharge */}
               <div className="discharge-field">
                 <label className="discharge-label">
-                  Type of Discharge<span className="required-asterisk">*</span>
+                  {dischargeTypeLabel}<span className="required-asterisk">*</span>
                 </label>
                 <Select
                   className="autocomplete-custom w-100 popinput inputheight41"
-                  placeholder="Select Type of Discharge"
-                  options={dischargeTypeOptions}
-                  value={formData.dischargeType || undefined}
-                  onChange={(val) => handleFieldChange("dischargeType", val)}
+                  placeholder={`Select ${dischargeTypeLabel}`}
+                  options={configOptions.dischargeType.length ? configOptions.dischargeType : dischargeTypeOptions}
+                  value={formData[dischargeTypeField] || undefined}
+                  onChange={(val) => handleFieldChange(dischargeTypeField, val)}
                 />
               </div>
+
+              <div className="discharge-field">
+                <label className="discharge-label">
+                  Reason for Discharge<span className="required-asterisk">*</span>
+                </label>
+                <Select
+                  className="autocomplete-custom w-100 popinput inputheight41"
+                  placeholder="Select Reason for Discharge"
+                  options={
+                    configOptions.dischargeReason.length
+                      ? configOptions.dischargeReason
+                      : dischargeReasonOptions
+                  }
+                  value={formData.dischargeReason || undefined}
+                  onChange={(val) => handleFieldChange("dischargeReason", val)}
+                />
+              </div>
+
+              <div className="discharge-field">
+                <label className="discharge-label">
+                  Discharge Priority<span className="required-asterisk">*</span>
+                </label>
+                <Select
+                  className="autocomplete-custom w-100 popinput inputheight41"
+                  placeholder="Select Discharge Priority"
+                  options={
+                    configOptions.dischargePriority.length
+                      ? configOptions.dischargePriority
+                      : dischargePriorityOptions
+                  }
+                  value={formData.dischargePriority || undefined}
+                  onChange={(val) => handleFieldChange("dischargePriority", val)}
+                />
+              </div>
+
+              {showPlanningFields ? (
+                <>
+                  <div className="discharge-field">
+                    <label className="discharge-label">
+                      Post-discharge services needed
+                    </label>
+                    <div className="discharge-remarks-editor">
+                      <Input.TextArea
+                        className="discharge-remarks-input"
+                        value={formData.postDischargeServices}
+                        onChange={(event) =>
+                          handleFieldChange(
+                            "postDischargeServices",
+                            event.target.value
+                          )
+                        }
+                        placeholder="Enter post-discharge services if any"
+                        autoSize={false}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="discharge-field">
+                    <label className="discharge-label">
+                      OPD / follow-up bookings
+                    </label>
+                    <div className="discharge-remarks-editor">
+                      <Input.TextArea
+                        className="discharge-remarks-input"
+                        value={formData.opdFollowupPlan}
+                        onChange={(event) =>
+                          handleFieldChange("opdFollowupPlan", event.target.value)
+                        }
+                        placeholder="Enter OPD or follow-up booking plan if any"
+                        autoSize={false}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="discharge-field">
+                    <label className="discharge-label">Readmission risk</label>
+                    <Select
+                      className="autocomplete-custom w-100 popinput inputheight41"
+                      placeholder="Select Readmission Risk"
+                      options={
+                        configOptions.readmissionRisk.length
+                          ? configOptions.readmissionRisk
+                          : readmissionRiskFallbackOptions
+                      }
+                      value={formData.readmissionRiskId || undefined}
+                      onChange={(val) => handleFieldChange("readmissionRiskId", val)}
+                    />
+                  </div>
+                </>
+              ) : null}
 
               {/* Additional Remarks */}
               <div className="discharge-field">
                 <label className="discharge-label">Additional Remarks</label>
                 <div className="discharge-remarks-editor">
-                  <RichTextEditWrapper
-                    onExposeApi={(api) => {
-                      apiRef.current = api;
-                    }}
-                    readOnly={false}
-                    showToolbar={true}
-                    showActionBtns={false}
-                    width="100%"
-                    showAutoFill={false}
-                    containerClass="discharge-rich-text-wrapper"
-                    showVoiceAI={!!patientId && !!admissionId}
-                    showMicrophone={true}
-                    voiceAiIcon={defaultAssetIcons.voiceAiIcon}
-                    onVoiceAIRecordingComplete={handleAIRecordingComplete}
-                    onChange={(data) => handleFieldChange("dischargeRemarks", data)}
-                    initialValue={formData.dischargeRemarks}
+                  <Input.TextArea
+                    className="discharge-remarks-input"
+                    value={formData.dischargeRemarks}
+                    onChange={(event) =>
+                      handleFieldChange("dischargeRemarks", event.target.value)
+                    }
                     placeholder="The patient is stable and has been discharged after careful consideration."
-                    onSave={() => {
-                      console.log("save");
-                    }}
-                    onErase={() => {
-                      setAutoFillTextToAppend(["clear"]);
-                    }}
-                    onTemplate={() => {
-                      console.log("template");
-                    }}
-                    newAutoFillTextToAppend={autoFillTextToAppend}
-                    setNewAutoFillTextToAppend={setAutoFillTextToAppend}
+                    autoSize={false}
                   />
                 </div>
               </div>
@@ -271,5 +263,24 @@ const DischargeConfirmationModal = forwardRef(
     );
   }
 );
+
+/**
+ * Legacy drawer by default. The v2 drawer only when the IPD UI v2 flag is on AND the drawer is
+ * opened from the patient workspace (the InPatients list also renders this drawer and is out of
+ * the v2 scope). Both views share useDischargeConfirmationController, so the ref
+ * (clearFormData) and the submit payload are identical.
+ */
+const DischargeConfirmationModal = forwardRef((props, ref) => {
+  const isIpdUiV2 = useIpdUiV2();
+  const { pathname } = useLocation();
+  if (isIpdUiV2 && isDischargeV2Workspace(pathname)) {
+    return (
+      <Suspense fallback={null}>
+        <DischargeConfirmationDrawerV2 {...props} ref={ref} />
+      </Suspense>
+    );
+  }
+  return <DischargeConfirmationModalLegacy {...props} ref={ref} />;
+});
 
 export default DischargeConfirmationModal;

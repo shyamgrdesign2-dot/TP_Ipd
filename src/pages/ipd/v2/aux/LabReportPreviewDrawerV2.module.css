@@ -1,0 +1,34 @@
+/* Full-width lab report preview: dark body under DocumentPreview's own dark header. */
+.content {
+  border-radius: 0;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0;
+  overflow: auto;
+  background: var(--tesseract-bg-inverse);
+}
+
+.scope {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.viewer {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

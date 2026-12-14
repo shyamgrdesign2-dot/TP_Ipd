@@ -1,14 +1,10 @@
-// Split CTA: two Tesseract solid primary Buttons joined into one pill.
 .emb {
   display: inline-flex;
   align-items: stretch;
-  // The content header is a tall flex row; do not stretch with it or the card
-  // below overlaps (and hides) the rounded bottom corners.
   align-self: flex-start;
   flex: 0 0 auto;
   font-family: Poppins, sans-serif;
 
-  // IPD content-header styles give nested spans a dark text colour.
   .emb__main,
   .emb__caret {
     white-space: nowrap;
@@ -48,7 +44,6 @@
   }
 }
 
-// Neutral icon tile per mode (same pattern as the print version chooser).
 .emb-option__icon {
   display: inline-flex;
   align-items: center;
@@ -77,7 +72,6 @@
     color: #171725;
   }
 
-  // Neutral tonal tag, no border.
   &__default,
   &__default[class] {
     border: 0 !important;
@@ -98,9 +92,6 @@
   }
 }
 
-// Page header (title + CTA): centre the CTA on the title's line instead of
-// aligning it to the top edge. The title line is 32px; the button is taller, so
-// it is centred on that line and allowed to overflow it evenly.
 .content-header.with-add-cta {
   align-items: flex-start;
 

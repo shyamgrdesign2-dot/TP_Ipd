@@ -1,4 +1,8 @@
 import { useMemo } from "react";
+import {
+  normalizeDischargeSummaryBody,
+  preservedWriteNoteFields,
+} from "../utils/dischargeSummaryBody";
 
 const convertToRawFormat = (data = []) => {
   if (!Array.isArray(data) || data.length === 0) return [];
@@ -29,12 +33,21 @@ const formatDischargeMedications = (medications) => {
   return medications.map((medication) => {
     const formattedMedication = { ...medication };
     const formattedMedicineUnit = convertToRawFormat(formattedMedication.medicineUnit);
+    const shouldKeepGenxDosageBlank =
+      formattedMedication.is_genx_medicine &&
+      !formattedMedication.tmm_dosage_unit_name &&
+      !formattedMedication.tmm_dosage &&
+      !formattedMedication.tmm_unit_name &&
+      formattedMedicineUnit.length === 0;
 
     if (
       formattedMedication.tmm_dosage_unit_name &&
       formattedMedication.tmm_dosage_unit_name.trim() !== ""
     ) {
       formattedMedication.tmm_dosage = formattedMedication.tmm_dosage_unit_name;
+    } else if (shouldKeepGenxDosageBlank) {
+      formattedMedication.tmm_dosage = "";
+      formattedMedication.tmm_dosage_unit_name = "";
     } else {
       const dosage = formattedMedication.tmm_dosage
         ? formattedMedication.tmm_dosage
@@ -133,7 +146,14 @@ export const useDischargeSummaryRequestData = ({
       });
     };
 
-    return {
+    const stored =
+      dischargeSummaryState?.actualDischargeSummaryData &&
+      !Array.isArray(dischargeSummaryState.actualDischargeSummaryData)
+        ? dischargeSummaryState.actualDischargeSummaryData
+        : dischargeSummaryState?.dischargeSummaryData;
+
+    return normalizeDischargeSummaryBody({
+      ...preservedWriteNoteFields(stored),
       assessmentId:
         dischargeSummaryState?.dischargeSummaryData?.assessmentId !== "undefined"
           ? dischargeSummaryState?.dischargeSummaryData?.assessmentId
@@ -153,8 +173,8 @@ export const useDischargeSummaryRequestData = ({
       patientHistory: {
         presentingComplaints: assessmentData.chiefComplaint || [],
         pastMedicalHistory: prescriptionSlice.medicalHistoryData || [],
-        gyneacHistory: assessmentData.gynecHistoryData || {},
-        obstetricHistory: obstetricSlice.obstetricDetails || {},
+        gyneacHistory: assessmentData.gynecHistoryData,
+        obstetricHistory: obstetricSlice.obstetricDetails,
       },
       physicalExamination: {
         vitals: assessmentData.vitalsData,
@@ -223,7 +243,7 @@ export const useDischargeSummaryRequestData = ({
       customModules: serializeCustomModules
         ? serializeCustomModules(customModuleContents)
         : [],
-    };
+    });
   }, [
     assessmentData,
     customModuleContents,

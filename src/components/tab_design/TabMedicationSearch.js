@@ -35,12 +35,15 @@ import {
   getMedicineDetails,
   getFrequentlySearchedMedication,
   searchMedication,
+  searchGenxMedication,
   searchGeneric,
   addMedicine,
   editMedicine,
   updateFrequentlyMedication,
-  clearGenericList
+  clearGenericList,
+  clearMedicationOptions
 } from "../../redux/medicationSlice";
+import { showZydusMedicineFrequency } from "../../redux/doctorsSlice";
 
 import TabSearchHeader from "./TabSearchHeader";
 import TabMedicationMoreModal from "./TabMedicationMoreModal";
@@ -54,7 +57,7 @@ import { EXTRA_OPTIONS, MESSAGE_KEY, NEO_NATOLOGISTS_DP_ID } from "../../utils/c
 import { SortableContainer, SortableElement } from 'react-sortable-hoc';
 import DoseCalculator from "../dose_calculator/doseCalculator";
 
-function TabMedicationSearch({ passIndex, onClose }) {
+function TabMedicationSearch({ passIndex, onClose, isIpd = false }) {
 
   const { profile, frequencyList, timingList, medicineTypeList } = useSelector((state) => state.doctors);
   const { dosesList, parentOptionsList, childOptionsList, genericList, loading } = useSelector((state) => state.medication);
@@ -112,7 +115,18 @@ function TabMedicationSearch({ passIndex, onClose }) {
   const [childIndex, setChildIndex] = useState(null);
   const [activeKey, setActiveKey] = useState(medicationData[passIndex] !== undefined && medicationData[passIndex].unique_id ? medicationData[passIndex].unique_id : null);
 
-  const filteredTitles = frequencyList.filter((item) => item.tmf_block !== 0);
+  const useGenxMedicationSearch = isIpd;
+  const [zydusFrequencyList, setZydusFrequencyList] = useState([]);
+  const filteredTitles = (useGenxMedicationSearch ? zydusFrequencyList : frequencyList).filter((item) => item.tmf_block !== 0);
+
+  useEffect(() => {
+    if (useGenxMedicationSearch) {
+      dispatch(showZydusMedicineFrequency())
+        .unwrap()
+        .then((list) => setZydusFrequencyList(Array.isArray(list) ? list : []))
+        .catch(() => setZydusFrequencyList([]));
+    }
+  }, [dispatch, useGenxMedicationSearch]);
 
   useEffect(() => {
     if (passIndex != null) {
@@ -142,16 +156,23 @@ function TabMedicationSearch({ passIndex, onClose }) {
     if (searchMLQuery) {
       const timeOutId = setTimeout(() => {
         dispatch(
-          searchMedication({ searchQuery: searchMLQuery, type: "parent" })
+          useGenxMedicationSearch
+            ? searchGenxMedication({ searchQuery: searchMLQuery, type: "parent" })
+            : searchMedication({ searchQuery: searchMLQuery, type: "parent" })
         );
       }, 500);
       return () => {
         clearTimeout(timeOutId);
       };
     } else {
-      dispatch(getFrequentlySearchedMedication());
+      if (useGenxMedicationSearch) {
+        dispatch(clearMedicationOptions());
+        setParentSearchOptions([]);
+      } else {
+        dispatch(getFrequentlySearchedMedication());
+      }
     }
-  }, [doseCalculatorDrawer, searchMLQuery]);
+  }, [doseCalculatorDrawer, searchMLQuery, useGenxMedicationSearch]);
 
   useEffect(() => {
     const data = [];
@@ -163,7 +184,7 @@ function TabMedicationSearch({ passIndex, onClose }) {
       });
     });
     if (doseCalculatorDrawer) {
-      if (searchMLQuery.length == 0) {
+      if (!useGenxMedicationSearch && searchMLQuery.length == 0) {
         data.unshift({
           key: -1,
           label: (
@@ -172,7 +193,7 @@ function TabMedicationSearch({ passIndex, onClose }) {
             </>
           ),
         });
-      } else {
+      } else if (!useGenxMedicationSearch) {
         searchMLQuery &&
           data.push({
             key: JSON.stringify({
@@ -190,23 +211,33 @@ function TabMedicationSearch({ passIndex, onClose }) {
       }
     }
     setParentSearchOptions(data);
-  }, [doseCalculatorDrawer, parentOptionsList]);
+  }, [doseCalculatorDrawer, parentOptionsList, searchMLQuery, useGenxMedicationSearch]);
 
   //Child AutoComplete
   useEffect(() => {
     if (searchChildQuery) {
       const timeOutId = setTimeout(() => {
         dispatch(
-          searchMedication({ searchQuery: searchChildQuery, type: "child" })
+          useGenxMedicationSearch
+            ? searchGenxMedication({ searchQuery: searchChildQuery, type: "child" })
+            : searchMedication({ searchQuery: searchChildQuery, type: "child" })
         );
       }, 500);
       return () => {
         clearTimeout(timeOutId);
       };
+    } else if (useGenxMedicationSearch) {
+      dispatch(clearMedicationOptions());
+      setChildSearchOptions([]);
     }
-  }, [searchChildQuery]);
+  }, [searchChildQuery, useGenxMedicationSearch]);
 
   useEffect(() => {
+    if (useGenxMedicationSearch && !searchChildQuery) {
+      setChildSearchOptions([]);
+      return;
+    }
+
     const data = [];
     childOptionsList.map((e) => {
       return data.push({
@@ -214,7 +245,7 @@ function TabMedicationSearch({ passIndex, onClose }) {
         value: e.tmm_medicine_name,
       });
     });
-    if (searchChildQuery.length > 0) {
+    if (!useGenxMedicationSearch && searchChildQuery.length > 0) {
       searchChildQuery &&
         data.push({
           key: JSON.stringify({
@@ -226,7 +257,7 @@ function TabMedicationSearch({ passIndex, onClose }) {
         });
     }
     setChildSearchOptions(data);
-  }, [childOptionsList]);
+  }, [childOptionsList, searchChildQuery, useGenxMedicationSearch]);
 
   const onSearchParent = useCallback(
     (query) => {
@@ -272,6 +303,51 @@ function TabMedicationSearch({ passIndex, onClose }) {
         }
       }
 
+      if (item.is_genx_medicine) {
+        const updatedMedicine = {
+          ...item,
+          unique_id: uuidv4(),
+        };
+
+        if (doseCalculatorDrawer) {
+          const newMedicine = {
+            ...updatedMedicine,
+            tmm_dosage_unit_name: "",
+            tmm_dosage: "",
+            tmm_unit: 0,
+            tmm_unit_name: "",
+            tmu_id: 0,
+            id: "",
+            medicine_id: updatedMedicine.tmm_id,
+            dosage: "",
+            dosage_unit: "mg/kg/dose",
+            concentration: "",
+            concentration_unit: "mg/ml",
+            medicine_name: updatedMedicine.tmm_medicine_name,
+            medicine_generic_name: updatedMedicine.tmm_generic,
+            exist: false,
+          };
+          setMedicationLibrary(prev => [...prev, newMedicine]);
+          setSearchMLQuery("");
+          setAddCustom(null);
+        } else {
+          const updatedMedicationData = [...medicationData, updatedMedicine];
+          dispatch(setMedicationData(updatedMedicationData));
+          setSelectedIndex(updatedMedicationData.length - 1);
+          setActiveKey(updatedMedicine.unique_id);
+
+          const setArray = updatedMedicationData.reduce((acc, curr) => acc?.at(-1)?.tmm_id == curr.tmm_id ? acc : [...acc, curr], []);
+          setSelectedIndex1(setArray?.length - 1);
+          setChildIndex(updatedMedicationData.findIndex(e => e.unique_id == setArray.at(-1)?.unique_id));
+
+          setSinceValue(updatedMedicine.tmm_days ? parseInt(updatedMedicine.tmm_days) : 1);
+          setSearchChildQuery("");
+          setChildSearchOptions([]);
+          setAddCustom(null);
+        }
+        return;
+      }
+
       const action = await dispatch(getMedicineDetails(item.tmm_id));
       if (action.meta.requestStatus === "fulfilled") {
         const updatedData = action.payload.map((e) => {
@@ -304,7 +380,6 @@ function TabMedicationSearch({ passIndex, onClose }) {
           return {
             ...e,
             objectID: item.objectID,
-            reference_id: item.reference_id,
             // tmm_unit_name:unitObj && unitObj !== undefined? JSON.parse(unitObj.key).tmu_title : "",
             tmm_freq_type_name:
               frequencyObj !== undefined ? frequencyObj.tmf_title : "",
@@ -672,11 +747,14 @@ function TabMedicationSearch({ passIndex, onClose }) {
       if (item.tmf_id != medicationData[selectedIndex].tmm_freq_type) {
         medicationData[selectedIndex].tmm_freq_type = item.tmf_id;
         medicationData[selectedIndex].tmm_freq_type_name = item.tmf_title;
+        medicationData[selectedIndex].tmf_block = item.tmf_block;
         medicationData[selectedIndex].tmf_block_val = item.tmf_block_val;
+        medicationData[selectedIndex].genx_frequency_id = item.genx_frequency_id;
       } else {
         medicationData[selectedIndex].tmm_freq_type = 0;
         medicationData[selectedIndex].tmm_freq_type_name = "";
         medicationData[selectedIndex].tmf_block_val = "";
+        medicationData[selectedIndex].genx_frequency_id = "";
       }
       dispatch(setMedicationData(medicationData));
     },
@@ -1056,7 +1134,7 @@ function TabMedicationSearch({ passIndex, onClose }) {
                 </Row>
                 <div className="d-flex align-items-center justify-content-between mt-3 mb-2">
                   <label className="title-common">Frequency</label>
-                  <div className="mb-1 man-mean">
+                  {!useGenxMedicationSearch && <div className="mb-1 man-mean">
                     <Radio.Group
                       size="small"
                       onChange={handleRadioChange}
@@ -1093,9 +1171,9 @@ function TabMedicationSearch({ passIndex, onClose }) {
                         </span>
                       </Radio.Button>
                     </Radio.Group>
-                  </div>
+                  </div>}
                 </div>
-                {selectedTab === "man" && (
+                {selectedTab === "man" && !useGenxMedicationSearch && (
                   <Row className="input-dark">
                     <Col sm={8}>
                       <BSButtonGroup
@@ -1246,7 +1324,7 @@ function TabMedicationSearch({ passIndex, onClose }) {
                     </Col>
                   </Row>
                 )}
-                {selectedTab === "mean" && (
+                {selectedTab === "mean" && !useGenxMedicationSearch && (
                   <Row className="input-dark">
                     <Col sm={6}>
                       <BSButtonGroup
@@ -1447,9 +1525,9 @@ function TabMedicationSearch({ passIndex, onClose }) {
                   </Row>
                 )}
                 <div>
-                  {selectedTab === "other" && (
+                  {(selectedTab === "other" || useGenxMedicationSearch) && (
                     <div className="segement-static d-flex flex-wrap">
-                      {filteredTitles.slice(0, 2).map((item, i) => {
+                      {filteredTitles.slice(0, useGenxMedicationSearch ? 5 : 2).map((item, i) => {
                         return (
                           <>
                             <button
@@ -1462,12 +1540,12 @@ function TabMedicationSearch({ passIndex, onClose }) {
                             >
                               {item.tmf_title}
                             </button>
-                            {i == filteredTitles.slice(0, 2).length - 1 && (
+                            {i == filteredTitles.slice(0, useGenxMedicationSearch ? 5 : 2).length - 1 && filteredTitles.length > (useGenxMedicationSearch ? 5 : 2) && (
                               <button
                                 key={-1}
                                 type="button"
                                 className={`btn text-truncate segment-more px-1 ${selectedIndex != null && filteredTitles
-                                  .slice(2, filteredTitles.length)
+                                  .slice(useGenxMedicationSearch ? 5 : 2, filteredTitles.length)
                                   .some(
                                     (e) =>
                                       e.tmf_id == medicationData[selectedIndex].tmm_freq_type
@@ -1477,7 +1555,7 @@ function TabMedicationSearch({ passIndex, onClose }) {
                                 onClick={handleFrequencyMoreOptionsVisible}
                               >
                                 {selectedIndex != null && filteredTitles
-                                  .slice(2, filteredTitles.length)
+                                  .slice(useGenxMedicationSearch ? 5 : 2, filteredTitles.length)
                                   .some(
                                     (e) =>
                                       e.tmf_id == medicationData[selectedIndex].tmm_freq_type
@@ -1508,7 +1586,7 @@ function TabMedicationSearch({ passIndex, onClose }) {
                       label={'tmf_title'}
                       value={'tmf_id'}
                       selectedValue={medicationData[selectedIndex].tmm_freq_type}
-                      array={filteredTitles.slice(2, filteredTitles.length)} />
+                      array={filteredTitles.slice(useGenxMedicationSearch ? 5 : 2, filteredTitles.length)} />
                   )}
                 </div>
                 <div className="segement-static d-flex flex-wrap">
@@ -2070,6 +2148,7 @@ function TabMedicationSearch({ passIndex, onClose }) {
                     </div>
                   </>
                 )}
+                {(!useGenxMedicationSearch || searchChildQuery.length > 0) && (
                 <div>
                   <div className="title2">
                     {searchChildQuery.length > 0
@@ -2124,6 +2203,7 @@ function TabMedicationSearch({ passIndex, onClose }) {
                     )}
                   </div>
                 </div>
+                )}
               </div>
             </Col>
             <Col md={10}>{addCustom && !doseCalculatorDrawer ? ADD_MEDICINE_DATA : CHILD_DRAWER_DATA}</Col>

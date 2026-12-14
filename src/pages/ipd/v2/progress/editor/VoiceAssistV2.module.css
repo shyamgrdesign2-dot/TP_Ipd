@@ -1,0 +1,35 @@
+/* Voice AI dock: fixed bottom right, lifted above the sticky Save bar (SPEC.md 5: nothing covers
+   the primary action). Same stacking level as the legacy wrapper (1000). */
+.dock {
+  position: fixed;
+  right: var(--tesseract-space-6);
+  bottom: calc(var(--pn-foot-h, var(--tesseract-space-16)) + var(--tesseract-space-4));
+  z-index: 1000;
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  width: fit-content;
+  max-width: calc(100vw - var(--tesseract-space-8));
+  pointer-events: auto;
+}
+
+@media (max-width: 768px) {
+  .dock {
+    right: var(--tesseract-space-4);
+  }
+}
+
+@media (max-width: 480px) {
+  .dock {
+    right: var(--tesseract-space-3);
+  }
+}
+
+/* Scrim while a voice / Snap Rx panel is open (legacy: dimmed, blurred page). */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: var(--tesseract-slate-900);
+  opacity: 0.45;
+}

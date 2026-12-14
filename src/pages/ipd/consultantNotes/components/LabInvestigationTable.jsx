@@ -1,5 +1,39 @@
 import React from "react";
 import CustomTable from "./CustomTable";
+import {
+  recurringFrequency,
+  toLabInvestigationRow,
+} from "./labInvestigationHelpers";
+
+const RecurringSummary = ({ details }) => {
+  if (!details) {
+    return (
+      <div className="cnp-lab-recurring-false">
+        <strong>false</strong>
+      </div>
+    );
+  }
+
+  const frequency = recurringFrequency(details);
+
+  return (
+    <div className="cnp-lab-recurring-summary">
+      <div className="cnp-lab-recurring-badge">Recurring</div>
+      {frequency && (
+        <div className="cnp-lab-recurring-line">
+          <span>Every</span>
+          <strong>{frequency}</strong>
+        </div>
+      )}
+      {details.duration && (
+        <div className="cnp-lab-recurring-line">
+          <span>Till</span>
+          <strong>{details.duration}</strong>
+        </div>
+      )}
+    </div>
+  );
+};
 
 const LabInvestigationTable = ({ data = [] }) => {
   if (!data || data.length === 0) return null;
@@ -9,7 +43,13 @@ const LabInvestigationTable = ({ data = [] }) => {
       title: "Name",
       dataIndex: "investigation",
       minWidth: "240px",
-      flex: "2 1 240px",
+      flex: "1.7 1 240px",
+    },
+    {
+      title: "Recurring",
+      dataIndex: "recurring",
+      minWidth: "220px",
+      flex: "1.1 1 220px",
     },
     {
       title: "Notes",
@@ -21,10 +61,11 @@ const LabInvestigationTable = ({ data = [] }) => {
 
   // Transform data to match the expected format
   const transformedData = data.map((item, index) => {
+    const { recurringDetails, ...row } = toLabInvestigationRow(item, index);
+
     return {
-      key: item.key || item.id || index,
-      investigation: item.name || item.investigation || item.testName || "",
-      notes: item.notes || item.instructions || item.remarks || "",
+      ...row,
+      recurring: <RecurringSummary details={recurringDetails} />,
     };
   });
 

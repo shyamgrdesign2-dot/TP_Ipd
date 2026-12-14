@@ -5,4 +5,131 @@
   .label {
     color: #a2a2a8 !important;
   }
+
+  .upload-document-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    width: min(100%, 360px);
+  }
+
+  .upload-document-local-upload {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .upload-document-option-divider {
+    display: flex;
+    align-items: center;
+    color: #a2a2a8;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+    text-transform: uppercase;
+
+    &::before,
+    &::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: #e2e2ea;
+    }
+
+    span {
+      padding: 0 12px;
+      background: #ffffff;
+    }
+  }
+
+  .upload-document-mobile-qr {
+    width: 100%;
+    border: 1px solid #e2e2ea;
+    border-radius: 10px;
+    background: #fbfbff;
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    column-gap: 14px;
+    row-gap: 8px;
+    align-items: center;
+
+    .qr-code-wrapper {
+      padding: 12px;
+    }
+
+    .upload-document-mobile-qr-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .upload-document-mobile-qr-title {
+      color: #171725;
+      font-size: 15px;
+      line-height: 20px;
+      font-weight: 700;
+    }
+
+    .upload-document-mobile-qr-description {
+      color: #696974;
+      font-size: 12px;
+      line-height: 18px;
+      margin-top: 4px;
+    }
+
+    .upload-document-mobile-refresh {
+      height: 32px;
+      padding: 0;
+      color: #4b4ad5;
+      font-weight: 600;
+
+      &:hover {
+        color: #3f3eb8 !important;
+        background: transparent !important;
+      }
+    }
+
+    .upload-document-mobile-shortlink {
+      width: 100%;
+      max-width: 160px;
+      min-height: 30px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border: 1px solid #e1defd;
+      border-radius: 8px;
+      background: #f5f3ff;
+      color: #4b4ad5;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 16px;
+      text-decoration: none;
+
+      span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      &:hover {
+        color: #3f3eb8;
+        border-color: #c9c2fb;
+        background: #efecff;
+        text-decoration: none;
+      }
+    }
+  }
+
+  @media (max-width: 767px) {
+    .upload-document-mobile-qr {
+      grid-template-columns: 1fr;
+      justify-items: center;
+      text-align: center;
+    }
+  }
 }

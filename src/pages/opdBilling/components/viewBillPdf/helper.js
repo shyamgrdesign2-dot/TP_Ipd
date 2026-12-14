@@ -1,7 +1,6 @@
 import moment from "moment";
 import { PX_TO_PT } from "./constants";
 import { NEO_NATOLOGISTS_DP_ID } from "../../../../utils/constants";
-import { isZydus } from "../../../../utils/utils";
 
 export const getMarginByFormat = (
   letterHeadFormat,
@@ -97,11 +96,7 @@ export const patientIpdDataShow = (id, patient_data, billData, profile) => {
         : "-"
     }`;
   } else if (id == 7) {
-    value = isZydus()
-      ? billData?.admissionId ?? "-"
-      : billData?.displayAdmissionId ??
-        billData?.admission?.displayAdmissionId ??
-        "-";
+    value = billData?.admissionId ?? "-";
   } else if (id == 8) {
     value = billData?.admission?.admittedOn
       ? moment(billData?.admission?.admittedOn).format("DD/MM/YYYY")
@@ -136,8 +131,13 @@ export const patientIpdDataShow = (id, patient_data, billData, profile) => {
   return value;
 };
 
-export const billDataShow = (id, billData, gstIn) => {
+export const billDataShow = (id, billData, gstIn, isDepositReceipt = false) => {
   var value = "";
+  // Advance deposit/refund print only: use back-dated `date` (same as listing).
+  // All other bill PDFs keep existing updatedAt/createdAt behavior.
+  const dateSource = isDepositReceipt
+    ? billData?.date || billData?.updatedAt || billData?.createdAt
+    : billData?.updatedAt || billData?.createdAt;
   if (id == 1) {
     value = `${billData?.billNumber ?? "-"}`;
   } else if (id == 2) {
@@ -146,12 +146,9 @@ export const billDataShow = (id, billData, gstIn) => {
         ? billData?.billNumber ?? "-"
         : billData?.receiptNumber ?? "-";
   } else if (id == 3) {
-    value =
-      billData?.updatedAt || billData?.createdAt
-        ? moment(billData.updatedAt || billData?.createdAt).format(
-            "DD/MM/YYYY HH:mm"
-          )
-        : "-";
+    value = dateSource
+      ? moment(dateSource).format("DD/MM/YYYY HH:mm")
+      : "-";
   } else if (id == 4) {
     value =
       (billData?.paymentStatus === "FullyPaid"
@@ -160,12 +157,7 @@ export const billDataShow = (id, billData, gstIn) => {
   } else if (id == 5) {
     value = gstIn ?? "-";
   } else if (id == 6) {
-    value =
-      billData?.updatedAt || billData?.createdAt
-        ? moment(billData.updatedAt || billData?.createdAt).format(
-            "DD/MM/YYYY"
-          )
-        : "-";
+    value = dateSource ? moment(dateSource).format("DD/MM/YYYY") : "-";
   }
   return value;
 };

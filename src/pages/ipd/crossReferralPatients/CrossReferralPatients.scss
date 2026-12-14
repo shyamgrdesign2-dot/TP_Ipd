@@ -1,0 +1,48 @@
+.cross-referral-patients-page-wrap {
+  .cross-referral-patients-table-container {
+    .col-cross-admission,
+    .col-cross-referred,
+    .col-cross-service {
+      width: 210px !important;
+      min-width: 210px !important;
+
+      div {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        line-height: 1.35;
+      }
+
+      span,
+      small {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      small {
+        margin-top: 5px;
+        color: #6b6b78 !important;
+        font-size: 12px;
+        font-weight: 500;
+      }
+    }
+
+    .col-cross-status {
+      width: 130px !important;
+      min-width: 130px !important;
+    }
+
+    .view-details-btn {
+      white-space: nowrap;
+    }
+  }
+}
+
+.cross-referral-loading-more {
+  background-color: #f0f2f5;
+  border-radius: 0 0 8px 8px;
+  padding: 20px 0;
+  text-align: center;
+}

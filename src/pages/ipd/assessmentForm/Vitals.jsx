@@ -1,35 +1,19 @@
 import React from "react";
 import { IPD } from "../../../utils/locale";
 import { createRemoteComponent } from "../../../shared/remoteComponents";
-import { setVitalsData } from "../../../redux/ipd/assessmentsFormSlice";
-import { setVitalsData as setDischargeVitalData } from "../../../redux/ipd/dischargeSummarySlice";
-import { useSelector, useDispatch } from "react-redux";
 import defaultIcons from "../../../assets/images/indices";
+import useVitalsController from "./useVitalsController";
 
 const UnitInput = createRemoteComponent("UnitInput");
 
 const Vitals = (props) => {
   const {
-    isEditable = true,
+    isEditable,
     sectionData,
-    formName = "assessment",
-  } = props || {};
-  const assessmentStateData = useSelector((state) => state.assessment);
-  const dischargeSummaryStateData = useSelector((state) => state.dischargeSummary);
-  const vitalsData = formName === 'assessment' ? assessmentStateData?.vitalsData : dischargeSummaryStateData?.dischargeSummaryData?.vitalsData;
-  const dispatch = useDispatch();
-
-  // Check if at least one vital value exists
-  const hasAnyVitalValue = !!vitalsData && Object.values(vitalsData).some(
-    (value) => value !== null && value !== undefined && value !== ""
-  );
-  const handleVitalsValue = (e, key) => {
-    if (formName === "assessment") {
-      dispatch(setVitalsData({ ...vitalsData, [key]: e }));
-    } else if (formName === "dischargeSummary") {
-      dispatch(setDischargeVitalData({ ...vitalsData, [key]: e }));
-    }
-  };
+    vitalsData,
+    hasAnyVitalValue,
+    handleVitalsValue,
+  } = useVitalsController(props);
 
   const VitalDisplay = ({ label, value, unit, suffix }) => (
     <span>

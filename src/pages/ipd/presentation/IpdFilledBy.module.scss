@@ -1,0 +1,91 @@
+/* Screen metadata for the shared IPD forms and previews. */
+@media screen {
+  // Workspace restyle gate (docs/ipd-v2/SPEC.md 12): applies only under [data-ipd-workspace-restyle="on"], which nothing sets.
+  :global([data-ipd-workspace-restyle="on"]) {
+  .scope.scope[data-ipd-presentation]:where(:not(:has([data-ipd-editor]))) {
+    --ipd-filled-by-surface: linear-gradient(108deg, var(--tesseract-violet-100), var(--tesseract-violet-50) 22%, var(--tesseract-bg-surface) 72%);
+
+    :global(.ipd-filled-by-card-container) { padding: 8px clamp(8px, 1.4vw, 16px) 0 !important; }
+
+    :is(:global(.filled-by-card), :global(.ot-filled-by-card), :global(.tabrx-filled)) {
+      box-sizing: border-box;
+      min-width: 0;
+      min-height: 40px;
+      padding-block: 4px !important;
+      background: var(--ipd-filled-by-surface) !important;
+      background-clip: padding-box !important;
+      font: 400 12px/16px var(--tesseract-font-body) !important;
+    }
+
+    :global(.filled-by-card) {
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+      padding-inline: 10px !important;
+
+      :global(.filled-by-card__doc-icon) {
+        position: static;
+        flex: 0 0 24px;
+        width: 24px;
+        height: 24px;
+        img { position: static; width: 24px; height: 24px; object-fit: contain; }
+      }
+    }
+
+    :global(.filled-by-card__container) {
+      display: flex;
+      flex: 1 1 auto;
+      flex-flow: row wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px 10px;
+      min-width: 0;
+      padding: 0 !important;
+    }
+    :is(:global(.filled-by-card__left-section), :global(.filled-by-card__right-section), :global(.filled-by-card__info)) {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 6px;
+      min-width: 0;
+      width: auto;
+      margin: 0;
+    }
+
+    :is(:global(.filled-by-card__role-badge), :global(.filled-on-date)) { padding: 2px 8px !important; }
+    :global(.filled-on-date) { white-space: normal; overflow-wrap: anywhere; }
+    :global(.filled-on-date__icon) { width: 14px; height: 14px; flex-shrink: 0; }
+    :is(:global(.filled-by-card__label), :global(.filled-by-card__role-text), :global(.filled-on-date) span, :global(.filled-by-label), :global(.tabrx-filled__label)) {
+      font: 400 12px/16px var(--tesseract-font-body) !important;
+    }
+    :is(:global(.filled-by-card__name), :global(.filled-by-value)) {
+      font: 600 13px/18px var(--tesseract-font-body) !important;
+      overflow-wrap: anywhere;
+    }
+
+    :global(.filled-by-card__field-group) {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+      min-height: 32px;
+      padding-inline: 8px !important;
+      border: 1px solid var(--tesseract-border-soft);
+      border-radius: 8px;
+      background: var(--tesseract-bg-surface);
+      :global(.ant-picker) { padding: 0 !important; }
+    }
+    :global(.filled-by-card__time-period-chip) { display: flex; align-items: center; gap: 4px; }
+    :global(.filled-by-card__time-period-text) { font: 500 12px/16px var(--tesseract-font-body) !important; }
+
+    :global(.ot-filled-by-card) {
+      max-width: 100%;
+      > div:last-child { flex-wrap: wrap; gap: 4px 8px; }
+      :global(.ot-filled-left-section) { flex-flow: row wrap; align-items: center; }
+    }
+
+    @media (pointer: coarse) {
+      :global(.filled-by-card__field-group) { min-height: 44px; }
+    }
+  }
+  }
+}

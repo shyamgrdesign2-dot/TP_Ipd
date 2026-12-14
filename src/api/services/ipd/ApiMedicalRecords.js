@@ -4,15 +4,35 @@ const baseUrl = { customBaseUrl: config.ipd_api_url };
 
 const ApiMedicalRecords = {};
 
+const getMedicalRecordsRequestConfig = ({ authToken, genxAccessToken } = {}, options = {}) => {
+  if (!authToken && !genxAccessToken) {
+    return { ...baseUrl, ...options };
+  }
+
+  return {
+    ...baseUrl,
+    ...options,
+    headers: {
+      ...(options.headers || {}),
+      ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+      ...(genxAccessToken ? { genxAccessToken } : {}),
+    },
+    ipdMedicalRecordsTokenAuth: true,
+  };
+};
+
 // GET: List documents
 // Maps to: GET /api/v1/docs?patientId=...&admissionId=...&category=...
-ApiMedicalRecords.getDocuments = function ({ patientId, admissionId, category = "medical_records" }) {
+ApiMedicalRecords.getDocuments = function ({ patientId, admissionId, category = "medical_records", authToken, genxAccessToken }) {
   const query = new URLSearchParams();
   if (patientId) query.append("patientId", patientId);
   if (admissionId) query.append("admissionId", admissionId);
   if (category) query.append("category", category);
   
-  return api.get(`/docs?${query.toString()}`, baseUrl);
+  return api.get(
+    `/docs?${query.toString()}`,
+    getMedicalRecordsRequestConfig({ authToken, genxAccessToken })
+  );
 };
 
 // PUT: Upload/Update a document via multipart form
@@ -28,11 +48,12 @@ ApiMedicalRecords.putDocument = function ({
   name,
   thumbnail,
   notes,
-  date
+  date,
+  authToken,
+  genxAccessToken
 }) {
   const query = new URLSearchParams();
 
-  console.log(patientId,"patientIdafdfdfsd")
   if (patientId) query.append("patientId", patientId);
   if (admissionId) query.append("admissionId", admissionId);
   if (_id) query.append("_id", _id);
@@ -41,12 +62,10 @@ ApiMedicalRecords.putDocument = function ({
   if (category) formData.append("category", category);
   if (subCategory) formData.append("subCategory", subCategory);
   if (!_id && file) {
-    console.log("putDocument file:", { name: file?.name, type: file?.type, size: file?.size });
     formData.append("file", file, file.name || "upload.bin");
   }
   if (!_id && name) formData.append("name", name);
   if (!_id && thumbnail) {
-    console.log("putDocument thumbnail:", { name: thumbnail?.name, type: thumbnail?.type, size: thumbnail?.size });
     formData.append("thumbnail", thumbnail, thumbnail.name || "thumbnail.bin");
   }
   if (notes) formData.append("notes", notes);
@@ -55,7 +74,10 @@ ApiMedicalRecords.putDocument = function ({
   return api.put(
     `/docs?${query.toString()}`,
     formData,
-    baseUrl
+    getMedicalRecordsRequestConfig(
+      { authToken, genxAccessToken },
+      { timeout: 120000 }
+    )
   );
 };
 

@@ -32,9 +32,6 @@ const createEnvironmentHash = require('./webpack/persistentCache/createEnvironme
 // Source maps are resource heavy and can cause out of memory issue for large source files.
 const shouldUseSourceMap = false;
 const prodSourceMapMode = process.env.PROD_SOURCEMAP_MODE;
-const isProdLikeReactAppEnv = ['prod', 'zy-prod', 'zy-preprod'].includes(
-  process.env.REACT_APP_ENV
-);
 
 const reactRefreshRuntimeEntry = require.resolve('react-refresh/runtime');
 const reactRefreshWebpackPluginRuntimeEntry = require.resolve(
@@ -54,8 +51,8 @@ const babelRuntimeRegenerator = require.resolve('@babel/runtime/regenerator', {
 const shouldInlineRuntimeChunk = process.env.INLINE_RUNTIME_CHUNK !== 'false';
 
 const emitErrorsAsWarnings = process.env.ESLINT_NO_DEV_ERRORS === 'true';
-// Enable ESLint by default; set DISABLE_ESLINT_PLUGIN=true to opt out.
-const disableESLintPlugin = process.env.DISABLE_ESLINT_PLUGIN === 'true';
+// Disable ESLint plugin by default to speed builds; set DISABLE_ESLINT_PLUGIN=false to re-enable.
+const disableESLintPlugin = process.env.DISABLE_ESLINT_PLUGIN !== 'false';
 
 const imageInlineSizeLimit = parseInt(
   process.env.IMAGE_INLINE_SIZE_LIMIT || '10000'
@@ -780,7 +777,7 @@ module.exports = function (webpackEnv) {
         new ModuleFederationPlugin({
           name: 'host',
           remotes: {
-            shared_ui: 'module /shared-ui-adapter.js',
+            shared_ui: 'module /shared-ui/assets/remoteEntry.js',
           },
           shared: {
             react: { singleton: true, requiredVersion: false, eager: false },

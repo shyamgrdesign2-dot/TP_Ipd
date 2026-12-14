@@ -1,0 +1,682 @@
+/* PreviewBits: read-only sections, groups and values. Type scale from ScopeRoot (--v2-*).
+   Classed span/div/p carry `!important` on colour (legacy global rule, see ScopeRoot). */
+
+/* ---- Section heading (chip + title) ---------------------------------------------------- */
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--tesseract-space-2);
+  min-width: 0;
+  min-height: var(--v2-chip-section, var(--tesseract-size-28));
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--v2-chip-section, var(--tesseract-size-28));
+  height: var(--v2-chip-section, var(--tesseract-size-28));
+  border-radius: var(--tesseract-radius-10);
+  background: var(--tesseract-violet-50);
+  color: var(--tesseract-violet-600) !important;
+}
+
+.title {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-family: var(--tesseract-font-heading);
+  font-size: var(--v2-section-size, var(--tesseract-text-h6));
+  line-height: var(--v2-section-lh, var(--tesseract-text-h6-lh));
+  font-weight: var(--tesseract-weight-semibold);
+  color: var(--v2-fg-title, var(--tesseract-fg-heading));
+  overflow-wrap: anywhere;
+}
+
+.trailing {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tesseract-space-2);
+  margin-left: auto;
+  flex-shrink: 0;
+  color: var(--v2-fg-meta) !important;
+  font-size: var(--v2-meta-size);
+  line-height: var(--v2-meta-lh);
+}
+
+/* ---- Section -------------------------------------------------------------------------- */
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tesseract-space-2);
+  min-width: 0;
+}
+
+.sectionBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v2-space-tight, var(--tesseract-space-2));
+  min-width: 0;
+}
+
+/* Boxed (level 2): 1px soft outline, header separated by a hairline. No shadow, no tint. */
+.section[data-boxed] {
+  gap: 0;
+  border: 1px solid var(--tesseract-border-neutral);
+  border-radius: var(--tesseract-radius-10);
+}
+
+.section[data-boxed] > .head {
+  padding: var(--tesseract-space-2) var(--v2-space, var(--tesseract-space-3));
+  border-bottom: 1px solid var(--tesseract-border-soft);
+}
+
+.section[data-boxed] > .sectionBody {
+  padding: var(--v2-space, var(--tesseract-space-3));
+}
+
+/* ---- Stack with dividers -------------------------------------------------------------- */
+.stack {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.stack > * + * {
+  margin-top: var(--v2-space, var(--tesseract-space-3));
+  padding-top: var(--v2-space, var(--tesseract-space-3));
+}
+
+.stack[data-divider="solid"] > * + * {
+  border-top: 1px solid var(--tesseract-border-soft);
+}
+
+.stack[data-divider="dashed"] > * + * {
+  border-top: 1px dashed var(--tesseract-border-neutral);
+}
+
+.stack[data-divider="none"] > * + * {
+  padding-top: 0;
+}
+
+/* Inside a section card, sub-groups are separated by their tags and space, not a dashed rule
+   (owner, 07-Dec-2026: too many divider lines). */
+:is(.stack[data-divider="cards"], .stack[data-divider="facts"], .stack[data-divider="tags"]) .stack[data-divider="dashed"] > * + * {
+  margin-top: var(--tesseract-space-1);
+  border-top: 0;
+}
+
+/* ---- Band ----------------------------------------------------------------------------- */
+.band {
+  display: flex;
+  align-items: center;
+  gap: var(--tesseract-space-1-5);
+  width: 100%;
+  padding: var(--tesseract-space-1-5) var(--tesseract-space-2-5);
+  border-radius: var(--tesseract-radius-12);
+  background: var(--tesseract-bg-page-subtle);
+  color: var(--tesseract-fg-secondary) !important;
+}
+
+.bandLabel {
+  min-width: 0;
+  font-family: var(--tesseract-font-heading);
+  font-size: var(--v2-sub-size);
+  line-height: var(--v2-sub-lh);
+  font-weight: var(--tesseract-weight-semibold);
+  color: var(--v2-fg-sub);
+}
+
+.bandTrailing {
+  margin-left: auto;
+  font-size: var(--v2-meta-size);
+  color: var(--v2-fg-meta) !important;
+}
+
+/* ---- Sub group (no box) ---------------------------------------------------------------- */
+.subGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tesseract-space-2);
+  min-width: 0;
+}
+
+.subHead {
+  display: flex;
+  align-items: center;
+  gap: var(--tesseract-space-2);
+}
+
+/* Sub-heading as a section tag (owner, 07-Dec-2026, after the Doctor Agent card tags): a compact
+   violet tonal pill in sentence case and normal weight, visible on the card's violet wash. */
+.subLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tesseract-space-1);
+  width: fit-content;
+  height: var(--tesseract-size-20, 20px);
+  padding-inline: var(--tesseract-space-1-5);
+  border-radius: var(--tesseract-radius-10);
+  /* Neutral tonal section tag (owner, 07-Dec-2026; tonal everywhere, 09-Dec-2026). On a tinted
+     section card it steps up to slate-200 (rule below). */
+  background: var(--tesseract-slate-100);
+  box-shadow: none;
+  font-family: var(--tesseract-font-body);
+  font-size: var(--tesseract-text-caption);
+  line-height: var(--tesseract-text-caption-lh);
+  font-weight: var(--tesseract-weight-regular);
+  color: var(--tesseract-slate-700) !important;
+}
+
+.subTrailing {
+  margin-left: auto;
+  color: var(--v2-fg-meta) !important;
+  font-size: var(--v2-meta-size);
+}
+
+/* ---- Value grid ----------------------------------------------------------------------- */
+.gridBox {
+  container: v2-values / inline-size;
+  width: 100%;
+  min-width: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--v2-value-cols, 4), minmax(0, 1fr));
+  gap: var(--tesseract-space-3) var(--tesseract-space-4);
+  margin: 0;
+}
+
+.grid[data-cols="1"] { --v2-value-cols: 1; }
+.grid[data-cols="2"] { --v2-value-cols: 2; }
+.grid[data-cols="3"] { --v2-value-cols: 3; }
+.grid[data-cols="4"] { --v2-value-cols: 4; }
+
+@container v2-values (width < 880px) {
+  .grid[data-cols="4"] { --v2-value-cols: 3; }
+}
+
+@container v2-values (width < 640px) {
+  .grid[data-cols="3"],
+  .grid[data-cols="4"] { --v2-value-cols: 2; }
+}
+
+@container v2-values (width < 400px) {
+  .grid { --v2-value-cols: 1; }
+  .item[data-span="2"] { grid-column: auto; }
+}
+
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tesseract-space-0-5);
+  min-width: 0;
+}
+
+.item[data-full] {
+  grid-column: 1 / -1;
+}
+
+.item[data-span="2"] {
+  grid-column: span 2;
+}
+
+.itemLabel {
+  font-size: var(--v2-label-size);
+  line-height: var(--v2-label-lh);
+  font-weight: var(--tesseract-weight-regular);
+  color: var(--v2-fg-label);
+}
+
+.itemLabel {
+  font-weight: var(--tesseract-weight-regular);
+}
+
+.itemValue {
+  margin: 0;
+  font-size: var(--v2-value-size);
+  line-height: var(--v2-value-lh);
+  font-weight: var(--v2-value-weight, var(--tesseract-weight-medium));
+  color: var(--v2-fg-value);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.itemValue[data-empty] {
+  color: var(--v2-fg-empty);
+}
+
+/* ---- Inline facts --------------------------------------------------------------------- */
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--tesseract-space-1) 0;
+  margin: 0;
+}
+
+.fact {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--tesseract-space-1);
+  padding-right: var(--tesseract-space-3);
+  margin-right: var(--tesseract-space-3);
+  border-right: 1px solid var(--tesseract-border-neutral);
+}
+
+.fact:last-child {
+  padding-right: 0;
+  margin-right: 0;
+  border-right: 0;
+}
+
+.factLabel {
+  font-size: var(--v2-value-size);
+  line-height: var(--v2-value-lh);
+  /* Regular: the app's global dt { font-weight: bold } must not leak in. */
+  font-weight: var(--tesseract-weight-regular);
+  color: var(--tesseract-fg-secondary) !important;
+}
+
+.factValue {
+  margin: 0;
+  font-size: var(--v2-value-size);
+  line-height: var(--v2-value-lh);
+  font-weight: var(--v2-value-weight, var(--tesseract-weight-medium));
+  color: var(--tesseract-fg-heading) !important;
+}
+
+.factValue[data-empty] {
+  font-weight: var(--tesseract-weight-regular);
+  color: var(--v2-fg-empty);
+}
+
+.factUnit {
+  font-weight: var(--tesseract-weight-regular);
+  color: var(--v2-fg-label) !important;
+}
+
+/* ---- Clinical paragraph ---------------------------------------------------------------- */
+.value {
+  font-size: var(--v2-body-size);
+  line-height: var(--v2-body-lh);
+  color: var(--v2-fg-body) !important;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.value[data-empty] {
+  color: var(--v2-fg-empty) !important;
+}
+
+.value[data-clamp] {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ---- Cards stack (owner, 07-Dec-2026; Admission Assessment first) ------------------------
+   Each top-level section is its own card: a subtle violet wash from the top-left and the
+   bottom-right corners, a thin violet stroke that is full at the top and bottom and fades toward
+   the middle of the left and right edges (border-box gradient keeps the radius), 12px radius
+   inside the 16px outer card. Header: plain violet icon, no chip. Values read as label | value
+   rows with dashed text dividers, two row-columns on wide cards. */
+.stack[data-divider="cards"] > * + * {
+  margin-top: var(--tesseract-space-2-5);
+  padding-top: 0;
+  border-top: 0;
+}
+
+.stack[data-divider="cards"] > .section {
+  gap: var(--tesseract-space-1-5);
+  /* Slightly tighter (owner, 09-Dec-2026: too much padding inside the clusters). */
+  padding: var(--tesseract-space-2) var(--tesseract-space-2-5) var(--tesseract-space-2-5);
+  /* Owner, 07-Dec-2026 (later): the outer card keeps the only stroke; section cards inside it are
+     strokeless, flat light violet surfaces. */
+  border: 0;
+  border-radius: var(--v2-card-radius, var(--tesseract-radius-16));
+  corner-shape: squircle;
+  overflow: clip;
+  /* Owner, 07-Dec-2026 (latest): a soft violet gradient from the top edge, settling into a light
+     violet fill (no corner glows). */
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--tesseract-violet-100) 70%, var(--tesseract-bg-surface)) 0%,
+    color-mix(in srgb, var(--tesseract-violet-50) 70%, var(--tesseract-bg-surface)) 64px,
+    color-mix(in srgb, var(--tesseract-violet-50) 45%, var(--tesseract-bg-surface)) 100%
+  );
+}
+
+/* Section header (owner, 07-Dec-2026): a taller row and a larger title, so the header reads apart
+   from the content under it. */
+.stack[data-divider="cards"] > .section > .head {
+  min-height: var(--tesseract-size-36, 36px);
+  gap: var(--tesseract-space-2);
+}
+
+.stack[data-divider="cards"] > .section > .head > .chip [data-tp-icon] {
+  width: var(--tesseract-size-20, 20px) !important;
+  height: var(--tesseract-size-20, 20px) !important;
+}
+
+.stack[data-divider="cards"] > .section > .head > .chip {
+  width: auto;
+  height: auto;
+  background: transparent;
+  color: var(--tesseract-violet-500) !important;
+}
+
+.stack[data-divider="cards"] > .section > .head > .title {
+  font-size: var(--tesseract-text-body-base);
+  line-height: var(--tesseract-text-body-base-lh, 24px);
+  font-weight: var(--tesseract-weight-semibold);
+  color: var(--tesseract-violet-900, var(--tesseract-fg-heading));
+}
+
+/* Values (owner, 07-Dec-2026: no rule under every row). Short facts flow as label + value pairs
+   on a line, separated by a thin vertical text divider; long facts (data-full) get their own block
+   with the label above the text. The list is pulled left by one gutter and clipped, so a divider
+   never starts a wrapped line. */
+:is(.stack[data-divider="cards"], .stack[data-divider="facts"], .stack[data-divider="tags"]) .gridBox {
+  overflow: hidden;
+}
+
+:is(.stack[data-divider="cards"], .stack[data-divider="facts"], .stack[data-divider="tags"]) .grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--tesseract-space-2) 0;
+  margin-left: calc(-1 * (var(--tesseract-space-3) + 1px));
+}
+
+:is(.stack[data-divider="cards"], .stack[data-divider="facts"], .stack[data-divider="tags"]) .item {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: baseline;
+  gap: var(--tesseract-space-1-5);
+  min-width: 0;
+  max-width: 100%;
+  padding: 0 var(--tesseract-space-3);
+  border-left: 1px solid var(--tesseract-slate-200);
+}
+
+:is(.stack[data-divider="cards"], .stack[data-divider="facts"], .stack[data-divider="tags"]) .item[data-full] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tesseract-space-0-5);
+  flex-basis: 100%;
+  border-left-color: transparent;
+  padding-top: var(--tesseract-space-1);
+}
+
+/* Label and value share size (owner, 07-Dec-2026): "Temperature: 101.2°F". Label regular in the
+   secondary colour with a colon; value medium in the heading colour (owner, 09-Dec-2026). */
+:is(.stack[data-divider="cards"], .stack[data-divider="facts"], .stack[data-divider="tags"]) .itemLabel {
+  flex-shrink: 0;
+  font-size: var(--tesseract-text-body-sm);
+  line-height: var(--tesseract-text-body-sm-lh, 20px);
+  font-weight: var(--tesseract-weight-regular);
+  color: var(--tesseract-fg-secondary) !important;
+}
+
+:is(.stack[data-divider="cards"], .stack[data-divider="facts"], .stack[data-divider="tags"]) .itemLabel::after {
+  content: ":";
+}
+
+:is(.stack[data-divider="cards"], .stack[data-divider="facts"], .stack[data-divider="tags"]) .itemValue {
+  min-width: 0;
+  font-size: var(--tesseract-text-body-sm);
+  line-height: var(--tesseract-text-body-sm-lh, 20px);
+  font-weight: var(--v2-value-weight, var(--tesseract-weight-medium));
+  color: var(--tesseract-fg-heading) !important;
+  overflow-wrap: anywhere;
+}
+
+:is(.stack[data-divider="cards"], .stack[data-divider="facts"], .stack[data-divider="tags"]) .item[data-full] .itemValue {
+  font-weight: var(--tesseract-weight-regular);
+}
+
+/* A long fact's label is a section tag above its text, like the sub-group tags. */
+:is(.stack[data-divider="cards"], .stack[data-divider="facts"], .stack[data-divider="tags"]) .item[data-full] {
+  gap: var(--tesseract-space-1);
+}
+
+:is(.stack[data-divider="cards"], .stack[data-divider="facts"], .stack[data-divider="tags"]) .item[data-full] .itemLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tesseract-space-1);
+  width: fit-content;
+  height: var(--tesseract-size-20, 20px);
+  padding-inline: var(--tesseract-space-1-5);
+  border-radius: var(--tesseract-radius-10);
+  background: var(--tesseract-slate-100);
+  font-size: var(--tesseract-text-caption);
+  line-height: var(--tesseract-text-caption-lh);
+  color: var(--tesseract-slate-700) !important;
+}
+
+:is(.stack[data-divider="cards"], .stack[data-divider="facts"], .stack[data-divider="tags"]) .item[data-full] .itemLabel::after {
+  content: none;
+}
+
+
+/* Safety fact (recorded allergy): warning tone with an icon, never colour alone. */
+.item[data-tone="alert"] .itemLabel {
+  color: var(--tesseract-error-700, var(--tesseract-fg-secondary)) !important;
+}
+
+.item[data-tone="alert"] .itemValue {
+  color: var(--tesseract-error-700, var(--tesseract-fg-heading)) !important;
+}
+
+/* A recorded allergy as a long fact: the tag turns error tonal, icon inside it, text below. */
+.item[data-tone="alert"][data-full] .itemLabel {
+  background: var(--tesseract-error-50, var(--tesseract-slate-100)) !important;
+  color: var(--tesseract-error-700, var(--tesseract-fg-secondary)) !important;
+}
+
+.alertIcon {
+  display: inline-block;
+  flex-shrink: 0;
+  margin-right: var(--tesseract-space-1);
+  vertical-align: -2px;
+  color: var(--tesseract-error-600, currentColor) !important;
+}
+
+/* ---- Facts stack (inside a record card, e.g. a progress note period) ------------------------
+   Sections are NOT boxed (the record card is the box): a hairline between sections, a compact
+   header with a plain violet icon, and the same label + value inline facts as the cards stack. */
+.stack[data-divider="facts"] > * + * {
+  margin-top: var(--tesseract-space-2-5);
+  padding-top: var(--tesseract-space-2-5);
+  border-top: 1px solid var(--tesseract-slate-100);
+}
+
+.stack[data-divider="facts"] > .section {
+  gap: var(--tesseract-space-1-5);
+}
+
+.stack[data-divider="facts"] > .section > .head {
+  min-height: var(--tesseract-size-20);
+  gap: var(--tesseract-space-1-5);
+}
+
+.stack[data-divider="facts"] > .section > .head > .chip {
+  width: auto;
+  height: auto;
+  background: transparent;
+  color: var(--tesseract-violet-500) !important;
+}
+
+.stack[data-divider="facts"] > .section > .head > .title {
+  font-size: var(--tesseract-text-body-xs);
+  line-height: var(--tesseract-text-body-xs-lh);
+  font-weight: var(--tesseract-weight-semibold);
+  letter-spacing: 0.2px;
+  color: var(--tesseract-violet-900, var(--tesseract-fg-heading));
+}
+
+/* ---- Fact tags (record date / time) ------------------------------------------------------ */
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tesseract-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tesseract-space-1-5);
+  height: var(--tesseract-size-28);
+  padding-inline: var(--tesseract-space-2-5);
+  border-radius: var(--tesseract-radius-10);
+  background: var(--tesseract-slate-100);
+  font-size: var(--tesseract-text-body-xs);
+  line-height: var(--tesseract-text-body-xs-lh);
+  white-space: nowrap;
+}
+
+.tag [data-tp-icon] {
+  color: var(--tesseract-slate-500) !important;
+}
+
+.tagLabel {
+  color: var(--tesseract-fg-secondary) !important;
+}
+
+.tagValue {
+  font-weight: var(--tesseract-weight-semibold);
+  color: var(--tesseract-fg-heading) !important;
+}
+
+/* ---- Tags stack (inside a record card: progress / consultant / OT periods) ---------------
+   Owner, 07-Dec-2026: no inner cards. Each section is a violet section tag (icon + name, normal
+   weight) with its content right below; sections are separated by space only. Long facts inside
+   keep a plain "Label:" above the text, so tags only ever mean sections. */
+.stack[data-divider="tags"] > * + * {
+  margin-top: var(--tesseract-space-3);
+  padding-top: 0;
+  border-top: 0;
+}
+
+.stack[data-divider="tags"] > .section {
+  gap: var(--tesseract-space-1-5);
+}
+
+.stack[data-divider="tags"] > .section > .head {
+  align-self: flex-start;
+  min-height: 0;
+  height: var(--tesseract-size-24);
+  gap: var(--tesseract-space-1);
+  padding-inline: var(--tesseract-space-1-5) var(--tesseract-space-2);
+  border-radius: var(--tesseract-radius-10);
+  /* Neutral section tag (owner, 07-Dec-2026): quiet, so the clinical values lead. */
+  background: var(--tesseract-slate-100);
+}
+
+.stack[data-divider="tags"] > .section > .head > .chip {
+  width: auto;
+  height: auto;
+  background: transparent;
+  color: var(--tesseract-slate-500) !important;
+}
+
+.stack[data-divider="tags"] > .section > .head > .chip [data-tp-icon] {
+  width: var(--tesseract-size-14, 14px) !important;
+  height: var(--tesseract-size-14, 14px) !important;
+}
+
+.stack[data-divider="tags"] > .section > .head > .title {
+  flex: 0 0 auto;
+  font-family: var(--tesseract-font-body);
+  font-size: var(--tesseract-text-caption);
+  line-height: var(--tesseract-text-caption-lh);
+  font-weight: var(--tesseract-weight-regular);
+  color: var(--tesseract-slate-700) !important;
+}
+
+/* Values inside a narrow record card flow as text: a wrapped value returns to the left edge
+   instead of hanging under its own column, so no empty column under the label (owner,
+   07-Dec-2026: too much white space). */
+.stack[data-divider="tags"] .item:not([data-full]) {
+  display: block;
+}
+
+.stack[data-divider="tags"] .item:not([data-full]) > .itemLabel,
+.stack[data-divider="tags"] .item:not([data-full]) > .itemValue {
+  display: inline;
+}
+
+.stack[data-divider="tags"] .item:not([data-full]) > .itemLabel {
+  margin-right: var(--tesseract-space-1);
+}
+
+.stack[data-divider="tags"] .grid {
+  gap: var(--tesseract-space-1) 0;
+}
+
+.stack[data-divider="tags"] .item[data-full] .itemLabel {
+  display: block;
+  height: auto;
+  padding: 0;
+  background: none;
+  font-size: var(--tesseract-text-body-sm);
+  line-height: var(--tesseract-text-body-sm-lh, 20px);
+  color: var(--tesseract-fg-secondary) !important;
+}
+
+.stack[data-divider="tags"] .item[data-full] .itemLabel::after {
+  content: ":";
+}
+
+/* Short headings inside a record card ("Reason for Referral", "Clinical Assessment", "Follow up")
+   read as headings, not as body text (owner, 09-Dec-2026): semibold in the heading colour, same
+   size as the text under them. */
+.stack[data-divider="tags"] .subLabel {
+  height: auto;
+  padding: 0;
+  background: none;
+  font-size: var(--tesseract-text-body-sm);
+  line-height: var(--tesseract-text-body-sm-lh, 20px);
+  font-weight: var(--tesseract-weight-semibold);
+  color: var(--tesseract-fg-heading) !important;
+}
+
+/* Section headings read as headers (owner, 07-Dec-2026): space below the title row before the
+   first content, in every section-card and tag stack. */
+.stack[data-divider="cards"] > .section > .head {
+  margin-bottom: var(--tesseract-space-1-5);
+}
+
+.stack[data-divider="tags"] > .section > .head {
+  margin-bottom: var(--tesseract-space-1);
+}
+
+.subGroup > .subHead {
+  margin-bottom: var(--tesseract-space-0-5);
+}
+
+/* Sub-tags inside tonal section cards (owner, 07-Dec-2026): the same neutral section tag as the
+   record cards (slate pill, small slate bulk icon, caption text), so every sub-group heading reads
+   as a labelled tag on the light tonal card. */
+.stack[data-divider="cards"] > .section .subLabel {
+  height: var(--tesseract-size-24, 24px);
+  gap: var(--tesseract-space-1);
+  padding-inline: var(--tesseract-space-1-5) var(--tesseract-space-2);
+  /* Tonal (owner, 09-Dec-2026: tags are tonal everywhere); slate-200 stays visible on the
+     tinted card, where slate-100 vanished. */
+  background: var(--tesseract-slate-200);
+  box-shadow: none;
+  font-weight: var(--tesseract-weight-regular);
+  color: var(--tesseract-slate-700) !important;
+}
+
+.stack[data-divider="cards"] > .section .subLabel [data-tp-icon] {
+  color: var(--tesseract-slate-500) !important;
+}

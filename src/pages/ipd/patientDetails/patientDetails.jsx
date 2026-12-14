@@ -6,32 +6,36 @@ import React, {
   useState,
   useRef,
 } from "react";
-import { LoadingOutlined } from "@ant-design/icons";
-import {
-  Button as TPButton,
-  Empty as TPEmpty,
-  TesseractThemeProvider,
-  TPLibraryIcon,
-} from "@dhspl-tatvacare/tesseract-ui";
+import { LoadingOutlined, MoreOutlined } from "@ant-design/icons";
 import { useFeatureIsOn } from "@growthbook/growthbook-react";
 import { IPD } from "../../../utils/locale";
-import { GB_IPD_CERTIFICATE } from "../../../utils/constants";
+import {
+  GB_IPD_CERTIFICATE,
+  GB_IPD_ENABLE_WRITE_NOTES,
+} from "../../../utils/constants";
 import {
   formatDateToShortMonthYear,
-  getPatientInformation,
+  getGenxAccessTokenData,
   getTokenData,
+  isGenxIntegratedIpdHospital,
+  isMaheIpd,
   transformAdmissionToPatient,
 } from "../../../utils/utils";
+import { ipdActionErrorMessage } from "../../../api/services/ipd/ipdApiClient";
 import { AnimatePresence } from "framer-motion";
-import dayjs from "dayjs";
-import customParseFormat from "dayjs/plugin/customParseFormat";
 import "./styles.scss";
+import usePatientContext from "../doctorAgent/stores/patientContext";
 import AssessmentsForm from "../assessmentForm/AssessmentsForm";
+import AssessmentWriteView from "../assessmentForm/AssessmentWriteView";
+import {
+  DISCHARGE_VIEWS,
+  DischargeViewSwitch,
+  DischargeWrittenView,
+} from "../tabRx/components/DischargeSummaryActions";
+import { readView, writeView } from "../tabRx/utils/viewMemory";
 import ToolbarActions from "../components/ToolbarActions/ToolbarActions";
-import { TypedTag } from "../tabRx/components/TypedEntryCard";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
-import { setAgentPatient, clearAgentPatient } from "../doctorAgent";
 import { useDispatch } from "react-redux";
 import {
   getAssessmentsData,
@@ -60,16 +64,36 @@ import {
 import { addObstetricDetails } from "../../../redux/obstetricSlice";
 import { getConsultantNotes } from "../../../redux/ipd/consultantNotesSlice";
 import ConsultantNotesTimeline from "../consultantNotes/ConsultantNotesTimeline";
-import LabResults from "../labResults/LabResults";
+// import LabResultsV2 from "../labResults/LabResultsV2";
+import GenxLabResults from "../labResults/GenxLabResults";
 import ProgressNotesView from "../progressNotes/progressNotesView/progressNotesView";
+import { filterProgressNoteRowsByRange } from "../tabRx/utils/timeline";
 import { getProgressNotes } from "../../../redux/ipd/progressNotesSlice";
+import EntryModeButton from "../tabRx/components/EntryModeButton";
+import WriteNotesEmptyState from "../tabRx/components/WriteNotesEmptyState";
+import {
+  ENTRY_MODES,
+  TAB_RX_EDITOR_ROUTE,
+  TAB_RX_FORMS,
+  entryNounFor,
+} from "../tabRx/constants";
 import {
   getOtNotesData,
   resetOtNotesForm,
   resetOtNotesToInitialState,
 } from "../../../redux/ipd/otNotesSlice";
 import MedicalRecords from "../medicalRecords/IPDMedicalRecords";
-import { Drawer, Spin, message } from "antd";
+import {
+  Button,
+  Drawer,
+  Spin,
+  message,
+  Modal,
+  Input,
+  Tag,
+  Select,
+  Dropdown,
+} from "antd";
 import UploadDocument from "../../medicalRecords/UploadDocument";
 import { getAllPatientDocs } from "../medicalRecords/utils.js/helper";
 import VisitMedicalRecords from "../../medicalRecords/components/visitMedicalRecords/VisitMedicalRecords";
@@ -81,58 +105,83 @@ import {
   resetCrossReferralForm,
 } from "../../../redux/ipd/crossReferralSlice";
 import { getPrintSettings } from "../../../redux/ipd/printSettingsSlice";
+import { sendForDischargeApproval } from "../../../redux/ipd/ipdSlice";
 import {
   getDischargeSummaryData,
+  approveDischargeSummary,
+  cancelDischarge,
+  clearHistoryVersionData,
+  createDraftRevision,
+  sendDraftRevision,
+  getDischargeSummaryHistoryVersion,
+  getDischargeSummaryVersions,
+  revokeDischargeSummary,
   resetActualDischargeSummaryData,
   resetDischargeSummaryData,
   resetDischargeSummaryToInitialState,
+  resetDischargeWorkflow,
   setProvisionalDiagnosis,
 } from "../../../redux/ipd/dischargeSummarySlice";
-import { addDischargeDataToStore } from "../../../utils/dischargeDataMapper";
+import {
+  addDischargeDataToStore,
+  pickActiveDischargeDocument,
+} from "../../../utils/dischargeDataMapper";
 import PreviewDischargeSummary from "../dischargeSummary/PreviewDischargeSummary";
 import DischargeSummaryReadonly from "../dischargeSummary/DischargeSummaryReadonly";
+import DischargeVersionPdfModal from "../dischargeSummary/components/DischargeVersionPdfModal";
+import DischargeConfirmationModal from "../dischargeSummary/components/DischargeConfirmationModal";
+import DischargeConfirmationPopup from "../dischargeSummary/components/DischargeConfirmationPopup";
+import DayWiseDiagnosisComparison from "../dischargeSummary/components/DayWiseDiagnosisComparison";
 import FullPageLoader from "../../vaccination/components/Loader";
 import useOnlyViewMode from "../../../hooks/useOnlyViewMode";
 import PatientDetails from "../../PatientDetails";
-import { downloadModule, printModule } from "../utils/printDownload";
+import { downloadModule, prepareModuleSettingsData, printModule } from "../utils/printDownload";
+import { versionChoicesFor } from "../tabRx/components/VersionChoiceMenu";
+import {
+  hasWrittenNotes,
+  printWrittenNotes,
+} from "../tabRx/utils/tabRxExport";
+import { isWrittenFormNote } from "../tabRx/services/writtenEntriesApi";
 import usePrintPreviewSetup from "../../../hooks/usePrintPreviewSetup";
 import { createRemoteComponent } from "../../../shared/remoteComponents";
 import AdmissionBilling from "../admissionBilling/AdmissionBilling";
 import BillingHeaderActions from "../admissionBilling/BillingHeaderActions";
-import { fetchAdvanceSetting } from "../../opdBilling/service";
-import { setAdvancedSettings } from "../../../redux/billingSlice";
 import { fetchActivityLogs } from "../../../redux/ipd/inPatientsSlice";
 import ActivityLogs from "./components/ActivityLogs";
+import { fetchAdvanceSetting } from "../../opdBilling/service";
+import { setAdvancedSettings } from "../../../redux/billingSlice";
 import abhaLogo from "../../../assets/images/icons/abha.svg";
 import CertificateDetails from "../../../components/medical_certificate/CertificateDetails";
-import { useTabRxEntries } from "../tabRx/hooks/useTabRxEntries";
-import EntryModeButton from "../tabRx/components/EntryModeButton";
-import TabRxEmptyState from "../tabRx/components/TabRxEmptyState";
-import TabRxEntryCard from "../tabRx/components/TabRxEntryCard";
-import tabRxToast from "../tabRx/components/tabRxToast";
-import {
-  downloadTabRxEntries,
-  previewTabRxEntries,
-  printTabRxEntries,
-} from "../tabRx/utils/tabRxExport";
-import { mapTabRxTimelineItems } from "../tabRx/utils/timeline";
-import { isReviewedData } from "../tabRx/review/reviewSchemas";
-import {
-  ENTRY_MODES,
-  TAB_RX_EDITOR_ROUTE,
-  TAB_RX_FORMS,
-  TAB_RX_REVIEW_ROUTE,
-  entryNounFor,
-  isTabRxForm,
-} from "../tabRx/constants";
-import { readView, writeView } from "../tabRx/utils/viewMemory";
-import {
-  DISCHARGE_VIEWS,
-  DischargeViewSwitch,
-  DischargeWrittenView,
-} from "../tabRx/components/DischargeSummaryActions";
+import useNeoPatientMenuDots from "../../../hooks/useNeoPatientMenuDots";
+import usePermission, {
+  usePermissionsState,
+} from "../../../hooks/usePermission";
+import { IPD_PRIVILEGES } from "../../../utils/genxPrivileges";
+import ApiDischargeSummary from "../../../api/services/ipd/ApiDischargeSummary";
+import { getGenxAccessToken } from "../../../utils/genxToken";
+import useIpdUiV2 from "../v2/kit/useIpdUiV2";
+import { lazyV2 } from "../v2/kit/IpdUiSwitch";
+import WorkspaceContentV2 from "../v2/shell/WorkspaceContentV2";
+import lazyInline from "../v2/shell/lazyInline";
 
-dayjs.extend(customParseFormat);
+// IPD UI v2 surfaces (docs/ipd-v2/SPEC.md). Lazy so legacy mode never loads v2 code.
+const AssessmentPreviewV2 = lazyV2(() => import("../v2/assessment/preview/AssessmentPreviewV2"), { layout: "document", label: "Loading admission assessment" });
+const ProgressNotesPreviewV2 = lazyV2(() => import("../v2/progress/preview/ProgressNotesPreviewV2"), { layout: "timeline", label: "Loading progress notes" });
+const ConsultantNotesPreviewV2 = lazyV2(() => import("../v2/consultant/preview/ConsultantNotesPreviewV2"), { layout: "timeline", label: "Loading consultant notes" });
+const OtNotesPreviewV2 = lazyV2(() => import("../v2/ot/preview/OtNotesPreviewV2"), { layout: "timeline", label: "Loading OT notes" });
+const CrossReferralPreviewV2 = lazyV2(() => import("../v2/crossref/preview/CrossReferralPreviewV2"), { layout: "timeline", label: "Loading cross referrals" });
+const DischargeSummaryPreviewV2 = lazyV2(() => import("../v2/discharge/preview/DischargeSummaryPreviewV2"), { layout: "document", label: "Loading discharge summary" });
+const LabResultsV2 = lazyV2(() => import("../v2/aux/LabResultsV2"), { layout: "table", label: "Loading lab results" });
+const MedicalRecordsV2 = lazyV2(() => import("../v2/aux/MedicalRecordsV2"), { layout: "gallery", label: "Loading medical records" });
+const ActivityLogsV2 = lazyV2(() => import("../v2/aux/ActivityLogsV2"), { layout: "list", label: "Loading activity logs" });
+// v2 workspace chrome (owner: shell). The layout suspends into the host's FullPageLoader, like the
+// remote layout; the inline parts (header slot, record-locked notice) suspend to nothing.
+const PatientWorkspaceLayoutV2 = React.lazy(() => import("../v2/shell/PatientWorkspaceLayoutV2"));
+const DischargeHeaderSlotV2 = lazyInline(() => import("../v2/shell/DischargeHeaderSlotV2"));
+const RecordLockedNoticeV2 = lazyInline(() => import("../v2/shell/RecordLockedNoticeV2"));
+// v2 twins of the Write Notes empty state and header CTA (owner: handwritten; same props as legacy).
+const WriteNotesEmptyStateV2 = lazyInline(() => import("../v2/handwritten/WriteNotesEmptyStateV2"));
+const EntryModeButtonV2 = lazyInline(() => import("../v2/handwritten/EntryModeButtonV2"));
 
 const PatientDetailsLayout = createRemoteComponent("PatientDetailsLayout");
 
@@ -149,14 +198,18 @@ const IPDPatientDetails = () => {
 
   const patientId = patientDetails?.details?.id;
   const { admissionId } = patientDetails || {};
+  const [isLegalHold, setIsLegalHold] = useState(false);
 
   const { hasAnyData: hasAnyAssessmentData } = useAssessmentSectionVisibility();
+  const { menuIdSet: neoMenuIdSet, defaultMenuId: neoDefaultMenuId } =
+    useNeoPatientMenuDots(patientId);
+  const neoDefaultAppliedRef = useRef(false);
+  const userSelectedMenuRef = useRef(false);
+  const settingsNavRef = useRef(false);
+  const [menuLayoutKey, setMenuLayoutKey] = useState(0);
 
-  const { assessmentsData, assessmentsFilledByData } = useSelector(
-    (state) => state.assessment
-  );
-  const consultantNotesState = useSelector((state) => state.consultantNotes);
-  const { consultantNotes } = consultantNotesState;
+  const { assessmentsData } = useSelector((state) => state.assessment);
+  const { consultantNotes } = useSelector((state) => state.consultantNotes);
   const {
     otNotesData,
     filteredOtNotesData,
@@ -166,7 +219,18 @@ const IPDPatientDetails = () => {
     useSelector((state) => state.progressNotes);
   const { medicalRecords } = useSelector((state) => state.medicalRecords);
   const { crossReferralData } = useSelector((state) => state.crossReferral);
-  const { dischargeSummaryData, actualDischargeSummaryData } = useSelector(
+  const {
+    dischargeSummaryData,
+    actualDischargeSummaryData,
+    workflow,
+    versions,
+    versionsLoading,
+    versionsError,
+    versionsNotFound,
+    versionsMeta,
+    historyVersionData,
+    historyLoading,
+  } = useSelector(
     (state) => state.dischargeSummary
   );
   const { printSettings } = useSelector((state) => state.printSettings);
@@ -175,10 +239,60 @@ const IPDPatientDetails = () => {
   const [open, setOpen] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
   const [activeMenuItem, setActiveMenuItem] = useState("assessment");
+
+  useEffect(() => {
+    if (!isMaheIpd() || !admissionId || activeMenuItem !== "dischargeSummary" || !getGenxAccessToken()) return;
+    let cancelled = false;
+    ApiDischargeSummary.getMrdLegalHold({ admissionId })
+      .then((res) => {
+        if (!cancelled) setIsLegalHold(res?.legalHold === true);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [admissionId, activeMenuItem]);
+  const setActiveFormId = usePatientContext((s) => s.setActiveFormId);
+  useEffect(() => { setActiveFormId(activeMenuItem); }, [activeMenuItem, setActiveFormId]);
   const [patientData, setPatientData] = useState(null);
   const [shouldOpenCreateBill, setShouldOpenCreateBill] = useState(false);
   const isOnlyViewMode = useOnlyViewMode();
   const isIpdCertificateEnabled = useFeatureIsOn(GB_IPD_CERTIFICATE);
+  const canEditReferredPatientDetails =
+    isGenxIntegratedIpdHospital() &&
+    !!patientDetails?.isCrossReferralPatient &&
+    !isOnlyViewMode;
+  const isWriteNotesEnabled = useFeatureIsOn(GB_IPD_ENABLE_WRITE_NOTES);
+  const isIpdUiV2 = useIpdUiV2();
+  const omitWritten = (rows, formKey) => {
+    if (isWriteNotesEnabled) return rows;
+    if (Array.isArray(rows)) {
+      return rows.filter((row) => !isWrittenFormNote(row, formKey));
+    }
+    if (rows && typeof rows === "object" && isWrittenFormNote(rows, formKey)) {
+      return {};
+    }
+    return rows;
+  };
+  const dischargeAdmissionId =
+    patientDetails?.admissionId || patientDetails?.admission_id || "";
+  const [dischargeView, setDischargeView] = useState(DISCHARGE_VIEWS.SMART);
+
+  useEffect(() => {
+    if (!dischargeAdmissionId) return;
+    const saved = readView(`discharge:${dischargeAdmissionId}`, [
+      DISCHARGE_VIEWS.SMART,
+      DISCHARGE_VIEWS.WRITTEN,
+    ]);
+    setDischargeView(saved || DISCHARGE_VIEWS.SMART);
+  }, [dischargeAdmissionId]);
+
+  const onDischargeViewChange = (next) => {
+    setDischargeView(next);
+    if (dischargeAdmissionId) {
+      writeView(`discharge:${dischargeAdmissionId}`, next);
+    }
+  };
 
   // Medical records states
   const [uploadDocDrawer, setUploadDocDrawer] = useState(false);
@@ -188,67 +302,28 @@ const IPDPatientDetails = () => {
   const [shouldShowDeletePopup, setShowDeletePopup] = useState(false);
   const [shouldShowUploadDocPopup, setShowUploadDocPopup] = useState(false);
   const dischargeSummaryReadonlyRef = useRef(null);
-  // Read synchronously: the written-entry cards decide author-only actions from
-  // it on their first render.
-  const [user_id] = useState(() => {
-    try {
-      return getTokenData()?.user_id ?? null;
-    } catch (e) {
-      return null;
-    }
-  });
+  const [user_id, setUserId] = useState(null);
   const [totalAdvanceBalance, setTotalAdvanceBalance] = useState(null);
   const [shouldOpenAddAdvance, setShouldOpenAddAdvance] = useState(false);
   const [shouldOpenCertificateCreate, setShouldOpenCertificateCreate] = useState(false);
-  // The typed assessment could not be fetched (network / server error). The page
-  // then asks to retry instead of offering a new entry over one that may exist.
-  const [assessmentLoadFailed, setAssessmentLoadFailed] = useState(false);
-  const [assessmentReloadKey, setAssessmentReloadKey] = useState(0);
-  // Discharge Summary tab: Digital (the summary document, default) or Written.
-  // Remembered per admission for the session (coming back from writing keeps it).
-  const dischargeViewKey = `discharge:${patientDetails?.admissionId || ""}`;
-  const [dischargeView, setDischargeViewState] = useState(
-    () => readView(dischargeViewKey, Object.values(DISCHARGE_VIEWS)) || DISCHARGE_VIEWS.SMART
-  );
-  const setDischargeView = (v) => {
-    setDischargeViewState(v);
-    writeView(dischargeViewKey, v);
-  };
-  // Date filter of each timeline form, so page-level output of written notes
-  // follows what the doctor is looking at.
-  const [timelineRanges, setTimelineRanges] = useState({});
-  const rangeSetters = useMemo(() => {
-    const setterFor = (formKey) => (range) =>
-      setTimelineRanges((prev) =>
-        prev[formKey] === range ? prev : { ...prev, [formKey]: range }
-      );
-    return {
-      progress: setterFor("progress"),
-      consultantNotes: setterFor("consultantNotes"),
-      otNotes: setterFor("otNotes"),
-      crossReferral: setterFor("crossReferral"),
-    };
-  }, []);
+  const [dsReasonAction, setDsReasonAction] = useState(null);
+  const [dsReasonText, setDsReasonText] = useState("");
+  const [dsApprovalModalData, setDsApprovalModalData] = useState(null);
+  const [dsApprovalConfirmData, setDsApprovalConfirmData] = useState(null);
+  const [isDsApprovalSubmitting, setIsDsApprovalSubmitting] = useState(false);
+  const dsApprovalLockRef = useRef(false);
+  const dischargeConfirmationModalRef = useRef(null);
+  const canPrintDischargeSummary = usePermission(IPD_PRIVILEGES.DS_PRINT);
+  const canEditDischargeSummary = usePermission(IPD_PRIVILEGES.DS_EDIT);
+  const canApproveDischarge = usePermission(IPD_PRIVILEGES.DS_APPROVE);
+  const canRevokeDischarge = usePermission(IPD_PRIVILEGES.DS_REVOKE);
+  const canCancelDischarge = usePermission(IPD_PRIVILEGES.DS_CANCEL);
+  // WS-O (#82/#83) — submitting a draft revision is the same act as sending a DS for approval.
+  const canSendDischargeSummary = usePermission(IPD_PRIVILEGES.DS_SEND);
+  const { rbacEnabled: genxRbacEnabled } = usePermissionsState();
+  const [historyModalOpen, setHistoryModalOpen] = useState(false);
 
   const dispatch = useDispatch();
-
-  // Handwritten (TabRx) entries for this admission, all forms. Live: refreshes when
-  // an entry is saved or background digitization finishes.
-  const {
-    entries: tabRxEntries,
-    loaded: tabRxLoaded,
-    error: tabRxError,
-    reload: reloadTabRx,
-  } = useTabRxEntries({
-    admissionId,
-  });
-  const tabRxByForm = useMemo(() => {
-    const grouped = {};
-    tabRxEntries.forEach((entry) => {
-      (grouped[entry.formKey] = grouped[entry.formKey] || []).push(entry);
-    });
-    return grouped;
-  }, [tabRxEntries]);
 
   const certificatePatientData = useMemo(() => {
     const transformed = transformAdmissionToPatient({
@@ -268,29 +343,36 @@ const IPDPatientDetails = () => {
     }
   }, [patientDetails, admissionId]);
 
-  // Broadcast the current patient to the Doctor Agent (root-mounted panel reads this).
   useEffect(() => {
-    if (patientDetails && admissionId) setAgentPatient(patientDetails);
-    return () => clearAgentPatient();
-  }, [patientDetails, admissionId]);
+    const { user_id } = getTokenData();
+    setUserId(user_id);
+  }, []);
 
-  const handleAddAssessmentClick = (isEmpty = false) => {
-    if (isEmpty) {
-      dispatch(resetAssessmentForm());
-      dispatch(setMedicationData([]));
-      dispatch(setMedicalHistoryData([]));
-      dispatch(setLabResults([]));
-      dispatch(addObstetricDetails([]));
-    }
-    navigate("/ipd/patient-details/assessment-form", {
-      state: {
-        patient_data,
-        patientDetails,
-        fromTab,
-        isEditable: true,
-      },
-    });
-  };
+  const handleAddAssessmentClick = useCallback(
+    (isEmpty = false) => {
+      if (isEmpty) {
+        dispatch(resetAssessmentForm());
+        dispatch(setMedicationData([]));
+        dispatch(setMedicalHistoryData([]));
+        dispatch(setLabResults([]));
+        dispatch(addObstetricDetails([]));
+      }
+      navigate("/ipd/patient-details/assessment-form", {
+        state: {
+          patient_data,
+          patientDetails,
+          fromTab,
+          isEditable: true,
+        },
+      });
+    },
+    [dispatch, navigate, patient_data, patientDetails, fromTab]
+  );
+
+  const handleEditAssessmentTyped = useCallback(
+    () => handleAddAssessmentClick(false),
+    [handleAddAssessmentClick]
+  );
 
   const handleAddConsultantNotesClick = () => {
     navigate("/ipd/patient-details/consultant-notes", {
@@ -348,46 +430,40 @@ const IPDPatientDetails = () => {
 
   usePrintPreviewSetup();
 
-  // A double tap (common with a stylus) must not push the editor or review page
-  // twice, or Back lands on a duplicate.
-  const lastTabRxNavRef = useRef(0);
-  const claimTabRxNav = useCallback(() => {
-    const now = Date.now();
-    if (now - lastTabRxNavRef.current < 800) return false;
-    lastTabRxNavRef.current = now;
-    return true;
-  }, []);
+  useEffect(() => {
+    if (activeMenuItem !== "dischargeSummary" || !patientId || !admissionId) {
+      return;
+    }
+    dispatch(getDischargeSummaryVersions({ patientId, admissionId }));
+  }, [activeMenuItem, patientId, admissionId, dispatch]);
 
-  // editConfirmed: the doctor already accepted "Edit the written version?" for a
-  // digitized entry, so the editor does not warn again on save.
-  const openTabRxEditor = (formKey, entry = null, { editConfirmed = false } = {}) => {
-    if (!claimTabRxNav()) return;
-    navigate(TAB_RX_EDITOR_ROUTE, {
-      state: {
-        patient_data,
-        patientDetails,
-        fromTab,
-        formKey,
-        entryId: entry?.id || null,
-        editConfirmed,
-      },
-    });
-  };
-
-  // Review page: handwriting on the left, structured form on the right. With
-  // redigitize it digitizes first; saving there is what shows in the Digital tab.
-  const openTabRxReview = (entry, { redigitize = false } = {}) => {
-    if (!claimTabRxNav()) return;
-    navigate(TAB_RX_REVIEW_ROUTE, {
-      state: { patient_data, patientDetails, fromTab, formKey: entry.formKey, entryId: entry.id, redigitize },
-    });
-  };
+  /**
+   * Contract v0.6 §2.1 — past BILLING/CLEARED (or a final discharge) the clinical record is
+   * view-only across every module, not just the discharge summary. That gate reads the DS
+   * workflow, which until now was only fetched on the discharge-summary tab, so assessments /
+   * progress notes / consultant notes / OT notes / cross referral had no way to know. Fetch it
+   * once per patient on mount — GenX hospitals only, since nowhere else consumes the flags.
+   */
+  useEffect(() => {
+    if (!isGenxIntegratedIpdHospital()) return;
+    dispatch(resetDischargeWorkflow());
+    if (!patientId || !admissionId) return;
+    dispatch(getDischargeSummaryData({ patientId, admissionId }));
+  }, [patientId, admissionId, dispatch]);
 
   useEffect(() => {
-    if (patientId) {
+    if (patientId && admissionId) {
       getAllPatientDocs(patientId, admissionId, "medical_records");
     }
-  }, [patientId]);
+  }, [patientId, admissionId]);
+
+  const fetchMedicalRecords = () => {
+    if (!patientId || !admissionId) {
+      return;
+    }
+
+    getAllPatientDocs(patientId, admissionId, "medical_records");
+  };
 
   // Drawer Medical Report
   const handleDrawerMedicalReport = () => {
@@ -433,6 +509,35 @@ const IPDPatientDetails = () => {
     });
   };
 
+  const openTabRxEditor = (formKey) => {
+    navigate(TAB_RX_EDITOR_ROUTE, {
+      state: {
+        patient_data,
+        patientDetails,
+        fromTab,
+        formKey,
+      },
+    });
+  };
+
+  const startEntry = (formKey, mode = ENTRY_MODES.TAB_RX) => {
+    if (mode === ENTRY_MODES.TYPE_RX) {
+      if (formKey === "progress") {
+        handleProgressNotesClick();
+      } else if (formKey === "consultantNotes") {
+        handleAddConsultantNotesClick();
+      } else if (formKey === "otNotes") {
+        handleAddOtNotesClick();
+      } else if (formKey === "assessment") {
+        handleAddAssessmentClick(true);
+      } else if (formKey === "crossReferral") {
+        handleAddCrossReferralClick();
+      }
+      return;
+    }
+    openTabRxEditor(formKey);
+  };
+
   useEffect(() => {
     const data = {
       fullName: patientDetails?.details?.name,
@@ -444,12 +549,26 @@ const IPDPatientDetails = () => {
     };
     setPatientData(data);
   }, [patientDetails]);
-  // Set active menu item based on activeTab parameter
+  // Set active menu item based on activeTab, else first Neo module with data
   useEffect(() => {
     if (activeTab) {
       setActiveMenuItem(activeTab);
+      return;
     }
-  }, [activeTab]);
+    if (
+      neoDefaultMenuId &&
+      !neoDefaultAppliedRef.current &&
+      !userSelectedMenuRef.current
+    ) {
+      neoDefaultAppliedRef.current = true;
+      setActiveMenuItem((prev) => {
+        if (prev === neoDefaultMenuId) return prev;
+        return neoDefaultMenuId;
+      });
+      // Remount shared-ui so sidebar highlights the Neo default section
+      setMenuLayoutKey((key) => key + 1);
+    }
+  }, [activeTab, neoDefaultMenuId]);
 
   const addDataToStore = (data) => {
     if (data) {
@@ -475,11 +594,12 @@ const IPDPatientDetails = () => {
         setMedicalHistoryData(data?.basicInfo?.pastMedicalHistory || [])
       );
 
-      // Gynec History
-      dispatch(setGynecHistoryData(data?.basicInfo?.gyneacHistory || []));
-
-      // Obstetric History
-      dispatch(addObstetricDetails(data?.basicInfo?.obstetricHistory || []));
+      // Gynec / obstetric history are objects. An empty array fails the
+      // discharge-summary PUT ("obstetricHistory must be object").
+      const asHistoryObject = (value) =>
+        value && typeof value === "object" && !Array.isArray(value) ? value : {};
+      dispatch(setGynecHistoryData(asHistoryObject(data?.basicInfo?.gyneacHistory)));
+      dispatch(addObstetricDetails(asHistoryObject(data?.basicInfo?.obstetricHistory)));
 
       // Physical Examination Vitals Data
       dispatch(setVitalsData(data?.physicalExamination?.vitals || {}));
@@ -544,16 +664,14 @@ const IPDPatientDetails = () => {
       return;
     }
 
-    if (!patientId || !admissionId) return;
+    if (!patientId || !admissionId) {
+      setIsLoading(false);
+      return;
+    }
 
     if (activeMenuItem === "assessment") {
       dispatch(getAssessmentsData({ patientId, admissionId }))
         .then((res) => {
-          // "No assessment yet" comes back as a 404; anything else is a real failure.
-          const failed =
-            getAssessmentsData.rejected.match(res) &&
-            !/\b404\b/.test(res?.error?.message || "");
-          setAssessmentLoadFailed(failed);
           if (!res?.payload?.assessment) return;
           addDataToStore(res.payload.assessment);
         })
@@ -605,7 +723,13 @@ const IPDPatientDetails = () => {
     } else if (activeMenuItem === "dischargeSummary") {
       dispatch(getDischargeSummaryData({ patientId, admissionId }))
         .then((res) => {
-          addDischargeDataToStore(res.payload, dispatch);
+          // Hydrate the form state with the ACTIVE edition (the in-progress revision draft when
+          // one exists) so the edit screen — which reuses this form state — shows the latest
+          // version's data, matching the read-only preview.
+          addDischargeDataToStore(
+            pickActiveDischargeDocument(res.payload),
+            dispatch
+          );
           setIsLoading(false);
         })
         .catch((error) => {
@@ -627,115 +751,21 @@ const IPDPatientDetails = () => {
     } else {
       setIsLoading(false);
     }
-  }, [activeMenuItem, admissionId, patientId, dispatch, assessmentReloadKey]);
+  }, [activeMenuItem, admissionId, patientId, dispatch]);
 
-  const typeRxStartHandlers = {
-    assessment: () => handleAddAssessmentClick(!hasTypedAssessment),
+  const handleEmptyCtaClick = {
+    assessment: () => handleAddAssessmentClick(true),
     otNotes: handleAddOtNotesClick,
     consultantNotes: handleAddConsultantNotesClick,
     progress: handleProgressNotesClick,
+    records: handleMedicalRecordsClick,
     crossReferral: handleAddCrossReferralClick,
     dischargeSummary: handleDischargeSummaryClick,
-  };
-
-  // Entry point for every "Add" on the Tab Rx enabled forms. TabRx is the default;
-  // Type Rx continues into the existing point-and-click form unchanged.
-  const startEntry = (formKey, mode = ENTRY_MODES.TAB_RX) => {
-    if (formKey === "assessment") {
-      // One assessment per admission, in either mode. Until the written forms are
-      // read (or when they could not be), an existing written assessment is unknown.
-      if (!tabRxByForm.assessment?.length && (!tabRxLoaded || tabRxError)) {
-        tabRxToast.error(
-          "Could not check for an existing assessment. Try again in a moment."
-        );
-        return;
-      }
-      if (assessmentLoadFailed && !hasTypedAssessment) {
-        tabRxToast.error(
-          "Could not check for an existing assessment. Try again in a moment."
-        );
-        return;
-      }
-      if (tabRxByForm.assessment?.length) {
-        if (activeMenuItem !== "assessment") onHandleSelect("assessment");
-        tabRxToast.info(
-          "This admission already has an assessment. Open it to make changes."
-        );
-        return;
-      }
-      if (hasTypedAssessment) {
-        handleAddAssessmentClick(false);
-        return;
-      }
-    }
-    if (formKey === "dischargeSummary" && mode !== ENTRY_MODES.TYPE_RX) {
-      // One written summary per admission: Write continues it (the editor reopens
-      // the saved one and offers any unsaved draft).
-      if (!tabRxByForm.dischargeSummary?.length && (!tabRxLoaded || tabRxError)) {
-        tabRxToast.error("Could not check for an existing written summary. Try again in a moment.");
-        return;
-      }
-      openTabRxEditor("dischargeSummary", tabRxByForm.dischargeSummary?.[0] || null);
-      return;
-    }
-    if (mode === ENTRY_MODES.TYPE_RX) {
-      typeRxStartHandlers[formKey]?.();
-      return;
-    }
-    openTabRxEditor(formKey);
-  };
-
-  // Write Form is the default "Add" for every form that supports it.
-  const handleEmptyCtaClick = {
-    assessment: () => startEntry("assessment"),
-    otNotes: () => startEntry("otNotes"),
-    consultantNotes: () => startEntry("consultantNotes"),
-    progress: () => startEntry("progress"),
-    records: handleMedicalRecordsClick,
-    crossReferral: () => startEntry("crossReferral"),
-    dischargeSummary: () => startEntry("dischargeSummary"),
     billing: handleBillingClick,
     certificate: handleCertificateCreateClick,
   };
 
-  const patientDetailsMenu = () => {
-    return IPD.PATIENT_DETAILS_MENU.filter(
-      (item) => item.id !== "certificate" || isIpdCertificateEnabled
-    ).map((item) => {
-      return {
-        ...item,
-        ctaClick: handleEmptyCtaClick?.[item.id],
-        isActive: item.id === activeTab,
-        showAddOption: !isOnlyViewMode,
-      };
-    });
-  };
-
-  const hasTypedAssessment =
-    (!!assessmentsData || hasAnyAssessmentData) &&
-    Object.keys(assessmentsData || {})?.length > 0;
-
-  const hasTypedData = {
-    assessment: hasTypedAssessment,
-    // Never an empty state: the summary document (tracker + PDF preview, built
-    // from the stay or the saved summary) is always the default view.
-    dischargeSummary: true,
-    progress: !!progressNotes?.length,
-    consultantNotes: !!consultantNotes?.length,
-    otNotes: Array.isArray(otNotesData) && otNotesData.length > 0,
-    crossReferral: !!crossReferralData?.length,
-  };
-
   const isDataPresent = useMemo(() => {
-    // Tab Rx forms always render their own content (entries or the dual-mode
-    // empty state) once both sources have loaded.
-    if (isTabRxForm(activeMenuItem)) {
-      return (
-        hasTypedData[activeMenuItem] ||
-        !!tabRxByForm[activeMenuItem]?.length ||
-        (!isLoading && tabRxLoaded)
-      );
-    }
     if (
       activeMenuItem === "assessment" &&
       (!!assessmentsData || hasAnyAssessmentData)
@@ -782,8 +812,6 @@ const IPDPatientDetails = () => {
     dischargeSummaryData,
     activityLogs,
     isLoading,
-    tabRxByForm,
-    tabRxLoaded,
   ]);
 
   const onRequestClose = () => {
@@ -798,73 +826,97 @@ const IPDPatientDetails = () => {
       navigate("/ipd/dischargedPatients");
     } else if (fromTab === "dischargeQueue") {
       navigate("/ipd/approveToDischagePatients");
+    } else if (fromTab === "dischargePlanned") {
+      navigate("/ipd/discharge-planned");
+    } else if (fromTab === "crossReferralPatients") {
+      navigate("/ipd/inPatients");
     } else {
       navigate(`/ipd/inPatients`, {});
     }
   };
-  const handleCustomizeClick = () => {
+  const handleCustomizeClick = async () => {
+    const openSettings = (path, moduleType, data) => {
+      navigate(path, {
+        state: { patientDetails, moduleType, data },
+      });
+    };
     if (activeMenuItem === "dischargeSummary") {
-      navigate("/ipd/discharge-summary/configure-print-settings", {
-        state: {
-          patientDetails,
-          moduleType: "dischargeSummary",
-          data: actualDischargeSummaryData,
-        },
-      });
-    } else if (activeMenuItem === "consultantNotes") {
-      navigate("/ipd/consultant-notes/configure-print-settings", {
-        state: {
-          patientDetails,
-          moduleType: "consultationNotes",
-          data: consultantNotes,
-        },
-      });
-    } else if (activeMenuItem === "progress") {
-      navigate("/ipd/progress-notes/configure-print-settings", {
-        state: {
-          patientDetails,
-          moduleType: "progressNotes",
-          data: {
-            patientInformation: getPatientInformation(patientDetails),
-            progressNotes: progressNotes,
-          },
-        },
-      });
-    } else if (activeMenuItem === "crossReferral") {
-      navigate("/ipd/cross-referral/configure-print-settings", {
-        state: {
-          patientDetails,
-          moduleType: "crossReferral",
-          data: crossReferralData,
-        },
-      });
-    } else if (activeMenuItem === "otNotes") {
-      navigate("/ipd/ot-notes/configure-print-settings", {
-        state: {
-          patientDetails,
-          moduleType: "otNotes",
-          data: otNotesData,
-        },
-      });
-    } else if (activeMenuItem === "assessment") {
-      navigate("/ipd/admission-assessment/configure-print-settings", {
-        state: {
-          patientDetails,
-          moduleType: "assessments",
-          data: assessmentsData,
-        },
-      });
+      openSettings(
+        "/ipd/discharge-summary/configure-print-settings",
+        "dischargeSummary",
+        actualDischargeSummaryData
+      );
+      return;
+    }
+    const target = {
+      consultantNotes: {
+        path: "/ipd/consultant-notes/configure-print-settings",
+        moduleType: "consultationNotes",
+        documentType: "consultationNotes",
+        rawData: omitWritten(consultantNotes, "consultantNotes"),
+      },
+      progress: {
+        path: "/ipd/progress-notes/configure-print-settings",
+        moduleType: "progressNotes",
+        documentType: "progressNotes",
+        rawData: getProgressNotesDataForOutput(),
+      },
+      crossReferral: {
+        path: "/ipd/cross-referral/configure-print-settings",
+        moduleType: "crossReferral",
+        documentType: "crossReferral",
+        rawData: omitWritten(crossReferralData, "crossReferral"),
+      },
+      otNotes: {
+        path: "/ipd/ot-notes/configure-print-settings",
+        moduleType: "otNotes",
+        documentType: "otNotes",
+        rawData: getOtNotesDataForOutput(),
+      },
+      assessment: {
+        path: "/ipd/admission-assessment/configure-print-settings",
+        moduleType: "assessments",
+        documentType: "assessments",
+        rawData: omitWritten(assessmentsData, "assessment"),
+      },
+    }[activeMenuItem];
+    if (!target || settingsNavRef.current) return;
+    settingsNavRef.current = true;
+    const closeLoading = message.loading("Opening print settings...", 0);
+    let loadingClosed = false;
+    const hideLoading = () => {
+      if (loadingClosed) return;
+      loadingClosed = true;
+      closeLoading();
+    };
+    try {
+      const data = await prepareModuleSettingsData(
+        target.documentType,
+        patientDetails,
+        target.rawData
+      );
+      openSettings(target.path, target.moduleType, data);
+    } catch (error) {
+      hideLoading();
+      console.error("Error opening print settings:", error);
+      message.error(error?.message || "Could not open print settings.");
+    } finally {
+      hideLoading();
+      settingsNavRef.current = false;
     }
   };
   // console.log("INTEL ==> patientDetails", patientDetails);
   // console.log('INTEL ==> TRANSFORMED PATIENT DETAILS', transformAdmissionToPatient(patientDetails))
   const onHandleSelect = (id) => {
+    if (id === "records") {
+      fetchMedicalRecords();
+    }
+
     if (activeMenuItem === id) {
       return;
     }
+    userSelectedMenuRef.current = true;
     setActiveMenuItem(id);
-    // Back on the remembered Discharge view (Smart by default).
-    setDischargeViewState(readView(dischargeViewKey, Object.values(DISCHARGE_VIEWS)) || DISCHARGE_VIEWS.SMART);
     setIsLoading(true);
     if (id === "dischargeSummary" || id === "opd") {
       dispatch(resetAssessmentForm());
@@ -929,23 +981,54 @@ const IPDPatientDetails = () => {
     });
   };
 
-  const handleCrossReferralPrintPreview = () => {
-    navigate("/ipd/cross-referral/preview", {
-      state: {
-        patientDetails,
-      },
+  const printModeFromChoice = (choice) =>
+    choice === "written" || choice === "digital" ? choice : "auto";
+
+  const handleWrittenOrNavigatePreview = async ({
+    choice,
+    formKey,
+    rows,
+    navigateToPreview,
+  }) => {
+    const mode = printModeFromChoice(choice);
+    if (mode === "written") {
+      try {
+        await printWrittenNotes(rows, formKey, patientDetails);
+      } catch (error) {
+        message.error(
+          error?.message || "Could not preview handwritten pages."
+        );
+      }
+      return;
+    }
+    navigateToPreview(mode);
+  };
+
+  const handleCrossReferralPrintPreview = (choice) => {
+    handleWrittenOrNavigatePreview({
+      choice,
+      formKey: "crossReferral",
+      rows: omitWritten(crossReferralData, "crossReferral"),
+      navigateToPreview: (printMode) =>
+        navigate("/ipd/cross-referral/preview", {
+          state: { patientDetails, printMode },
+        }),
     });
   };
 
-  const handleAssessmentPrintPreview = () => {
-    navigate("/ipd/admission-assessment/preview", {
-      state: {
-        patientDetails,
-      },
+  const handleAssessmentPrintPreview = (choice) => {
+    handleWrittenOrNavigatePreview({
+      choice,
+      formKey: "assessment",
+      rows: omitWritten(assessmentsData, "assessment"),
+      navigateToPreview: (printMode) =>
+        navigate("/ipd/admission-assessment/preview", {
+          state: { patientDetails, printMode },
+        }),
     });
   };
 
-  const handleOTNotesPrintPreview = () => {
+  const handleOTNotesPrintPreview = (choice) => {
     const previewData = getOtNotesDataForOutput();
     if (
       hasActiveOtNotesFilter &&
@@ -956,45 +1039,60 @@ const IPDPatientDetails = () => {
       );
       return;
     }
-    navigate("/ipd/ot-notes/preview", {
-      state: {
-        patientDetails,
-        fromTab,
-        otNotesData: previewData,
-        filterRange: otNotesFilterRange,
-      },
+    handleWrittenOrNavigatePreview({
+      choice,
+      formKey: "otNotes",
+      rows: previewData,
+      navigateToPreview: (printMode) =>
+        navigate("/ipd/ot-notes/preview", {
+          state: {
+            patientDetails,
+            fromTab,
+            otNotesData: previewData,
+            filterRange: otNotesFilterRange,
+            printMode,
+          },
+        }),
     });
   };
 
-  const handleConsultantNotesPrintPreview = () => {
-    navigate("/ipd/consultant-notes/preview", {
-      state: {
-        patientDetails,
-      },
+  const handleConsultantNotesPrintPreview = (choice) => {
+    handleWrittenOrNavigatePreview({
+      choice,
+      formKey: "consultantNotes",
+      rows: omitWritten(consultantNotes, "consultantNotes"),
+      navigateToPreview: (printMode) =>
+        navigate("/ipd/consultant-notes/preview", {
+          state: { patientDetails, printMode },
+        }),
     });
   };
 
   const getProgressNotesDataForOutput = () => {
     const baseData = Array.isArray(progressNotes) ? progressNotes : [];
-    const filteredData = Array.isArray(filteredProgressNotes)
-      ? filteredProgressNotes
-      : [];
     const hasActiveFilter =
       currentFilterRange?.startDate && currentFilterRange?.endDate;
-    return hasActiveFilter ? filteredData : baseData;
+    const source = hasActiveFilter
+      ? filterProgressNoteRowsByRange(baseData, currentFilterRange)
+      : baseData;
+    return omitWritten(source, "progress");
   };
 
   const hasActiveOtNotesFilter =
     otNotesFilterRange?.startDate && otNotesFilterRange?.endDate;
 
   const getOtNotesDataForOutput = () => {
-    if (hasActiveOtNotesFilter) {
-      return Array.isArray(filteredOtNotesData) ? filteredOtNotesData : [];
-    }
-    return otNotesData;
+    return omitWritten(
+      hasActiveOtNotesFilter
+        ? Array.isArray(filteredOtNotesData)
+          ? filteredOtNotesData
+          : []
+        : otNotesData,
+      "otNotes"
+    );
   };
 
-  const handleProgressNotesPrintPreview = () => {
+  const handleProgressNotesPrintPreview = (choice) => {
     const previewData = getProgressNotesDataForOutput();
     const hasActiveFilter =
       currentFilterRange?.startDate && currentFilterRange?.endDate;
@@ -1006,17 +1104,24 @@ const IPDPatientDetails = () => {
       return;
     }
 
-    navigate("/ipd/progress-notes/preview", {
-      state: {
-        patientDetails,
-        fromTab,
-        progressNotesData: previewData,
-        filterRange: currentFilterRange,
-      },
+    handleWrittenOrNavigatePreview({
+      choice,
+      formKey: "progress",
+      rows: previewData,
+      navigateToPreview: (printMode) =>
+        navigate("/ipd/progress-notes/preview", {
+          state: {
+            patientDetails,
+            fromTab,
+            progressNotesData: previewData,
+            filterRange: currentFilterRange,
+            printMode,
+          },
+        }),
     });
   };
 
-  const handleProgressNotesPrint = async () => {
+  const handleProgressNotesPrint = async (choice) => {
     const notesToPrint = getProgressNotesDataForOutput();
     const hasActiveFilter =
       currentFilterRange?.startDate && currentFilterRange?.endDate;
@@ -1028,19 +1133,26 @@ const IPDPatientDetails = () => {
       return;
     }
 
+    const mode = printModeFromChoice(choice);
+    const options = mode === "auto" ? {} : { mode };
+
     try {
       await printModule(
         "progressNotes",
         printSettings,
         patientDetails,
-        notesToPrint
+        notesToPrint,
+        [],
+        [],
+        options
       );
     } catch (error) {
       console.error("Error printing progress notes:", error);
+      message.error(error?.message || "Could not print progress notes.");
     }
   };
 
-  const handleProgressNotesDownload = async () => {
+  const handleProgressNotesDownload = async (choice) => {
     const notesToDownload = getProgressNotesDataForOutput();
     const hasActiveFilter =
       currentFilterRange?.startDate && currentFilterRange?.endDate;
@@ -1052,51 +1164,68 @@ const IPDPatientDetails = () => {
       return;
     }
 
+    const mode = printModeFromChoice(choice);
+    const options = mode === "auto" ? {} : { mode };
+
     try {
       await downloadModule(
         "progressNotes",
         printSettings,
         patientDetails,
-        notesToDownload
+        notesToDownload,
+        [],
+        [],
+        options
       );
     } catch (error) {
       console.error("Error downloading progress notes:", error);
+      message.error(error?.message || "Could not download progress notes.");
     }
   };
 
   // Assessment: print & download
-  const handleAssessmentPrint = async () => {
+  const handleAssessmentPrint = async (choice) => {
+    const mode = printModeFromChoice(choice);
+    const options = mode === "auto" ? {} : { mode };
     try {
       await printModule(
         "assessments",
         printSettings,
         patientDetails,
-        assessmentsData,
+        omitWritten(assessmentsData, "assessment"),
         frequencyList,
-        timingList
+        timingList,
+        options
       );
     } catch (error) {
       console.error("Error printing assessment:", error);
+      message.error(error?.message || "Could not print assessment.");
     }
   };
 
-  const handleAssessmentDownload = async () => {
+  const handleAssessmentDownload = async (choice) => {
+    const mode = printModeFromChoice(choice);
+    const options = mode === "auto" ? {} : { mode };
     try {
       await downloadModule(
         "assessments",
         printSettings,
         patientDetails,
-        assessmentsData,
+        omitWritten(assessmentsData, "assessment"),
         frequencyList,
-        timingList
+        timingList,
+        options
       );
     } catch (error) {
       console.error("Error downloading assessment:", error);
+      message.error(error?.message || "Could not download assessment.");
     }
   };
 
   // Consultant Notes: print & download
-  const handleConsultantNotesPrint = async () => {
+  const handleConsultantNotesPrint = async (choice) => {
+    const mode = printModeFromChoice(choice);
+    const options = mode === "auto" ? {} : { mode };
     try {
       let notes = consultantNotes;
       if (!Array.isArray(notes) || notes.length === 0) {
@@ -1109,20 +1238,25 @@ const IPDPatientDetails = () => {
           console.error("Error fetching consultant notes before print:", e);
         }
       }
+      notes = omitWritten(notes, "consultantNotes");
       await printModule(
         "consultationNotes",
         printSettings,
         patientDetails,
         notes,
         frequencyList,
-        timingList
+        timingList,
+        options
       );
     } catch (error) {
       console.error("Error printing consultant notes:", error);
+      message.error(error?.message || "Could not print consultant notes.");
     }
   };
 
-  const handleConsultantNotesDownload = async () => {
+  const handleConsultantNotesDownload = async (choice) => {
+    const mode = printModeFromChoice(choice);
+    const options = mode === "auto" ? {} : { mode };
     try {
       let notes = consultantNotes;
       if (!Array.isArray(notes) || notes.length === 0) {
@@ -1135,21 +1269,24 @@ const IPDPatientDetails = () => {
           console.error("Error fetching consultant notes before download:", e);
         }
       }
+      notes = omitWritten(notes, "consultantNotes");
       await downloadModule(
         "consultationNotes",
         printSettings,
         patientDetails,
         notes,
         frequencyList,
-        timingList
+        timingList,
+        options
       );
     } catch (error) {
       console.error("Error downloading consultant notes:", error);
+      message.error(error?.message || "Could not download consultant notes.");
     }
   };
 
   // OT Notes: print & download
-  const handleOTNotesPrint = async () => {
+  const handleOTNotesPrint = async (choice) => {
     const otNotesToPrint = getOtNotesDataForOutput();
     if (
       hasActiveOtNotesFilter &&
@@ -1160,19 +1297,25 @@ const IPDPatientDetails = () => {
       );
       return;
     }
+    const mode = printModeFromChoice(choice);
+    const options = mode === "auto" ? {} : { mode };
     try {
       await printModule(
         "otNotes",
         printSettings,
         patientDetails,
-        otNotesToPrint
+        otNotesToPrint,
+        [],
+        [],
+        options
       );
     } catch (error) {
       console.error("Error printing OT notes:", error);
+      message.error(error?.message || "Could not print OT notes.");
     }
   };
 
-  const handleOTNotesDownload = async () => {
+  const handleOTNotesDownload = async (choice) => {
     const otNotesToDownload = getOtNotesDataForOutput();
     if (
       hasActiveOtNotesFilter &&
@@ -1183,441 +1326,1090 @@ const IPDPatientDetails = () => {
       );
       return;
     }
+    const mode = printModeFromChoice(choice);
+    const options = mode === "auto" ? {} : { mode };
     try {
       await downloadModule(
         "otNotes",
         printSettings,
         patientDetails,
-        otNotesToDownload
+        otNotesToDownload,
+        [],
+        [],
+        options
       );
     } catch (error) {
       console.error("Error downloading OT notes:", error);
+      message.error(error?.message || "Could not download OT notes.");
     }
   };
 
   // Cross Referral: print & download
-  const handleCrossReferralPrint = async () => {
+  const handleCrossReferralPrint = async (choice) => {
+    const mode = printModeFromChoice(choice);
+    const options = mode === "auto" ? {} : { mode };
     try {
       await printModule(
         "crossReferral",
         printSettings,
         patientDetails,
-        crossReferralData
+        omitWritten(crossReferralData, "crossReferral"),
+        [],
+        [],
+        options
       );
     } catch (error) {
       console.error("Error printing cross referral:", error);
+      message.error(error?.message || "Could not print cross referral.");
     }
   };
 
-  const handleCrossReferralDownload = async () => {
+  const handleCrossReferralDownload = async (choice) => {
+    const mode = printModeFromChoice(choice);
+    const options = mode === "auto" ? {} : { mode };
     try {
       await downloadModule(
         "crossReferral",
         printSettings,
         patientDetails,
-        crossReferralData
+        omitWritten(crossReferralData, "crossReferral"),
+        [],
+        [],
+        options
       );
     } catch (error) {
       console.error("Error downloading cross referral:", error);
+      message.error(error?.message || "Could not download cross referral.");
     }
   };
 
-  const tabRxMenuItem = (formKey) =>
-    IPD.PATIENT_DETAILS_MENU.find((item) => item.id === formKey);
+  const getDsStatusValue = (status) =>
+    String(status || "Draft")
+      .replace(/\s+/g, "")
+      .toLowerCase();
 
-  const renderTabRxEmptyState = (formKey) => {
-    const menuItem = tabRxMenuItem(formKey);
-    return (
-      <TabRxEmptyState
-        title={menuItem?.name || TAB_RX_FORMS[formKey]?.title}
-        // In view-only mode nothing can be added, so no "Add ..." prompt.
-        description={isOnlyViewMode ? null : menuItem?.emptyStateText}
-        buttonLabel={`Write ${entryNounFor(formKey)}`}
-        noun={entryNounFor(formKey)}
-        readOnly={isOnlyViewMode}
-        onSelect={(mode) => startEntry(formKey, mode)}
-      />
+  const getDsStatusLabel = (status, isDischarged = false) => {
+    if (isDischarged) return "Discharged";
+
+    switch (getDsStatusValue(status)) {
+      case "pending":
+      case "approvalpending":
+      case "sentforapproval":
+        return "Approval Pending";
+      case "approved":
+        return "Approved";
+      case "draft":
+      case "revoked":
+      case "revokedfromapproval":
+        return "Draft";
+      default:
+        return status || "Draft";
+    }
+  };
+
+  const getDsStatusColor = (status, isDischarged = false) => {
+    if (isDischarged) return "green";
+
+    switch (getDsStatusValue(status)) {
+      case "pending":
+      case "approvalpending":
+      case "sentforapproval":
+        return "blue";
+      case "approved":
+        return "green";
+      default:
+        return "default";
+    }
+  };
+
+  const dsPatientId = patientDetails?.details?.id;
+  const dsWorkflow = {
+    ...workflow,
+    ...actualDischargeSummaryData?.workflow,
+    status:
+      actualDischargeSummaryData?.status ||
+      actualDischargeSummaryData?.workflow?.status ||
+      workflow?.status,
+    printEnabled:
+      actualDischargeSummaryData?.printEnabled ??
+      actualDischargeSummaryData?.workflow?.printEnabled ??
+      workflow?.printEnabled,
+    finallyDischarged:
+      actualDischargeSummaryData?.finallyDischarged ??
+      actualDischargeSummaryData?.isDischarged ??
+      actualDischargeSummaryData?.workflow?.finallyDischarged ??
+      workflow?.finallyDischarged,
+    billingCleared:
+      actualDischargeSummaryData?.billingCleared ??
+      actualDischargeSummaryData?.workflow?.billingCleared ??
+      workflow?.billingCleared,
+  };
+  // Handoff print gate: `DS_PRINT && (!genxRbac || printEnabled)` — the printEnabled hard gate
+  // (#30: DS must be Approved) applies only where the GenX workflow runs; every other hospital
+  // keeps its unconditional print exactly as today.
+  const dsCanPrint =
+    canPrintDischargeSummary && (!genxRbacEnabled || !!dsWorkflow.printEnabled);
+  const dsGenxSelfIds = useMemo(() => {
+    if (!isGenxIntegratedIpdHospital()) return [];
+    const claims = getGenxAccessTokenData();
+    return [claims?.userId, claims?.empId]
+      .filter((value) => value !== undefined && value !== null && `${value}` !== "")
+      .map(String);
+  }, []);
+  const dsAdmittingDoctorId =
+    patientDetails?.doctorId ||
+    patientDetails?.doctor?.id ||
+    patientDetails?.admittingDoctor?.id ||
+    actualDischargeSummaryData?.patientInformation?.primaryConsultant?.id;
+  const isDsAdmittingDoctor = isGenxIntegratedIpdHospital()
+    ? dsGenxSelfIds.includes(String(dsAdmittingDoctorId || ""))
+    : String(dsAdmittingDoctorId || "") === String(user_id || "");
+
+  const currentDsVersion =
+    versions?.find((item) => item.current) ||
+    versions?.find(
+      (item) =>
+        String(item?.version) === String(versionsMeta?.documentVersion)
+    );
+  const hasVersionLifecycle = versions?.length > 0 && !versionsNotFound;
+  // WS-O (#82/#83) — when a not-yet-approved revision (Draft/Pending) exists, the LATEST edition
+  // is that in-progress draft. Surface it as the active on-screen document, and drive the status
+  // chip / edit gating off the draft's own status instead of the approved live document.
+  const dsRevisionDraft = hasVersionLifecycle
+    ? versionsMeta?.draft || null
+    : versionsMeta?.draft || actualDischargeSummaryData?.revisionDraft || null;
+  const dsRevisionDraftStatus =
+    versionsMeta?.draft?.status ||
+    versionsMeta?.draft?.editionStatus ||
+    dsRevisionDraft?.status ||
+    dsRevisionDraft?.editionStatus ||
+    null;
+  const dsRevisionDraftStatusValue = getDsStatusValue(dsRevisionDraftStatus);
+  const dsRevisionDraftDocument =
+    dsRevisionDraft?.dischargedSummary ||
+    dsRevisionDraft?.document ||
+    dsRevisionDraft?.dischargeSummary ||
+    null;
+  const hasRevisionDraftStatus = ["draft", "pending"].includes(
+    dsRevisionDraftStatusValue
+  );
+  const hasRevisionDraftDocument =
+    !!dsRevisionDraftDocument && Object.keys(dsRevisionDraftDocument).length > 0;
+  const hasActiveRevisionDraft =
+    hasRevisionDraftStatus &&
+    (hasRevisionDraftDocument || !!versionsMeta?.draft);
+  // Memoized so the reference is stable across renders — it feeds the read-only PDF preview,
+  // which otherwise regenerates the PDF on every render (a fresh object each time churns the
+  // react-pdf/pdfjs blob and throws "requestLoadedStream" null).
+  const dsActiveDocument = useMemo(
+    () =>
+      hasRevisionDraftDocument
+        ? pickActiveDischargeDocument(actualDischargeSummaryData)
+        : actualDischargeSummaryData,
+    [hasRevisionDraftDocument, actualDischargeSummaryData]
+  );
+  // A sent revision (Pending) is read-only until approved/revoked; a Draft is still editable.
+  // Action gates must use the edition approval lifecycle. On current Pm-IPD, `/versions` can return
+  // `editionStatus: APPROVED` while `status: Draft` is still used for the watermark/discharge state.
+  const dsStatusValue = getDsStatusValue(
+    hasActiveRevisionDraft
+      ? dsRevisionDraftStatus
+      : hasVersionLifecycle
+      ? versionsMeta?.editionStatus || currentDsVersion?.status
+      : dsWorkflow.status
+  );
+  const latestEditionStatusValue = getDsStatusValue(
+    versionsMeta?.editionStatus ||
+      versionsMeta?.status ||
+      currentDsVersion?.status ||
+      dsWorkflow.status
+  );
+  const hasApprovedLatestEdition =
+    hasVersionLifecycle && latestEditionStatusValue === "approved";
+  const isDsApproved = dsStatusValue === "approved";
+  const isDsActiveEditionEditable = hasActiveRevisionDraft
+    ? dsRevisionDraftStatusValue === "draft"
+    : !isDsApproved;
+  const isDsDischarged = !!(
+    dsWorkflow.finallyDischarged ||
+    patientDetails?.isDischarged ||
+    patientDetails?.dischargeInfo?.isDischarged ||
+    String(patientDetails?.dischargeState || "").toUpperCase() === "DISCHARGED"
+  );
+  /**
+   * MAHE v2 (contract v0.5 §4a) — post-discharge the DS FREEZES: every mutating action (edit,
+   * send-for-approval, approve, revoke, cancel, new version) disappears and the summary is view
+   * & print only. Gated to MAHE so every other hospital keeps today's post-discharge behavior
+   * pixel-identical; Pm-IPD enforces the same rule server-side with 409 DS_FROZEN_DISCHARGED.
+   */
+  const isDsFrozen = isMaheIpd() && isDsDischarged;
+  /**
+   * Contract v0.6 §2.1 — the DS lock point moves EARLIER, to BILLING-CLEAR: once GenX reports
+   * BILLING/CLEARED, its CPOE is closed and the summary can no longer change — approve, revoke,
+   * edit, send-for-approval and create-new-version are all withheld (print only, and the DRAFT
+   * watermark is already off via `finalPrintReady`). The discharge freeze above then takes over
+   * once GenX performs the discharge. Pm-IPD backstops with 409 DS_LOCKED_BILLING_CLEARED.
+   */
+  const isDsBillingLocked = isMaheIpd() && !!dsWorkflow.billingCleared;
+  const isDsLocked = isDsFrozen || isDsBillingLocked;
+  const hasPendingWorkflowStatus = [
+    "pending",
+    "approvalpending",
+    "sentforapproval",
+  ].includes(dsStatusValue);
+  const hasPendingPatientStatus = !isMaheIpd()
+    ? !!patientDetails?.sentForApproval ||
+      String(
+        patientDetails?.dischargeApprovalInfo?.approvalStatus || ""
+      ).toLowerCase() === "pending"
+    : false;
+  const isPatientInDischargeQueue = isMaheIpd()
+    ? !!(
+        patientDetails?.isIntimateDischarged ||
+        patientDetails?.dischargeInfo?.isIntimateDischarged ||
+        patientDetails?.patientData?.isIntimateDischarged
+      )
+    : !!(
+        patientDetails?.sentForApproval ||
+        patientDetails?.dischargeInfo?.sentForApproval ||
+        patientDetails?.patientData?.sentForApproval
+      );
+  const isDsApprovalPending =
+    !isDsApproved &&
+    !isDsDischarged &&
+    (hasPendingWorkflowStatus || hasPendingPatientStatus);
+  const dsDisplayStatus = hasActiveRevisionDraft
+    ? dsRevisionDraftStatus
+    : isDsApprovalPending
+    ? "Pending"
+    : hasVersionLifecycle
+    ? versionsMeta?.status || versionsMeta?.editionStatus || dsWorkflow.status
+    : dsWorkflow.status;
+  const isDischargeSummaryNotFound =
+    versionsError?.reason === "discharge_summary_not_found" ||
+    (versionsError?.status === 404 &&
+      versionsError?.message === "No discharge summary exists for this admission");
+  const canShowSendDsApproval =
+    !isOnlyViewMode &&
+    canSendDischargeSummary &&
+    !versionsLoading &&
+    !isDischargeSummaryNotFound &&
+    isGenxIntegratedIpdHospital() &&
+    !(isDsAdmittingDoctor && canApproveDischarge) &&
+    !isDsDischarged &&
+    !isDsApproved &&
+    !isDsApprovalPending &&
+    // v0.6 — billing-clear locks the DS; sending for approval is over.
+    !isDsBillingLocked;
+  const canShowApproveDsHeaderAction =
+    !isDsLocked &&
+    isDsAdmittingDoctor &&
+    canApproveDischarge &&
+    !versionsNotFound &&
+    !hasApprovedLatestEdition &&
+    !isDsApproved;
+
+  const refreshDischargeSummary = async () => {
+    if (!dsPatientId || !admissionId) return;
+    // One retry: the first fetch after idle can hit a cold backend enrichment (observed 15s+)
+    // and fail — a silently failed refresh after approve/revoke left the UI on the previous
+    // workflow state.
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      const res = await dispatch(
+        getDischargeSummaryData({ patientId: dsPatientId, admissionId })
+      );
+      if (res.payload && !res.error) {
+        addDischargeDataToStore(
+          pickActiveDischargeDocument(res.payload),
+          dispatch
+        );
+        return;
+      }
+    }
+    message.warning(
+      "Could not refresh the summary status — please reload the page."
     );
   };
 
-  const tabRxCardProps = {
-    patientDetails,
-    fillViewport: true,
-    canEdit: !isOnlyViewMode,
-    canDelete: !isOnlyViewMode,
-    // Only the author can edit or delete an entry; others can view, print and digitize.
-    currentUserId: user_id,
-    onEdit: (entry, opts) => openTabRxEditor(entry.formKey, entry, opts),
-    // Entries without stored page images (e.g. saved before pages were kept) open the
-    // handwriting first; "Digitize & Save" there regenerates the pages and digitizes.
-    onDigitize: isOnlyViewMode
-      ? null
-      : (entry) =>
-          (entry.pageImages || []).some(Boolean)
-            ? openTabRxReview(entry, { redigitize: true })
-            : openTabRxEditor(entry.formKey, entry),
-    onEditDigital: isOnlyViewMode ? null : (entry) => openTabRxReview(entry),
-    // Repeat into a NEW entry of the same form, by the current doctor (allowed on
-    // another doctor's entry and past the progress-note edit window). Written:
-    // the editor with the ink and letterhead copied; Digital (digitized): the review
-    // page with the pages and reviewed values copied. Nothing is stored until Save.
-    onRepeat: isOnlyViewMode
-      ? null
-      : (entry, { withDigital = false } = {}) => {
-          if (!claimTabRxNav()) return;
-          navigate(withDigital ? TAB_RX_REVIEW_ROUTE : TAB_RX_EDITOR_ROUTE, {
-            state: {
-              patient_data,
-              patientDetails,
-              fromTab,
-              formKey: entry.formKey,
-              entryId: null,
-              repeatFromId: entry.id,
-            },
-          });
-        },
+  const handleOpenDsApprovalModal = () => {
+    /**
+     * Contract v0.6 §3 — for MAHE, send-for-approval carries NO discharge fields: the
+     * type/reason/priority (and planned date/remarks) live only in the Initiate Discharge
+     * popup now. The field drawer is skipped entirely — straight to the confirmation popup —
+     * and the API call goes out with just the ids (see handleSubmitDsApproval).
+     */
+    if (isMaheIpd()) {
+      setDsApprovalConfirmData({});
+      return;
+    }
+    setDsApprovalModalData({
+      ...(patientDetails || {}),
+      admissionId,
+      patientId: dsPatientId,
+      dateOfDischarge:
+        actualDischargeSummaryData?.dateOfDischarge ||
+        actualDischargeSummaryData?.patientInformation?.dateOfDischarge ||
+        patientDetails?.dateOfDischarge,
+      timeOfDischarge:
+        actualDischargeSummaryData?.timeOfDischarge ||
+        actualDischargeSummaryData?.patientInformation?.timeOfDischarge ||
+        patientDetails?.timeOfDischarge,
+      dischargeType:
+        actualDischargeSummaryData?.dischargeType ||
+        patientDetails?.dischargeType,
+      dischargeSummaryType:
+        actualDischargeSummaryData?.dischargeSummaryType ||
+        actualDischargeSummaryData?.dischargeType ||
+        patientDetails?.dischargeSummaryType ||
+        patientDetails?.dischargeType,
+      dischargeRemarks:
+        actualDischargeSummaryData?.dischargeRemarks ||
+        patientDetails?.dischargeRemarks,
+    });
   };
 
-  // A written entry saved from the review page, in the shape the typed print /
-  // preview modules read (the same mapping the Digital tab renders).
-  const toTypedOutputItem = (entry) => {
-    const { __reviewed, __values, ...data } = entry.digitization?.data || {};
-    if (Array.isArray(data.customModules)) {
-      data.customModules = data.customModules.filter((m) => Array.isArray(m?.content));
+  const handleCloseDsApprovalModal = () => {
+    setDsApprovalModalData(null);
+    setDsApprovalConfirmData(null);
+    dischargeConfirmationModalRef?.current?.clearFormData();
+  };
+
+  const handleSubmitDsApproval = async () => {
+    if (dsApprovalLockRef.current) return;
+    dsApprovalLockRef.current = true;
+    setIsDsApprovalSubmitting(true);
+
+    if (!dsPatientId || !admissionId) {
+      message.warning("Patient or admission ID is missing. Please try again.");
+      dsApprovalLockRef.current = false;
+      setIsDsApprovalSubmitting(false);
+      return;
     }
-    const base = {
-      _id: entry.id,
-      createdByName: entry.createdBy?.name || "",
-      createdByRole: entry.createdBy?.role || "",
-      createdAt: entry.entryDate || entry.createdAt,
-      updates: [],
-    };
-    const nested = (key) =>
-      data[key] && typeof data[key] === "object" ? data[key] : data;
-    switch (entry.formKey) {
-      case "progress":
-        return {
-          ...base,
-          progressNotes: {
-            ...data,
-            date: entry.entryDate,
-            time: entry.entryDate,
-            period: entry.timePeriod,
-            createdAt: entry.createdAt,
-          },
+
+    try {
+      /**
+       * Contract v0.6 §3 — a MAHE send-for-approval carries NO discharge fields: just the ids.
+       * The discharge codes were collected (required) at Initiate Discharge and are stored
+       * TP-side. Other hospitals keep the full payload untouched.
+       */
+      // TODO(v0.6): re-verify against Pm-IPD's relaxed mark-discharged-approval schema once the
+      // BE rework lands (coded to the contract; the BE may still require dischargeType until then).
+      let approvalPayload;
+      if (isMaheIpd()) {
+        approvalPayload = { admissionId, patientId: dsPatientId };
+      } else {
+        const {
+          dischargeType: _dischargeType,
+          dischargeSummaryType,
+          ...approvalData
+        } = dsApprovalConfirmData || {};
+        approvalPayload = {
+          admissionId,
+          patientId: dsPatientId,
+          ...approvalData,
+          dischargeSummaryType: dischargeSummaryType || _dischargeType,
+          remarks:
+            dsApprovalConfirmData?.remarks ||
+            dsApprovalConfirmData?.dischargeRemarks,
         };
-      case "consultantNotes":
-        return { ...base, consultationNotes: data };
-      case "otNotes":
-        return { ...base, otNotes: nested("otNotes") };
-      case "crossReferral":
-        return { ...base, crossReferral: nested("crossReferral") };
-      default:
-        return null;
-    }
-  };
-
-  const hasRange = (range) => !!(range?.startDate && range?.endDate);
-
-  // Typed notes each form's timeline currently shows (date filter applied).
-  const typedNotesForOutput = (formKey) => {
-    const range = timelineRanges[formKey];
-    if (formKey === "progress") return getProgressNotesDataForOutput();
-    if (formKey === "otNotes") {
-      const data = getOtNotesDataForOutput();
-      return Array.isArray(data) ? data : [];
-    }
-    if (formKey === "consultantNotes") {
-      const { filteredConsultantNotes } = consultantNotesState;
-      const data = hasRange(range) ? filteredConsultantNotes : consultantNotes;
-      return Array.isArray(data) ? data : [];
-    }
-    if (formKey === "crossReferral") {
-      const data = Array.isArray(crossReferralData) ? crossReferralData : [];
-      if (!hasRange(range)) return data;
-      // Same rule as the Cross Referral timeline filter (referral date).
-      return data.filter((item) => {
-        const d = item?.crossReferral?.referralInformation?.referralDate;
-        if (!d) return false;
-        const day = dayjs(d, ["DD MMM YYYY", "DD-MM-YYYY"]);
-        if (!day.isValid()) return false;
-        const key = day.format("YYYY-MM-DD");
-        return key >= range.startDate && key <= range.endDate;
-      });
-    }
-    return [];
-  };
-
-  const typedSortTime = (formKey, item) => {
-    const src =
-      formKey === "progress"
-        ? item?.progressNotes?.time || item?.progressNotes?.date || item?.createdAt
-        : item?.createdAt || item?.updatedAt;
-    const t = src ? new Date(src).getTime() : 0;
-    return Number.isNaN(t) ? 0 : t;
-  };
-
-  const OUTPUT_MODULE = {
-    progress: "progressNotes",
-    consultantNotes: "consultationNotes",
-    otNotes: "otNotes",
-    crossReferral: "crossReferral",
-  };
-
-  // Page-level Print Preview / Print / Download on timeline forms: when the form has
-  // written entries, ask which version to output. Both follow the timeline's date
-  // filter. "Written" = the handwritten pages (oldest first); "Digital" = typed notes
-  // plus written notes saved from the review page, newest first like the timeline.
-  const printActionsFor = (formKey, { preview, print, download }) => {
-    const all = tabRxByForm[formKey] || [];
-    const hasPages = (e) => (e.pageImages || []).some(Boolean);
-    if (!all.some(hasPages)) {
-      return { onPrintPreview: preview, onPrint: print, onDownload: download };
-    }
-    const range = timelineRanges[formKey];
-    const filtered = hasRange(range);
-    const inRange = mapTabRxTimelineItems(all, range).map((item) => item.tabRxEntry);
-    const noun = (TAB_RX_FORMS[formKey]?.title || "notes").toLowerCase();
-
-    const runWritten = (writtenFn) => {
-      const written = inRange.filter(hasPages);
-      if (!written.length) {
-        tabRxToast.info(
-          filtered
-            ? `No written ${noun} found for the selected date range.`
-            : "There are no handwritten pages to output."
-        );
-        return undefined;
       }
-      return writtenFn(written, { formKey, patientDetails })
-        .then((ok) => !ok && tabRxToast.info("There are no handwritten pages to output."))
-        .catch(() => tabRxToast.error("Could not create the PDF. Try again."));
-    };
-
-    const runDigital = (action, typedFn) => {
-      const digitized = inRange
-        .filter((e) => isReviewedData(e.digitization?.data))
-        .map(toTypedOutputItem)
-        .filter(Boolean);
-      const typed = typedNotesForOutput(formKey);
-      // Written notes not digitized yet have no digital version: say they are left out.
-      const leftOut = inRange.filter(
-        (e) => hasPages(e) && !isReviewedData(e.digitization?.data)
-      ).length;
-      if (leftOut && (digitized.length || typed.length)) {
-        tabRxToast.info(
-          `${leftOut} written ${leftOut === 1 ? "note is" : "notes are"} not digitized yet and ${
-            leftOut === 1 ? "was" : "were"
-          } left out.`
-        );
-      }
-      if (!digitized.length && !typed.length) {
-        tabRxToast.info(
-          filtered
-            ? `No digital ${noun} found for the selected date range.`
-            : "No digital notes yet. Digitize a written note first."
-        );
-        return undefined;
-      }
-      // Nothing written has been digitized: the existing typed output, unchanged.
-      if (!digitized.length) return typedFn?.();
-      const items = [...typed, ...digitized].sort(
-        (a, b) => typedSortTime(formKey, b) - typedSortTime(formKey, a)
+      await dispatch(sendForDischargeApproval(approvalPayload)).unwrap();
+      message.success("Discharge summary sent for approval successfully");
+      await refreshDischargeSummary();
+      await dispatch(
+        getDischargeSummaryVersions({ patientId: dsPatientId, admissionId })
       );
-      if (action === "preview" && formKey === "progress") {
-        navigate("/ipd/progress-notes/preview", {
-          state: { patientDetails, fromTab, progressNotesData: items, filterRange: currentFilterRange },
-        });
-        return undefined;
-      }
-      if (action === "preview" && formKey === "otNotes") {
-        navigate("/ipd/ot-notes/preview", {
-          state: { patientDetails, fromTab, otNotesData: items, filterRange: otNotesFilterRange },
-        });
-        return undefined;
-      }
-      // Consultant Notes and Cross Referral previews read the typed notes only, so
-      // with digitized notes included the browser print preview is used instead.
-      const output = action === "download" ? downloadModule : printModule;
-      return output(
-        OUTPUT_MODULE[formKey],
-        printSettings,
-        patientDetails,
-        items,
-        frequencyList,
-        timingList
-      ).catch(() => tabRxToast.error("Could not create the PDF. Try again."));
-    };
-
-    const run = (action, writtenFn, typedFn) => (choice) =>
-      choice === "written" ? runWritten(writtenFn) : runDigital(action, typedFn);
-
-    return {
-      printChoices: [
-        { key: "written", label: "Written", hint: "Handwritten pages, as written", icon: "essential:e-pen" },
-        { key: "digital", label: "Digital", hint: "Typed and digitized entries only", icon: "ai:ai-document" },
-      ],
-      onPrintPreview: run("preview", previewTabRxEntries, preview),
-      onPrint: run("print", printTabRxEntries, print),
-      onDownload: run("download", downloadTabRxEntries, download),
-    };
-  };
-
-  const retryAssessmentLoad = () => {
-    setAssessmentLoadFailed(false);
-    setIsLoading(true);
-    setAssessmentReloadKey((k) => k + 1);
-  };
-
-  const renderAssessmentLoadError = () => (
-    <div className="tabrx-empty">
-      <TesseractThemeProvider colorScheme="light">
-        <TPEmpty
-          icon={<TPLibraryIcon name="danger" variant="linear" size={32} />}
-          title="Could not load the admission assessment"
-          description="Check your connection and try again."
-          action={
-            <TPButton
-              variant="outline"
-              theme="primary"
-              leftIcon={<TPLibraryIcon name="refresh" variant="linear" size={18} />}
-              onClick={retryAssessmentLoad}
-            >
-              Try again
-            </TPButton>
-          }
-        />
-      </TesseractThemeProvider>
-    </div>
-  );
-
-  // The written forms could not be read (blocked or failing browser storage): an
-  // error with Retry instead of the empty state, which would invite a duplicate.
-  const renderTabRxLoadError = (formKey) => (
-    <div className="tabrx-empty">
-      <TesseractThemeProvider colorScheme="light">
-        <TPEmpty
-          icon={<TPLibraryIcon name="danger" variant="linear" size={32} />}
-          title={`Could not load the written ${(
-            TAB_RX_FORMS[formKey]?.title || "forms"
-          ).toLowerCase()}`}
-          description="Check that this browser allows site storage, then try again."
-          action={
-            <TPButton
-              variant="outline"
-              theme="primary"
-              leftIcon={<TPLibraryIcon name="refresh" variant="linear" size={18} />}
-              onClick={reloadTabRx}
-            >
-              Try again
-            </TPButton>
-          }
-        />
-      </TesseractThemeProvider>
-    </div>
-  );
-
-  const renderContent = (activeItem) => {
-    const formHasTypedData = hasTypedData[activeItem?.id];
-    const formTabRx = tabRxByForm[activeItem?.id] || [];
-    if (activeItem?.id === "assessment") {
-      // Wait for the typed assessment too: the card picks its starting tab
-      // (Written / Digital) once, from what is there when it mounts.
-      if (isLoading) return renderLoader();
-      if (assessmentLoadFailed && !formHasTypedData && !formTabRx.length) {
-        return renderAssessmentLoadError();
-      }
+      handleCloseDsApprovalModal();
+    } catch (error) {
+      message.warning(ipdActionErrorMessage(error, "Send for approval failed"));
+    } finally {
+      setDsApprovalConfirmData(null);
+      dsApprovalLockRef.current = false;
+      setIsDsApprovalSubmitting(false);
     }
+  };
+
+  const handleApproveDs = async () => {
+    try {
+      await dispatch(
+        approveDischargeSummary({ patientId: dsPatientId, admissionId })
+      ).unwrap();
+      await dispatch(
+        getDischargeSummaryVersions({ patientId: dsPatientId, admissionId })
+      ).unwrap();
+      message.success("Discharge summary approved");
+      refreshDischargeSummary();
+    } catch (error) {
+      message.warning(
+        ipdActionErrorMessage(error, "Approve discharge summary failed")
+      );
+    }
+  };
+
+  const submitDsReasonAction = async () => {
+    if (!dsReasonAction) return;
+    if (dsReasonAction === "cancel" && !dsReasonText.trim()) {
+      message.warning("Reason is required.");
+      return;
+    }
+    const payload = {
+      patientId: dsPatientId,
+      admissionId,
+      reason: dsReasonText.trim(),
+    };
+    try {
+      if (dsReasonAction === "revoke") {
+        await dispatch(revokeDischargeSummary(payload)).unwrap();
+        await dispatch(
+          getDischargeSummaryVersions({ patientId: dsPatientId, admissionId })
+        ).unwrap();
+        message.success("Approval revoked");
+      } else {
+        await dispatch(cancelDischarge(payload)).unwrap();
+        message.success("Discharge cancelled");
+      }
+      setDsReasonAction(null);
+      setDsReasonText("");
+      refreshDischargeSummary();
+    } catch (error) {
+      message.warning(ipdActionErrorMessage(error, "Action failed"));
+    }
+  };
+
+  // The latest edition (highest version number) is the live/working document. When a draft
+  // revision exists it is the latest, so it becomes the default-selected, on-screen edition.
+  const dsLatestVersion = versions?.length
+    ? Math.max(...versions.map((item) => Number(item.version)))
+    : null;
+
+  const handleVersionSelect = async (version) => {
+    const selected = versions.find(
+      (item) => String(item?.version) === String(version)
+    );
+    // A latest in-progress Draft/Pending edition is already the live document on this screen.
+    // A latest APPROVED edition still opens the read-only version preview, because the DS screen
+    // can be in a "Draft" patient-discharge/watermark state while vN itself is approved.
+    const selectedStatus = getDsStatusValue(selected?.status);
     if (
-      isTabRxForm(activeItem?.id) &&
-      !formHasTypedData &&
-      !formTabRx.length
+      dsLatestVersion != null &&
+      Number(version) === dsLatestVersion &&
+      selectedStatus !== "approved"
     ) {
-      if (tabRxError) return renderTabRxLoadError(activeItem.id);
-      return renderTabRxEmptyState(activeItem.id);
+      return;
     }
+    try {
+      const payload = await dispatch(
+        getDischargeSummaryHistoryVersion({
+          patientId: dsPatientId,
+          admissionId,
+          version,
+        })
+      ).unwrap();
+      // history/<version> returns the reconstructed summary under `document`.
+      const versionDocument =
+        payload?.document || payload?.dischargeSummary || payload;
+      if (!versionDocument || !Object.keys(versionDocument).length) {
+        message.warning("Unable to load selected version");
+        return;
+      }
+      // Contract #30 — an APPROVED edition is printable; every other older edition (e.g. revoked)
+      // is view-only. The DRAFT watermark is always stamped on these historical previews.
+      const isApprovedVersion =
+        getDsStatusValue(selected?.status) === "approved";
+      navigate("/ipd/discharge-summary/preview", {
+        state: {
+          patient_data,
+          patientDetails,
+          fromTab,
+          versionPreview: {
+            data: versionDocument,
+            version,
+            forceDraftWatermark: true,
+            allowPrint: isApprovedVersion,
+          },
+        },
+      });
+    } catch (error) {
+      message.warning(error?.message || "Unable to load selected version");
+    }
+  };
 
+  const handleCreateDraftRevision = async () => {
+    try {
+      await dispatch(
+        createDraftRevision({ patientId: dsPatientId, admissionId })
+      ).unwrap();
+      message.success("New discharge summary version created");
+      await refreshDischargeSummary();
+      await dispatch(getDischargeSummaryVersions({ patientId: dsPatientId, admissionId }));
+      handleDischargeSummaryClick();
+    } catch (error) {
+      message.warning(
+        ipdActionErrorMessage(error, "Unable to create new version")
+      );
+    }
+  };
+
+  const handleSendDraftRevision = async () => {
+    try {
+      await dispatch(
+        sendDraftRevision({ patientId: dsPatientId, admissionId })
+      ).unwrap();
+      message.success("New version sent for approval");
+      await dispatch(getDischargeSummaryVersions({ patientId: dsPatientId, admissionId }));
+      // Refresh the DS payload too — the revision draft flips Draft → Pending on send, and the
+      // edit gate reads its status from actualDischargeSummaryData. Without this the stale "Draft"
+      // status keeps the Edit Summary CTA visible after sending.
+      await refreshDischargeSummary();
+    } catch (error) {
+      message.warning(
+        ipdActionErrorMessage(error, "Unable to send the new version for approval")
+      );
+    }
+  };
+
+  /**
+   * WS-O (#82/#83) — a senior (admitting doctor with DS_APPROVE) approves a new version
+   * directly, without a separate "send for approval" step. Pm-IPD's `promoteDraft` refuses a
+   * still-`Draft` revision (409 `revision_draft_not_sent`), so a not-yet-sent draft is sent
+   * first, then approved — one click for the senior.
+   */
+  const handleApproveDraftRevision = async () => {
+    try {
+      if (dsRevisionDraftStatusValue === "draft") {
+        await dispatch(
+          sendDraftRevision({ patientId: dsPatientId, admissionId })
+        ).unwrap();
+      }
+      await dispatch(
+        approveDischargeSummary({ patientId: dsPatientId, admissionId })
+      ).unwrap();
+      await dispatch(
+        getDischargeSummaryVersions({ patientId: dsPatientId, admissionId })
+      ).unwrap();
+      message.success("New version approved");
+      refreshDischargeSummary();
+    } catch (error) {
+      message.warning(
+        ipdActionErrorMessage(error, "Approve new version failed")
+      );
+    }
+  };
+
+  const renderDischargeSummaryHeaderActions = () => {
+    if (versionsNotFound || !versions?.length) return null;
+
+    // Sort editions latest-first and default-select the latest (the on-screen working edition).
+    const sortedVersions = [...(versions || [])].sort(
+      (a, b) => Number(b.version) - Number(a.version)
+    );
+    return (
+      <div className="ipd-ds-header-actions">
+        <div className="ipd-ds-header-actions-inner">
+          {!versionsNotFound && versions?.length > 0 && (
+            <Select
+              className="ipd-ds-version-select"
+              loading={versionsLoading}
+              placeholder="Select version"
+              value={dsLatestVersion}
+              onSelect={handleVersionSelect}
+              optionLabelProp="selectedLabel"
+              popupMatchSelectWidth={false}
+              popupClassName="ipd-ds-version-select-dropdown"
+              options={sortedVersions.map((item) => ({
+                value: item.version,
+                selectedLabel: `v${item.version}`,
+                label: `${
+                  `v${item.version}`
+                } · ${getDsStatusLabel(item.status)}`,
+              }))}
+            />
+          )}
+          {!versionsNotFound && (
+            <Tag
+              className="ipd-ds-status-tag"
+              color={getDsStatusColor(dsDisplayStatus, isDsDischarged)}
+            >
+              {getDsStatusLabel(dsDisplayStatus, isDsDischarged)}
+            </Tag>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  const renderDischargeSummaryHeaderCTA = () => {
+    if (versionsNotFound) return null;
+
+    const hasPrimary = !!dsHeaderPrimaryAction;
+    const hasMore = dsMoreActions.length > 0;
+    if (!hasPrimary && !hasMore) return null;
+
+    return (
+      <div className="ipd-ds-header-cta-group">
+        {hasPrimary && (
+          <Button
+            className="btn btn-primary3 btn-41 px-4 ipd-ds-header-primary-cta"
+            onClick={dsHeaderPrimaryAction.onClick}
+            loading={isDsApprovalSubmitting}
+            disabled={isDsApprovalSubmitting}
+          >
+            {dsHeaderPrimaryAction.label}
+          </Button>
+        )}
+        {hasMore && (
+          <Dropdown
+            trigger={["click"]}
+            menu={{ items: dsMoreActions }}
+            placement="bottomRight"
+          >
+            <button
+              type="button"
+              className="ipd-ds-header-more"
+              aria-label="More actions"
+            >
+              <MoreOutlined />
+            </button>
+          </Dropdown>
+        )}
+      </div>
+    );
+  };
+
+  /**
+   * Contract v0.6 §2.1 — the same freeze the discharge summary gets, shown on the clinical
+   * modules so a doctor understands why add/edit/delete disappeared rather than reading it as a
+   * bug. Wording mirrors the DS banner; `isOnlyViewMode` already carries both triggers.
+   */
+  const renderRecordLockedBanner = (recordLabel) => {
+    if (!isOnlyViewMode) return null;
+    return (
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 8,
+          margin: "0 0 12px 0",
+          padding: "8px 12px",
+          borderRadius: 6,
+          background: "#f5f7fb",
+          color: "#344054",
+          fontSize: 13,
+        }}
+      >
+        <i className="icon-info fs-16" style={{ color: "#A2A2A8" }} />
+        <span>
+          {isDsDischarged
+            ? `Patient discharged — ${recordLabel} is view & print only`
+            : `Hospital billing is cleared — ${recordLabel} is locked (print only)`}
+        </span>
+      </div>
+    );
+  };
+
+  const renderDischargeSummarySharedHeaderSlot = () => {
+    const headerMeta = renderDischargeSummaryHeaderActions();
+    const headerCTA = renderDischargeSummaryHeaderCTA();
+    if (!headerMeta && !headerCTA) return null;
+
+    return (
+      <div className="ipd-ds-shared-header-slot">
+        {headerMeta || <span />}
+        {headerCTA}
+      </div>
+    );
+  };
+
+  /**
+   * IPD UI v2 switch points (docs/ipd-v2/SPEC.md, section 11). Each case renders its v2 surface
+   * with every prop and handler the legacy case uses. The ToolbarActions blocks below are
+   * verbatim copies of the legacy cases' blocks: keep them in step with renderContent.
+   * Returns undefined for cases v2 does not own, so renderContent falls through to legacy.
+   */
+  const renderContentV2 = (activeItem) => {
+    const lockStateFor = (recordLabel) => ({
+      locked: isOnlyViewMode,
+      discharged: isDsDischarged,
+      recordLabel,
+    });
+    const workspace = (node) => (
+      <WorkspaceContentV2 activeItemId={activeItem?.id}>{node}</WorkspaceContentV2>
+    );
+    // v2 record-locked notice: the legacy renderRecordLockedBanner condition and wording on a
+    // Tesseract Alert (em dash re-punctuated). Legacy mode keeps renderRecordLockedBanner.
+    const lockedNoticeFor = (recordLabel) =>
+      isOnlyViewMode ? (
+        <RecordLockedNoticeV2
+          recordLabel={recordLabel}
+          discharged={isDsDischarged}
+        />
+      ) : null;
     switch (activeItem?.id) {
       case "assessment": {
-        // One assessment per admission, written once in either mode. A TabRx
-        // assessment previews as Written | Digital; a typed one as the form.
-        const typedAssessment = hasTypedAssessment ? (
-          <div className="ipd-adm-assess-container-readable">
-            <AssessmentsForm isEditable={isEditable} />
-          </div>
-        ) : null;
-        return (
-          <div className="ipd-assessment-tabrx">
-            {formTabRx.length > 0 ? (
-              <TabRxEntryCard
-                entry={formTabRx[0]}
-                {...tabRxCardProps}
-                // Single entry per admission: no Repeat.
-                onRepeat={null}
-                showTitle={false}
-                fillPage
-                floatingToolbar
-                fallbackActions={{
-                  onEdit: isOnlyViewMode ? null : () => handleAddAssessmentClick(false),
-                  onPrintPreview: handleAssessmentPrintPreview,
-                  onPrint: handleAssessmentPrint,
-                  onSettings: handleCustomizeClick,
-                  onDownload: handleAssessmentDownload,
-                }}
-                digitalFallback={typedAssessment}
-                digitalFallbackAuthor={
-                  hasTypedAssessment
-                    ? {
-                        name: assessmentsFilledByData?.createdByName,
-                        role: assessmentsFilledByData?.createdByRole,
-                        at: assessmentsData?.date,
-                      }
-                    : null
-                }
-              />
-            ) : (
-              typedAssessment
-            )}
-            {hasTypedAssessment && !formTabRx.length && (
+        const printChoices =
+          isWriteNotesEnabled && hasWrittenNotes(assessmentsData, "assessment")
+            ? versionChoicesFor(assessmentsData, "assessment")
+            : null;
+        return workspace(
+          <AssessmentPreviewV2
+            patientDetails={patientDetails}
+            patient_data={patient_data}
+            fromTab={fromTab}
+            isEditable={isEditable}
+            isOnlyViewMode={isOnlyViewMode}
+            isWriteNotesEnabled={isWriteNotesEnabled}
+            assessmentsData={assessmentsData}
+            lockedBanner={lockedNoticeFor("the assessment form")}
+            lockState={lockStateFor("the assessment form")}
+            onPrintPreview={handleAssessmentPrintPreview}
+            onPrint={handleAssessmentPrint}
+            onSettings={handleCustomizeClick}
+            onDownload={handleAssessmentDownload}
+            onEditTyped={handleEditAssessmentTyped}
+            printChoices={printChoices}
+            toolbar={
+              !isWriteNotesEnabled && (
+                <div className="ipd-toolbar-edit-custom-print-download">
+                  <ToolbarActions
+                    showEditForm={!isOnlyViewMode}
+                    onEdit={handleEditAssessmentTyped}
+                    onPrintPreview={handleAssessmentPrintPreview}
+                    onPrint={handleAssessmentPrint}
+                    onSettings={handleCustomizeClick}
+                    onDownload={handleAssessmentDownload}
+                    printChoices={printChoices}
+                  />
+                </div>
+              )
+            }
+          />
+        );
+      }
+      case "progress": {
+        const printChoices =
+          isWriteNotesEnabled &&
+          hasWrittenNotes(getProgressNotesDataForOutput(), "progress")
+            ? versionChoicesFor(getProgressNotesDataForOutput(), "progress")
+            : null;
+        return workspace(
+          <ProgressNotesPreviewV2
+            progressNotes={progressNotes}
+            filteredProgressNotes={filteredProgressNotes}
+            patientDetails={patientDetails}
+            fromTab={fromTab}
+            patient_data={patient_data}
+            isWriteNotesEnabled={isWriteNotesEnabled}
+            lockedBanner={lockedNoticeFor("progress notes")}
+            lockState={lockStateFor("progress notes")}
+            onPrintPreview={handleProgressNotesPrintPreview}
+            onPrint={handleProgressNotesPrint}
+            onSettings={handleCustomizeClick}
+            onDownload={handleProgressNotesDownload}
+            printChoices={printChoices}
+            toolbar={
               <div className="ipd-toolbar-edit-custom-print-download">
                 <ToolbarActions
-                  // Typed assessment: a quiet "Typed" tag where a written one shows
-                  // the Written | Digital switch.
-                  leading={<TypedTag floating />}
-                  showEditForm={!isOnlyViewMode}
-                  onEdit={() => handleAddAssessmentClick(false)}
+                  showEditForm={false}
+                  onPrintPreview={handleProgressNotesPrintPreview}
+                  onPrint={handleProgressNotesPrint}
+                  onSettings={handleCustomizeClick}
+                  onDownload={handleProgressNotesDownload}
+                  printChoices={printChoices}
+                />
+              </div>
+            }
+          />
+        );
+      }
+      case "consultantNotes": {
+        const printChoices =
+          isWriteNotesEnabled && hasWrittenNotes(consultantNotes, "consultantNotes")
+            ? versionChoicesFor(consultantNotes, "consultantNotes")
+            : null;
+        return workspace(
+          <ConsultantNotesPreviewV2
+            isWriteNotesEnabled={isWriteNotesEnabled}
+            lockedBanner={lockedNoticeFor("consultant notes")}
+            lockState={lockStateFor("consultant notes")}
+            onPrintPreview={handleConsultantNotesPrintPreview}
+            onPrint={handleConsultantNotesPrint}
+            onSettings={handleCustomizeClick}
+            onDownload={handleConsultantNotesDownload}
+            printChoices={printChoices}
+            toolbar={
+              <div className="ipd-toolbar-edit-custom-print-download">
+                <ToolbarActions
+                  showEditForm={false}
+                  onPrintPreview={handleConsultantNotesPrintPreview}
+                  onPrint={handleConsultantNotesPrint}
+                  onSettings={handleCustomizeClick}
+                  onDownload={handleConsultantNotesDownload}
+                  printChoices={printChoices}
+                />
+              </div>
+            }
+          />
+        );
+      }
+      case "labResults":
+        return workspace(<LabResultsV2 />);
+      case "records":
+        return workspace(
+          <MedicalRecordsV2
+            medicalRecords={medicalRecords}
+            setUploadDocDrawer={setUploadDocDrawer}
+            setFilesData={setFilesData}
+            handleUploadDocPopup={handleUploadDocPopup}
+            setIsEditDocument={setIsEditDocument}
+            handleDrawerUploadDoc={handleDrawerUploadDoc}
+            patientId={patientId}
+            admissionId={admissionId}
+          />
+        );
+      case "otNotes": {
+        const printChoices =
+          isWriteNotesEnabled && hasWrittenNotes(getOtNotesDataForOutput(), "otNotes")
+            ? versionChoicesFor(getOtNotesDataForOutput(), "otNotes")
+            : null;
+        return workspace(
+          <OtNotesPreviewV2
+            isWriteNotesEnabled={isWriteNotesEnabled}
+            lockedBanner={lockedNoticeFor("OT notes")}
+            lockState={lockStateFor("OT notes")}
+            onAddOtNotes={handleAddOtNotesClick}
+            onPrintPreview={handleOTNotesPrintPreview}
+            onPrint={handleOTNotesPrint}
+            onSettings={handleCustomizeClick}
+            onDownload={handleOTNotesDownload}
+            printChoices={printChoices}
+            toolbar={
+              <div className="ipd-toolbar-edit-custom-print-download no-edit">
+                <ToolbarActions
+                  showEditForm={false}
+                  onEdit={handleAddOtNotesClick}
+                  onPrintPreview={handleOTNotesPrintPreview}
+                  onPrint={handleOTNotesPrint}
+                  onSettings={handleCustomizeClick}
+                  onDownload={handleOTNotesDownload}
+                  printChoices={printChoices}
+                />
+              </div>
+            }
+          />
+        );
+      }
+      case "crossReferral": {
+        const printChoices =
+          isWriteNotesEnabled && hasWrittenNotes(crossReferralData, "crossReferral")
+            ? versionChoicesFor(crossReferralData, "crossReferral")
+            : null;
+        return workspace(
+          <CrossReferralPreviewV2
+            isWriteNotesEnabled={isWriteNotesEnabled}
+            canEditReferredPatientDetails={canEditReferredPatientDetails}
+            lockedBanner={lockedNoticeFor("cross referral")}
+            lockState={lockStateFor("cross referral")}
+            onAddCrossReferral={handleAddCrossReferralClick}
+            onPrintPreview={handleCrossReferralPrintPreview}
+            onPrint={handleCrossReferralPrint}
+            onSettings={handleCustomizeClick}
+            onDownload={handleCrossReferralDownload}
+            printChoices={printChoices}
+            toolbar={
+              <div className="ipd-toolbar-edit-custom-print-download no-edit">
+                <ToolbarActions
+                  editBtnText="Add/Edit Details"
+                  // Write Notes header / empty CTA owns add when the flag is on.
+                  showEditForm={
+                    canEditReferredPatientDetails && !isWriteNotesEnabled
+                  }
+                  onEdit={handleAddCrossReferralClick}
+                  onPrintPreview={handleCrossReferralPrintPreview}
+                  onPrint={handleCrossReferralPrint}
+                  onSettings={handleCustomizeClick}
+                  onDownload={handleCrossReferralDownload}
+                  printChoices={printChoices}
+                />
+              </div>
+            }
+          />
+        );
+      }
+      case "dischargeSummary": {
+        const isWrittenView =
+          isWriteNotesEnabled && dischargeView === DISCHARGE_VIEWS.WRITTEN;
+        const showOnlyEditForm = false;
+        const onDischargeSummaryPrint = () => {
+          dischargeSummaryReadonlyRef?.current?.handlePrintClick();
+        };
+        const onDischargeSummaryDownload = async () => {
+          try {
+            const currentSettings = printSettings?.dischargeSummary;
+            if (!currentSettings) return;
+            await downloadModule(
+              "dischargeSummary",
+              printSettings,
+              patientDetails,
+              actualDischargeSummaryData
+            );
+          } catch (e) {
+            console.error("Error downloading discharge summary:", e);
+          }
+        };
+        // Legacy condition (isDsLocked) and wording (isDsFrozen picks the sentence).
+        const lockNotice = isDsLocked && (
+          <RecordLockedNoticeV2
+            recordLabel="summary"
+            lockedLabel="the summary"
+            discharged={isDsFrozen}
+          />
+        );
+        return workspace(
+          <DischargeSummaryPreviewV2
+            view={isWrittenView ? "written" : "typed"}
+            isWriteNotesEnabled={isWriteNotesEnabled}
+            dischargeView={dischargeView}
+            lockNotice={lockNotice}
+            isDsLocked={isDsLocked}
+            isDsFrozen={isDsFrozen}
+            isLegalHold={isLegalHold}
+            isDsActiveEditionEditable={isDsActiveEditionEditable}
+            dsCanPrint={dsCanPrint}
+            isOnlyViewMode={isOnlyViewMode}
+            patientDetails={patientDetails}
+            patient_data={patient_data}
+            fromTab={fromTab}
+            dsActiveDocument={dsActiveDocument}
+            hasActiveRevisionDraft={hasActiveRevisionDraft}
+            dischargeSummaryReadonlyRef={dischargeSummaryReadonlyRef}
+            actualDischargeSummaryData={actualDischargeSummaryData}
+            printSettings={printSettings}
+            onEdit={handleDischargeSummaryClick}
+            onPrintPreview={handleDischargeSummaryPrintPreview}
+            onPrint={onDischargeSummaryPrint}
+            onSettings={handleCustomizeClick}
+            onDownload={onDischargeSummaryDownload}
+            toolbar={
+              isWrittenView
+                ? null
+                : Object.keys(actualDischargeSummaryData)?.length && (
+                    <div
+                      className={`ipd-toolbar-edit-custom-print-download ${
+                        showOnlyEditForm
+                          ? "ipd-toolbar-edit-custom-print-download-discharge"
+                          : ""
+                      }`}
+                    >
+                      <ToolbarActions
+                        editBtnText={"Edit Summary"}
+                        isEditDisabled={isLegalHold}
+                        editDisabledTooltip="This admission is under MRD legal hold"
+                        showOnlyEditForm={showOnlyEditForm}
+                        showEditForm={
+                          !isOnlyViewMode &&
+                          !isDsLocked &&
+                          isDsActiveEditionEditable
+                        }
+                        onEdit={handleDischargeSummaryClick}
+                        showPreview={dsCanPrint}
+                        showPrint={dsCanPrint}
+                        showSettings={dsCanPrint}
+                        showDownload={dsCanPrint}
+                        onPrintPreview={handleDischargeSummaryPrintPreview}
+                        onPrint={onDischargeSummaryPrint}
+                        onSettings={handleCustomizeClick}
+                        onDownload={onDischargeSummaryDownload}
+                        showMoreActions={false}
+                      />
+                    </div>
+                  )
+            }
+          />
+        );
+      }
+      case "activityLogs":
+        return workspace(<ActivityLogsV2 logs={activityLogs?.data || []} />);
+      default:
+        return undefined;
+    }
+  };
+
+  const renderContent = (activeItem) => {
+    if (isIpdUiV2) {
+      const v2Content = renderContentV2(activeItem);
+      if (v2Content !== undefined) return v2Content;
+    }
+    switch (activeItem?.id) {
+      case "assessment":
+        return (
+          <>
+            <div className="ipd-adm-assess-container-readable ipd-assessment-scroll">
+              {renderRecordLockedBanner("the assessment form")}
+              {isWriteNotesEnabled ? (
+                <AssessmentWriteView
+                  patientDetails={patientDetails}
+                  patient_data={patient_data}
+                  fromTab={fromTab}
+                  isEditable={isEditable}
+                  isOnlyViewMode={isOnlyViewMode}
                   onPrintPreview={handleAssessmentPrintPreview}
                   onPrint={handleAssessmentPrint}
                   onSettings={handleCustomizeClick}
                   onDownload={handleAssessmentDownload}
+                  onEditTyped={handleEditAssessmentTyped}
+                />
+              ) : (
+                <AssessmentsForm isEditable={isEditable} />
+              )}
+            </div>
+            {!isWriteNotesEnabled && (
+              <div className="ipd-toolbar-edit-custom-print-download">
+                <ToolbarActions
+                  showEditForm={!isOnlyViewMode}
+                  onEdit={handleEditAssessmentTyped}
+                  onPrintPreview={handleAssessmentPrintPreview}
+                  onPrint={handleAssessmentPrint}
+                  onSettings={handleCustomizeClick}
+                  onDownload={handleAssessmentDownload}
+                  printChoices={
+                    isWriteNotesEnabled &&
+                    hasWrittenNotes(assessmentsData, "assessment")
+                      ? versionChoicesFor(assessmentsData, "assessment")
+                      : null
+                  }
                 />
               </div>
             )}
-          </div>
+          </>
         );
-      }
       case "progress":
         return (
           <div className="ipd-progress-notes-view-container">
+            {renderRecordLockedBanner("progress notes")}
             <ProgressNotesView
               progressNotes={progressNotes}
               filteredProgressNotes={filteredProgressNotes}
               patientDetails={patientDetails}
               fromTab={fromTab}
-              tabRxEntries={formTabRx}
-              tabRxCardProps={tabRxCardProps}
-              onFilterRangeChange={rangeSetters.progress}
+              patient_data={patient_data}
             />
             <div className="ipd-toolbar-edit-custom-print-download">
               <ToolbarActions
                 showEditForm={false}
                 // onEdit={handleAddAssessmentClick}
-                {...printActionsFor("progress", {
-                  preview: handleProgressNotesPrintPreview,
-                  print: handleProgressNotesPrint,
-                  download: handleProgressNotesDownload,
-                })}
+                onPrintPreview={handleProgressNotesPrintPreview}
+                onPrint={handleProgressNotesPrint}
                 onSettings={handleCustomizeClick}
+                onDownload={handleProgressNotesDownload}
+                printChoices={
+                  isWriteNotesEnabled &&
+                  hasWrittenNotes(getProgressNotesDataForOutput(), "progress")
+                    ? versionChoicesFor(
+                        getProgressNotesDataForOutput(),
+                        "progress"
+                      )
+                    : null
+                }
               />
             </div>
           </div>
@@ -1625,20 +2417,21 @@ const IPDPatientDetails = () => {
       case "consultantNotes":
         return (
           <div className="ipd-adm-assess-container-readable">
-            <ConsultantNotesTimeline
-              tabRxEntries={formTabRx}
-              tabRxCardProps={tabRxCardProps}
-              onFilterRangeChange={rangeSetters.consultantNotes}
-            />
+            {renderRecordLockedBanner("consultant notes")}
+            <ConsultantNotesTimeline />
             <div className="ipd-toolbar-edit-custom-print-download">
               <ToolbarActions
                 showEditForm={false}
-                {...printActionsFor("consultantNotes", {
-                  preview: handleConsultantNotesPrintPreview,
-                  print: handleConsultantNotesPrint,
-                  download: handleConsultantNotesDownload,
-                })}
+                onPrintPreview={handleConsultantNotesPrintPreview}
+                onPrint={handleConsultantNotesPrint}
                 onSettings={handleCustomizeClick}
+                onDownload={handleConsultantNotesDownload}
+                printChoices={
+                  isWriteNotesEnabled &&
+                  hasWrittenNotes(consultantNotes, "consultantNotes")
+                    ? versionChoicesFor(consultantNotes, "consultantNotes")
+                    : null
+                }
               />
             </div>
           </div>
@@ -1646,7 +2439,8 @@ const IPDPatientDetails = () => {
       case "labResults":
         return (
           <div className="ipd-adm-assess-container-readable">
-            <LabResults />
+            {/* <LabResultsV2 /> */}
+            <GenxLabResults />
           </div>
         );
       case "records":
@@ -1669,21 +2463,22 @@ const IPDPatientDetails = () => {
       case "otNotes":
         return (
           <div className="ipd-adm-assess-container-readable">
-            <OtNotesTimeline
-              tabRxEntries={formTabRx}
-              tabRxCardProps={tabRxCardProps}
-              onFilterRangeChange={rangeSetters.otNotes}
-            />
+            {renderRecordLockedBanner("OT notes")}
+            <OtNotesTimeline />
             <div className="ipd-toolbar-edit-custom-print-download no-edit">
               <ToolbarActions
                 showEditForm={false}
                 onEdit={handleAddOtNotesClick}
-                {...printActionsFor("otNotes", {
-                  preview: handleOTNotesPrintPreview,
-                  print: handleOTNotesPrint,
-                  download: handleOTNotesDownload,
-                })}
+                onPrintPreview={handleOTNotesPrintPreview}
+                onPrint={handleOTNotesPrint}
                 onSettings={handleCustomizeClick}
+                onDownload={handleOTNotesDownload}
+                printChoices={
+                  isWriteNotesEnabled &&
+                  hasWrittenNotes(getOtNotesDataForOutput(), "otNotes")
+                    ? versionChoicesFor(getOtNotesDataForOutput(), "otNotes")
+                    : null
+                }
               />
             </div>
           </div>
@@ -1691,55 +2486,103 @@ const IPDPatientDetails = () => {
       case "crossReferral":
         return (
           <div className="ipd-adm-assess-container-readable">
-            <CrossReferralTimeline
-              tabRxEntries={formTabRx}
-              tabRxCardProps={tabRxCardProps}
-              onFilterRangeChange={rangeSetters.crossReferral}
-            />
+            {renderRecordLockedBanner("cross referral")}
+            <CrossReferralTimeline />
             <div className="ipd-toolbar-edit-custom-print-download no-edit">
               <ToolbarActions
-                showEditForm={false}
+                editBtnText="Add/Edit Details"
+                // Write Notes header / empty CTA owns add when the flag is on.
+                showEditForm={
+                  canEditReferredPatientDetails && !isWriteNotesEnabled
+                }
                 onEdit={handleAddCrossReferralClick}
-                {...printActionsFor("crossReferral", {
-                  preview: handleCrossReferralPrintPreview,
-                  print: handleCrossReferralPrint,
-                  download: handleCrossReferralDownload,
-                })}
+                onPrintPreview={handleCrossReferralPrintPreview}
+                onPrint={handleCrossReferralPrint}
                 onSettings={handleCustomizeClick}
+                onDownload={handleCrossReferralDownload}
+                printChoices={
+                  isWriteNotesEnabled &&
+                  hasWrittenNotes(crossReferralData, "crossReferral")
+                    ? versionChoicesFor(crossReferralData, "crossReferral")
+                    : null
+                }
               />
             </div>
           </div>
         );
       case "dischargeSummary":
-        if (dischargeView === DISCHARGE_VIEWS.WRITTEN) {
+        if (
+          isWriteNotesEnabled &&
+          dischargeView === DISCHARGE_VIEWS.WRITTEN
+        ) {
           return (
-            <div className="ipd-assessment-tabrx">
+            <div className="ipd-adm-assess-container-readable ipd-discharge-summary-container-readable">
+              {isDsLocked && (
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    margin: "0 0 12px 0",
+                    padding: "8px 12px",
+                    borderRadius: 6,
+                    background: "#f5f7fb",
+                    color: "#344054",
+                    fontSize: 13,
+                  }}
+                >
+                  <i className="icon-info fs-16" style={{ color: "#A2A2A8" }} />
+                  <span>
+                    {isDsFrozen
+                      ? "Patient discharged — summary is view & print only"
+                      : "Hospital billing is cleared — the summary is locked (print only)"}
+                  </span>
+                </div>
+              )}
               <DischargeWrittenView
-                admissionId={admissionId}
-                entry={formTabRx[0] || null}
                 patientDetails={patientDetails}
-                currentUserId={user_id}
-                readOnly={isOnlyViewMode}
-                onWrite={() => startEntry("dischargeSummary", ENTRY_MODES.TAB_RX)}
-                onEditWritten={(entry, opts) => openTabRxEditor("dischargeSummary", entry, opts)}
-                onDigitize={(entry) => openTabRxReview(entry, { redigitize: true })}
-                onEditDigitized={(entry) => openTabRxReview(entry)}
-                // Only the patient's identity comes from the stay; nothing else mixes.
-                patientInformation={
-                  Array.isArray(actualDischargeSummaryData)
-                    ? null
-                    : actualDischargeSummaryData?.patientInformation
-                }
+                patient_data={patient_data}
+                fromTab={fromTab}
+                readOnly={isOnlyViewMode || isDsLocked}
               />
             </div>
           );
         }
-        const isAdmittingDoctor = patientDetails?.doctorId === user_id;
         // const showOnlyEditForm = !isAdmittingDoctor && !patientDetails?.isDischarged;
         const showOnlyEditForm = false;
+        // Contract v0.6 — the DS overflow (⋮) actions and the primary CTA both live in the shared
+        // header slot; the bottom toolbar keeps only edit/print/preview/download.
+        // The in-progress edition cannot be "viewed" from history — it is the live document.
         return (
           <div className="ipd-adm-assess-container-readable ipd-discharge-summary-container-readable">
-            <DischargeSummaryReadonly ref={dischargeSummaryReadonlyRef} />
+            {isDsLocked && (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  margin: "0 0 12px 0",
+                  padding: "8px 12px",
+                  borderRadius: 6,
+                  background: "#f5f7fb",
+                  color: "#344054",
+                  fontSize: 13,
+                }}
+              >
+                <i className="icon-info fs-16" style={{ color: "#A2A2A8" }} />
+                <span>
+                  {isDsFrozen
+                    ? "Patient discharged — summary is view & print only"
+                    : "Hospital billing is cleared — the summary is locked (print only)"}
+                </span>
+              </div>
+            )}
+            <DayWiseDiagnosisComparison data={dsActiveDocument} />
+            <DischargeSummaryReadonly
+              ref={dischargeSummaryReadonlyRef}
+              data={hasActiveRevisionDraft ? dsActiveDocument : undefined}
+              forceDraftWatermark={hasActiveRevisionDraft}
+            />
             {Object.keys(actualDischargeSummaryData)?.length && (
               <div
                 className={`ipd-toolbar-edit-custom-print-download ${
@@ -1750,9 +2593,19 @@ const IPDPatientDetails = () => {
               >
                 <ToolbarActions
                   editBtnText={"Edit Summary"}
+                  isEditDisabled={isLegalHold}
+                  editDisabledTooltip="This admission is under MRD legal hold"
                   showOnlyEditForm={showOnlyEditForm}
-                  showEditForm={!isOnlyViewMode}
+                  showEditForm={
+                    !isOnlyViewMode &&
+                    !isDsLocked &&
+                    isDsActiveEditionEditable
+                  }
                   onEdit={handleDischargeSummaryClick}
+                  showPreview={dsCanPrint}
+                  showPrint={dsCanPrint}
+                  showSettings={dsCanPrint}
+                  showDownload={dsCanPrint}
                   onPrintPreview={handleDischargeSummaryPrintPreview}
                   onPrint={() => {
                     dischargeSummaryReadonlyRef?.current?.handlePrintClick();
@@ -1772,6 +2625,7 @@ const IPDPatientDetails = () => {
                       console.error("Error downloading discharge summary:", e);
                     }
                   }}
+                  showMoreActions={false}
                 />
               </div>
             )}
@@ -1821,7 +2675,6 @@ const IPDPatientDetails = () => {
           <div className="ipd-adm-assess-container-readable">
             <CertificateDetails
               patient_data={certificatePatientData}
-              patientDetails={patientDetails}
               openCreateDrawer={shouldOpenCertificateCreate}
               onCreateDrawerOpened={() => setShouldOpenCertificateCreate(false)}
             />
@@ -1840,40 +2693,171 @@ const IPDPatientDetails = () => {
     );
   };
 
-  const canShowAddCTA = useMemo(() => {
-    if (isOnlyViewMode) return false;
-    if (isTabRxForm(activeMenuItem)) return false;
+  // WS-O (#82/#83) — a draft revision on an approved DS. A senior (admitting doctor with
+  // DS_APPROVE) approves it directly; anyone else with DS_SEND sends a not-yet-sent draft
+  // for approval. Both surface as the header primary CTA.
+  const dsDraftRevisionStatus = dsRevisionDraftStatus;
+  // A missing draft (versions API returns draft: null) must NOT count as actionable —
+  // getDsStatusValue(null) falls back to "draft", which previously kept the approve/send
+  // CTAs alive after the latest edition was already approved.
+  const hasActionableDraftRevision =
+    !isDsLocked &&
+    !!dsRevisionDraftStatus &&
+    ["draft", "pending"].includes(getDsStatusValue(dsDraftRevisionStatus));
+  const isDsSeniorApprover = isDsAdmittingDoctor && canApproveDischarge;
+
+  const dsHeaderPrimaryAction = canShowSendDsApproval
+    ? {
+        label: "Send for Approval",
+        onClick: handleOpenDsApprovalModal,
+      }
+    : canShowApproveDsHeaderAction
+    ? {
+        label: "Approve Discharge Summary",
+        onClick: handleApproveDs,
+      }
+    : hasActionableDraftRevision && isDsSeniorApprover
+    ? {
+        label: "Approve Discharge Summary",
+        onClick: handleApproveDraftRevision,
+      }
+    : hasActionableDraftRevision &&
+      canSendDischargeSummary &&
+      getDsStatusValue(dsDraftRevisionStatus) === "draft"
+    ? {
+        label: "Send New Version For Approval",
+        onClick: handleSendDraftRevision,
+      }
+    : null;
+
+  // DS overflow (⋮) actions — surfaced in the header next to the primary CTA. Contract v0.6 —
+  // every mutating action is withheld once billing clears (§2.1) or the admission is discharged
+  // (§4a); approving a revision is the primary CTA, not here.
+  const dsMoreActions = isDsLocked
+    ? []
+    : [
+        isDsAdmittingDoctor &&
+          canRevokeDischarge &&
+          isDsApproved &&
+          // Only when the LATEST edition is the approved document — not while a newer revision is
+          // Draft/Pending (and Revoked latest already makes isDsApproved false).
+          !hasActiveRevisionDraft && {
+            key: "revoke-ds",
+            label: "Revoke Approval",
+            onClick: () => {
+              setDsReasonAction("revoke");
+              setDsReasonText("");
+            },
+          },
+        isDsAdmittingDoctor &&
+          canCancelDischarge &&
+          isPatientInDischargeQueue && {
+            key: "cancel-ds",
+            label: "Cancel Discharge",
+            onClick: () => {
+              setDsReasonAction("cancel");
+              setDsReasonText("");
+            },
+          },
+        isDsApproved &&
+          canEditDischargeSummary &&
+          !hasActionableDraftRevision && {
+            key: "create-draft-revision",
+            label: "Create New Version",
+            onClick: handleCreateDraftRevision,
+          },
+      ].filter(Boolean);
+
+  const patientDetailsMenu = IPD.PATIENT_DETAILS_MENU.filter(
+    (item) =>
+      (item.id !== "certificate" || isIpdCertificateEnabled) &&
+      (item.id !== "billing" || !isGenxIntegratedIpdHospital())
+  ).map((item) => {
+    const hasNeoData = neoMenuIdSet.has(item.id);
+    const isDischargeSummaryMenu = item.id === "dischargeSummary";
+    return {
+      ...item,
+      showAddCTA: isDischargeSummaryMenu ? false : item.showAddCTA,
+      ctaText: item.ctaText,
+      ctaClick: handleEmptyCtaClick?.[item.id],
+      isActive: item.id === activeMenuItem,
+      showAddOption: !isOnlyViewMode,
+      showDot: hasNeoData,
+      hasData: hasNeoData,
+    };
+  });
+
+  const activePatientDetailsMenuItem = patientDetailsMenu.find(
+    (item) => item.id === activeMenuItem
+  );
+  const WRITE_NOTES_FORM_KEYS = [
+    "progress",
+    "consultantNotes",
+    "otNotes",
+    "assessment",
+    "crossReferral",
+  ];
+  const isWriteNotesForm = WRITE_NOTES_FORM_KEYS.includes(activeMenuItem);
+  // Single-entry forms (e.g. Admission Assessment) already have one record —
+  // no header "+ Write Form" once data exists; empty state still offers Write|Type.
+  const isSingleEntryWriteForm = !!TAB_RX_FORMS[activeMenuItem]?.singleEntry;
+  // Header CTA when notes already exist (multi-entry forms only).
+  const showWriteNotesHeaderCta =
+    isWriteNotesEnabled &&
+    isWriteNotesForm &&
+    !isSingleEntryWriteForm &&
+    !isOnlyViewMode &&
+    isDataPresent;
+  // Empty-state Write | Type dropdown (replaces remote "+ Add …" button).
+  const showWriteNotesEmptyCta =
+    isWriteNotesEnabled &&
+    isWriteNotesForm &&
+    !isOnlyViewMode &&
+    !isDataPresent &&
+    !isLoading;
+  const canShowAddCTA =
+    activeMenuItem === "dischargeSummary"
+      ? false
+      : showWriteNotesHeaderCta || showWriteNotesEmptyCta
+      ? false
+      : !isOnlyViewMode &&
+        !!activePatientDetailsMenuItem?.showAddCTA &&
+        isDataPresent &&
+        (activeMenuItem !== "certificate" ||
+          (patientCertificateList?.length ?? 0) > 0);
+
+  const renderWriteNotesEmpty = () => {
     const menuItem = IPD.PATIENT_DETAILS_MENU.find(
       (item) => item.id === activeMenuItem
     );
-    if (!menuItem?.showAddCTA || !isDataPresent) return false;
-    if (activeMenuItem === "certificate") {
-      return (patientCertificateList?.length ?? 0) > 0;
-    }
-    return true;
-  }, [activeMenuItem, isDataPresent, isOnlyViewMode, patientCertificateList]);
+    return (
+      <WriteNotesEmptyState
+        formKey={activeMenuItem}
+        formTitle={menuItem?.name || menuItem?.mainHeading}
+        emptyStateText={menuItem?.emptyStateText}
+        onSelect={(mode) => startEntry(activeMenuItem, mode)}
+      />
+    );
+  };
 
   const contentHeaderActions = () => {
-    // Discharge Summary: the Smart Summary | Written Summary switch, right after the
-    // title (DischargeSummaryActions.scss); actions follow it in the toolbar.
     if (activeMenuItem === "dischargeSummary") {
-      return <DischargeViewSwitch value={dischargeView} onChange={setDischargeView} />;
-    }
-    if (isTabRxForm(activeMenuItem)) {
-      const hasAny =
-        hasTypedData[activeMenuItem] || !!tabRxByForm[activeMenuItem]?.length;
-      if (isOnlyViewMode || !hasAny) return null;
-      // An existing assessment is edited from its own card (edit icon on the
-      // Written / Digital tab, or the typed form's Edit Form toolbar), not the header.
-      if (activeMenuItem === "assessment") return null;
+      if (!isWriteNotesEnabled) {
+        return renderDischargeSummarySharedHeaderSlot();
+      }
       return (
-        <EntryModeButton
-          label={`Write ${entryNounFor(activeMenuItem)}`}
-          noun={entryNounFor(activeMenuItem)}
-          onSelect={(mode) => startEntry(activeMenuItem, mode)}
-        />
+        <div className="ipd-ds-header-with-switch">
+          <DischargeViewSwitch
+            value={dischargeView}
+            onChange={onDischargeViewChange}
+          />
+          {dischargeView === DISCHARGE_VIEWS.SMART
+            ? renderDischargeSummarySharedHeaderSlot()
+            : null}
+        </div>
       );
     }
+
     if (activeMenuItem === "billing") {
       const patientDataForHeader = patientDetails || patient_data;
 
@@ -1888,15 +2872,119 @@ const IPDPatientDetails = () => {
         />
       );
     }
+    // Write Form header CTA — Progress / Consultant / OT, gated by GrowthBook.
+    if (showWriteNotesHeaderCta) {
+      return (
+        <EntryModeButton
+          label={`Write ${entryNounFor(activeMenuItem)}`}
+          noun={entryNounFor(activeMenuItem)}
+          onSelect={(mode) => startEntry(activeMenuItem, mode)}
+        />
+      );
+    }
     return null;
   };
 
-  if (!patientDetails || !admissionId) {
-    return null;
-  }
+  /**
+   * IPD UI v2 workspace chrome (owner: shell). Same decisions as contentHeaderActions above; only
+   * the discharge summary version / status / CTA slot is rebuilt (DischargeHeaderSlotV2, same
+   * values and handlers). DischargeViewSwitch, BillingHeaderActions and EntryModeButton render
+   * unchanged, with the legacy props.
+   */
+  const renderDischargeSummarySharedHeaderSlotV2 = (
+    leading = null,
+    { showSlot = true } = {}
+  ) => (
+    <DischargeHeaderSlotV2
+      leading={leading}
+      showSlot={showSlot}
+      versions={versions}
+      versionsLoading={versionsLoading}
+      versionsNotFound={versionsNotFound}
+      latestVersion={dsLatestVersion}
+      onVersionSelect={handleVersionSelect}
+      displayStatus={dsDisplayStatus}
+      isDischarged={isDsDischarged}
+      statusLabelFor={getDsStatusLabel}
+      statusColorFor={getDsStatusColor}
+      primaryAction={dsHeaderPrimaryAction}
+      primaryLoading={isDsApprovalSubmitting}
+      moreActions={dsMoreActions}
+    />
+  );
+
+  // v2 only: the Discharge Summary Written / Smart switch right after the hero title (owner,
+  // 07-Dec-2026). Same legacy switch, value and handler; same Write Notes condition.
+  const contentHeaderTitleSideV2 = () =>
+    activeMenuItem === "dischargeSummary" && isWriteNotesEnabled ? (
+      <DischargeHeaderSlotV2
+        showSlot={false}
+        leading={
+          <DischargeViewSwitch
+            value={dischargeView}
+            onChange={onDischargeViewChange}
+          />
+        }
+      />
+    ) : null;
+
+  const contentHeaderActionsV2 = () => {
+    if (activeMenuItem === "dischargeSummary") {
+      if (!isWriteNotesEnabled) {
+        return renderDischargeSummarySharedHeaderSlotV2();
+      }
+      // The Written / Smart switch sits beside the title (contentHeaderTitleSideV2); the version,
+      // CTA and overflow keep the far right, shown in the Smart view only, as before.
+      return dischargeView === DISCHARGE_VIEWS.SMART
+        ? renderDischargeSummarySharedHeaderSlotV2()
+        : null;
+    }
+    // Same decision order as contentHeaderActions (billing first, then the Write Notes CTA); v2
+    // renders the EntryModeButton twin with the legacy props.
+    if (activeMenuItem !== "billing" && showWriteNotesHeaderCta) {
+      return (
+        <EntryModeButtonV2
+          label={`Write ${entryNounFor(activeMenuItem)}`}
+          noun={entryNounFor(activeMenuItem)}
+          onSelect={(mode) => startEntry(activeMenuItem, mode)}
+        />
+      );
+    }
+    return contentHeaderActions();
+  };
+
+  // v2 twin of renderWriteNotesEmpty: same props, WriteNotesEmptyStateV2 (owner: handwritten).
+  const renderWriteNotesEmptyV2 = () => {
+    const menuItem = IPD.PATIENT_DETAILS_MENU.find(
+      (item) => item.id === activeMenuItem
+    );
+    return (
+      <WriteNotesEmptyStateV2
+        formKey={activeMenuItem}
+        formTitle={menuItem?.name || menuItem?.mainHeading}
+        emptyStateText={menuItem?.emptyStateText}
+        onSelect={(mode) => startEntry(activeMenuItem, mode)}
+      />
+    );
+  };
+
+  // Patient ID for the v2 identity bar: UHID when the admission carries one, else the
+  // patient unique id (display only).
+  const ipdUiV2Uhid = patientDetails?.details?.uhid || patientDetails?.uhid;
+  const ipdUiV2Identifier =
+    ipdUiV2Uhid ||
+    patientDetails?.patient_unique_id ||
+    patientDetails?.details?.patient_unique_id ||
+    patient_data?.patient_unique_id;
 
   return (
-    <div>
+    <div
+      className={`patient-details-neo-menu-dots ${[
+        ...neoMenuIdSet,
+      ]
+        .map((id) => `neo-dot-${id}`)
+        .join(" ")}`}
+    >
       <Suspense
         fallback={
           <>
@@ -1905,10 +2993,41 @@ const IPDPatientDetails = () => {
         }
       >
         <AnimatePresence mode="wait">
-          {open && !!patientData && (
+          {open && !!patientData && isIpdUiV2 && (
+            <PatientWorkspaceLayoutV2
+              key={`patient-details-${menuLayoutKey}`}
+              items={patientDetailsMenu}
+              onHandleSelect={onHandleSelect}
+              onRequestClose={onRequestClose}
+              fullName={patientData.fullName}
+              gender={patientData.gender}
+              age={patientData.age}
+              wardBedNumber={patientData.wardBedNumber}
+              consultant={patientData.consultant}
+              admittedOn={patientData.admittedOn}
+              showAbhaLogo={
+                !!String(
+                  patientDetails?.details?.abha_address || ""
+                ).trim() &&
+                !!String(
+                  patientDetails?.details?.abha_number || ""
+                ).trim()
+              }
+              abhaLogoUrl={abhaLogo}
+              identifier={ipdUiV2Identifier}
+              identifierLabel={ipdUiV2Uhid ? "UHID" : "Patient ID"}
+              renderContent={isDataPresent ? renderContent : null}
+              loading={isLoading}
+              renderEmpty={showWriteNotesEmptyCta ? renderWriteNotesEmptyV2 : null}
+              showAddCTA={canShowAddCTA}
+              contentHeaderActions={contentHeaderActionsV2}
+              contentHeaderTitleSide={contentHeaderTitleSideV2}
+            />
+          )}
+          {open && !!patientData && !isIpdUiV2 && (
             <PatientDetailsLayout
-              key="patient-details"
-              items={patientDetailsMenu()}
+              key={`patient-details-${menuLayoutKey}`}
+              items={patientDetailsMenu}
               onHandleSelect={onHandleSelect}
               onRequestClose={onRequestClose}
               fullName={patientData.fullName}
@@ -1929,13 +3048,15 @@ const IPDPatientDetails = () => {
               renderContent={
                 isDataPresent
                   ? renderContent
-                  : isLoading ||
-                    (isTabRxForm(activeMenuItem) && !tabRxLoaded)
-                  ? renderLoader
-                  : null
+                  : isLoading
+                    ? renderLoader
+                    : showWriteNotesEmptyCta
+                      ? renderWriteNotesEmpty
+                      : null
               }
               showAddCTA={canShowAddCTA}
               contentHeaderActions={contentHeaderActions}
+              renderContentHeaderActions={contentHeaderActions}
             />
           )}
           {uploadDocDrawer && (
@@ -1951,6 +3072,7 @@ const IPDPatientDetails = () => {
             >
               <UploadDocument
                 onClose={handleDeletePopup}
+                onDirectClose={handleDrawerUploadDoc}
                 handleDrawerUploadDoc={handleDrawerUploadDoc}
                 shouldShowDeletePopup={shouldShowDeletePopup}
                 setShowDeletePopup={setShowDeletePopup}
@@ -1979,6 +3101,65 @@ const IPDPatientDetails = () => {
             </Drawer>
           )}
         </AnimatePresence>
+        <Modal
+          open={!!dsReasonAction}
+          title={
+            dsReasonAction === "revoke"
+              ? "Revoke Approval"
+              : "Cancel Discharge"
+          }
+          okText={dsReasonAction === "revoke" ? "Revoke" : "Cancel Discharge"}
+          onOk={submitDsReasonAction}
+          onCancel={() => {
+            setDsReasonAction(null);
+            setDsReasonText("");
+          }}
+        >
+          <Input.TextArea
+            rows={4}
+            value={dsReasonText}
+            onChange={(event) => setDsReasonText(event.target.value)}
+            placeholder={
+              dsReasonAction === "revoke"
+                ? "Reason (optional)"
+                : "Reason is required"
+            }
+          />
+        </Modal>
+        <DischargeConfirmationModal
+          open={dsApprovalModalData}
+          ref={dischargeConfirmationModalRef}
+          closeClick={handleCloseDsApprovalModal}
+          submitClick={setDsApprovalConfirmData}
+          dateOfDischarge={dsApprovalModalData?.dateOfDischarge}
+          timeOfDischarge={dsApprovalModalData?.timeOfDischarge}
+          dischargeType={dsApprovalModalData?.dischargeType}
+          dischargeSummaryType={dsApprovalModalData?.dischargeSummaryType}
+          dischargeRemarks={dsApprovalModalData?.dischargeRemarks}
+          apiToCall="sendForDischargeApproval"
+          patientId={dsPatientId}
+          admissionId={admissionId}
+        />
+        <DischargeConfirmationPopup
+          apiToCall="sendForDischargeApproval"
+          isModalOpen={dsApprovalConfirmData}
+          onCancel={() => setDsApprovalConfirmData(null)}
+          onConfirm={handleSubmitDsApproval}
+          isConfirmLoading={isDsApprovalSubmitting}
+        />
+        <DischargeVersionPdfModal
+          open={historyModalOpen}
+          onClose={() => {
+            setHistoryModalOpen(false);
+            dispatch(clearHistoryVersionData());
+          }}
+          data={historyVersionData}
+          settings={printSettings?.dischargeSummary}
+          patientDetails={patientDetails}
+          frequencyList={frequencyList}
+          timingList={timingList}
+          loading={historyLoading}
+        />
       </Suspense>
     </div>
   );

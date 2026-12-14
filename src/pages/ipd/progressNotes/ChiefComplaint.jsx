@@ -1,150 +1,39 @@
-import React, { useMemo, useState, useEffect, useCallback } from "react";
+import React from "react";
 import { createRemoteComponent } from "../../../shared/remoteComponents";
 import { defaultIcons } from "../../../assets/images/indices";
-import { useDispatch, useSelector } from "react-redux";
-import { setChiefComplaint } from "../../../redux/ipd/progressNotesSlice";
 import {
-  convertTemplateDataToRichText,
   formatDateToShortMonthYear,
   isEmptyRichText,
 } from "../../../utils/utils";
-import { useTemplateManagement } from "../../../hooks/useTemplateManagement";
 import { defaultIcons as defaultAssetIcons } from "../../../assets/images/icons";
-import { useLocation } from "react-router-dom";
-import { useVoiceAiRecordingComplete } from "../../../hooks/useVoiceAiRecordingComplete";
+import useChiefComplaintController from "./useChiefComplaintController";
 
 const RichTextEditWrapper = createRemoteComponent("RichTextEditWrapper");
 
-const EMPTY_RICH_TEXT_VALUE = [
-  {
-    type: "paragraph",
-    children: [{ text: "" }],
-  },
-];
-
 const ChiefComplaint = (props) => {
-  // You can pass props as needed, e.g., isEditable, initialValue, etc.
+  // Behaviour (templates, autofill, Voice AI, erase) lives in useChiefComplaintController.
   const {
-    isEditable = true,
-    shouldAutofill = false,
+    isEditable,
     sectionData,
-  } = props || {};
-  const dispatch = useDispatch();
-  const { state } = useLocation();
-  const { patientDetails } = state || {};
-  const {
+    patientDetails,
     chiefComplaint,
-    lastPrescriptionDataForProgress,
-    lastPrescriptionDate,
-  } = useSelector((state) => state.progressNotes);
-  const doctorId = patientDetails?.doctor?.id || null;
-  const { submitVoiceAiRecording } = useVoiceAiRecordingComplete({
-    patientId: patientDetails?.details?.id,
-    admissionId: patientDetails?.admissionId,
-  });
-
-  const { progressNotes } = useSelector((state) => state.progressNotes);
-  const prevProgressNote = useMemo(() => {
-    return progressNotes[progressNotes?.length - 1];
-  }, [progressNotes]);
-  const prevChiefComplaint = useMemo(() => {
-    return prevProgressNote?.progressNotes?.chiefComplaint;
-  }, [prevProgressNote]);
-
-  const [autoFillTextToAppend, setAutoFillTextToAppend] = useState([]);
-  const [editorResetKey, setEditorResetKey] = useState(0);
-
-  // Get current value callback
-  const getCurrentValue = useCallback(() => {
-    if (isEmptyRichText(chiefComplaint)) {
-      return EMPTY_RICH_TEXT_VALUE;
-    }
-    return Array.isArray(chiefComplaint) && chiefComplaint.length
-      ? chiefComplaint
-      : EMPTY_RICH_TEXT_VALUE;
-  }, [chiefComplaint]);
-
-  // Use template management hook
-  const {
-    templates: normalizedTemplates,
+    prevProgressNote,
+    autoFillTextToAppend,
+    setAutoFillTextToAppend,
+    editorResetKey,
+    normalizedTemplates,
     templatesLoading,
     handleTemplateSelected,
     handleAddTemplate,
     handleUpdateTemplate,
     handleDeleteTemplate,
     refreshTemplates,
-  } = useTemplateManagement({
-    moduleName: "progressChiefComplaint",
-    templateSite: "ipd",
-    doctorId,
-    isEditable,
-    moduleType: "richText",
-    getCurrentValue,
-    onValueChange: useCallback(
-      (data) => {
-        dispatch(setChiefComplaint(data));
-      },
-      [dispatch]
-    ),
-  });
-
-  const handleAutoFill = (e) => {
-    if (e?.[0] === "undo") {
-      setAutoFillTextToAppend(e);
-      return;
-    }
-    if (
-      !Array.isArray(prevChiefComplaint) ||
-      !prevChiefComplaint?.[0]?.children
-    ) {
-      const convertedData = convertTemplateDataToRichText(
-        prevChiefComplaint,
-        "symptoms"
-      );
-      setAutoFillTextToAppend(convertedData);
-    } else {
-      setAutoFillTextToAppend(prevChiefComplaint);
-    }
-  };
-
-  const handleAutofill = (e) => {
-    if (e?.[0] === "undo") {
-      setAutoFillTextToAppend(e);
-      return;
-    }
-
-    setAutoFillTextToAppend(prevChiefComplaint);
-  };
-
-  useEffect(() => {
-    if (shouldAutofill) {
-      handleAutofill();
-    }
-  }, [shouldAutofill]);
-
-  const handleAIRecordingComplete = useCallback(
-    (payload, callback) =>
-      submitVoiceAiRecording({
-        payload,
-        schemaKey: "PROGRESS_NOTES.chiefComplaint",
-        previousOutput: chiefComplaint,
-        onSuccess: (updatedData) => {
-          dispatch(setChiefComplaint(updatedData));
-        },
-        callback,
-      }),
-    [chiefComplaint, dispatch, submitVoiceAiRecording]
-  );
-
-  const hasChiefComplaintInLastProgressNote = useMemo(() => {
-    return (
-      (!Array.isArray(prevChiefComplaint) &&
-        typeof prevChiefComplaint === "string" &&
-        !!prevChiefComplaint) ||
-      (Array.isArray(prevChiefComplaint) &&
-        !!prevChiefComplaint?.[0]?.children?.[0]?.text)
-    );
-  }, [chiefComplaint, prevChiefComplaint]);
+    handleAutoFill,
+    handleAIRecordingComplete,
+    hasChiefComplaintInLastProgressNote,
+    handleErase,
+    handleChange,
+  } = useChiefComplaintController(props);
 
   if (!isEditable && !chiefComplaint?.length) return null;
 
@@ -197,20 +86,14 @@ const ChiefComplaint = (props) => {
       }
       showTempButtons={true}
       onSave={() => {}}
-      onErase={() => {
-        // Clear Redux state
-        dispatch(setChiefComplaint(EMPTY_RICH_TEXT_VALUE));
-        // Clear local UI state
-        setAutoFillTextToAppend(["clear"]);
-        setEditorResetKey((prev) => prev + 1);
-      }}
+      onErase={handleErase}
       onTemplate={refreshTemplates}
       onTemplateSelected={handleTemplateSelected}
       addTemplate={handleAddTemplate}
       updateTemplate={handleUpdateTemplate}
       onDeleteTemplateClicked={handleDeleteTemplate}
       loading={templatesLoading}
-      onChange={(e) => dispatch(setChiefComplaint(e))}
+      onChange={handleChange}
       onAutoFill={handleAutoFill}
       newAutoFillTextToAppend={autoFillTextToAppend}
       setNewAutoFillTextToAppend={setAutoFillTextToAppend}

@@ -8,6 +8,7 @@ import DeleteWardModal from "./components/DeleteWardModal";
 import AddBedsDrawer from "./components/AddBedsDrawer";
 import StatusCards from "./components/StatusCards";
 import WardSearchBar from "./components/WardSearchBar";
+import IpdActiveFilterBar from "../presentation/IpdActiveFilterBar";
 import WardsTable from "./components/WardsTable";
 import { defaultIcons } from "../../../assets/images/icons";
 import {
@@ -343,7 +344,11 @@ function WardAndBedManagement() {
               <StatusCards />
               <WardSearchBar
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={setSearchQuery}
+              />
+              <IpdActiveFilterBar
+                items={searchQuery.trim() ? [{ id: "search", label: "Ward", value: searchQuery, onRemove: () => setSearchQuery("") }] : []}
+                onClearAll={() => setSearchQuery("")}
               />
               <WardsTable
                 data={wards || []}

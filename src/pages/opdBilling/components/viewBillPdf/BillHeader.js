@@ -297,7 +297,7 @@ const BillHeader = ({
                       },
                     ]}
                   >
-                    {billDataShow(item.id, billData, gstIn)}
+                    {billDataShow(item.id, billData, gstIn, isDepositReceipt)}
                   </Text>
                 </View>
               );

@@ -1,0 +1,298 @@
+/* Lab Results page (Pathology / Scan): one page cluster, tab bar as its header. */
+.page {
+  min-width: 0;
+  padding: var(--v2-space);
+}
+
+.card {
+  min-width: 0;
+  border: 1px solid var(--v2-card-border);
+  border-radius: var(--v2-card-radius);
+  background: var(--tesseract-bg-surface);
+}
+
+.tabBar {
+  padding: 0 var(--v2-space);
+  border-bottom: 1px solid var(--tesseract-border-neutral);
+  overflow-x: auto;
+}
+
+.tabsList {
+  min-width: max-content;
+}
+
+/* Bottom clearance for the floating ToolbarActions (SPEC.md 17.10: at least 96px). */
+.body {
+  min-width: 0;
+  padding: var(--v2-space) var(--v2-space) calc(var(--tesseract-space-12) * 2);
+}
+
+/* Floating ToolbarActions dock: the legacy placement (fixed, bottom centre, above the content),
+   re-created because v2 does not load labResults/styles.scss. 8px instead of the legacy 7px. */
+.toolbarDock {
+  position: fixed;
+  bottom: var(--tesseract-space-2);
+  left: 50%;
+  z-index: 100;
+  width: fit-content;
+  max-width: calc(100vw - var(--tesseract-space-8));
+  transform: translateX(-50%);
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v2-space);
+  min-width: 0;
+}
+
+/* Filter row: search / categories left, date filter right; wraps cleanly when narrow. */
+.filterBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tesseract-space-3);
+}
+
+.search {
+  flex: 0 1 400px;
+  min-width: 0;
+}
+
+.categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tesseract-space-2);
+  min-width: 0;
+}
+
+@media (width <= 520px) {
+  .search {
+    flex-basis: 100%;
+  }
+}
+
+/* Pathology table: sticky header row and sticky Name column, scroll inside the frame. */
+.frame {
+  max-height: calc(100vh - 320px);
+}
+
+.table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--v2-value-size);
+  line-height: var(--v2-value-lh);
+}
+
+.th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: var(--tesseract-space-2) var(--tesseract-space-3);
+  background: var(--tesseract-slate-50);
+  border-bottom: 1px solid var(--tesseract-border-neutral);
+  text-align: left;
+  vertical-align: middle;
+  white-space: nowrap;
+  font-size: var(--v2-label-size);
+  line-height: var(--v2-label-lh);
+  font-weight: var(--tesseract-weight-semibold);
+  color: var(--v2-fg-sub) !important;
+}
+
+.nameCol {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 320px;
+  min-width: 240px;
+  max-width: 360px;
+  border-right: 1px solid var(--tesseract-border-neutral);
+}
+
+.th.nameCol {
+  z-index: 3;
+}
+
+/* The kit frame paints every th with the value colour (`.frame th`, !important); the header row
+   keeps the table-header colour (SPEC.md 2: 12/16 600 slate-700). */
+.frame .th {
+  color: var(--v2-fg-sub) !important;
+}
+
+.dateCol {
+  min-width: 128px;
+}
+
+.nameCell {
+  display: flex;
+  align-items: center;
+  gap: var(--tesseract-space-2);
+  min-width: 0;
+}
+
+.categoryCell,
+.categoryFill {
+  padding: var(--tesseract-space-1) var(--tesseract-space-3);
+  background: var(--tesseract-slate-50);
+  border-bottom: 1px solid var(--tesseract-border-soft);
+  text-align: left;
+  font-weight: var(--tesseract-weight-semibold);
+}
+
+.categoryToggle {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tesseract-space-2);
+  min-width: 0;
+  min-height: var(--v2-tap);
+  padding: 0 var(--tesseract-space-1);
+  border: 0;
+  border-radius: var(--tesseract-radius-10);
+  background: transparent;
+  font-family: var(--tesseract-font-heading);
+  font-size: var(--v2-section-size);
+  line-height: var(--v2-section-lh);
+  font-weight: var(--tesseract-weight-semibold);
+  color: var(--v2-fg-title);
+  text-align: left;
+  cursor: pointer;
+}
+
+.categoryToggle:focus-visible,
+.infoButton:focus-visible {
+  outline: 2px solid var(--tesseract-border-focus);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .categoryToggle:hover {
+    background: var(--tesseract-bg-surface-hover);
+  }
+
+  .infoButton:hover {
+    color: var(--tesseract-blue-600);
+  }
+}
+
+.categoryName {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.chevron {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--tesseract-slate-600) !important;
+  transition: transform 160ms ease;
+}
+
+.chevron[data-open] {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}
+
+.testCell,
+.valueCell {
+  padding: var(--tesseract-space-2) var(--tesseract-space-3);
+  border-bottom: 1px solid var(--tesseract-border-soft);
+  background: var(--tesseract-bg-surface);
+  text-align: left;
+  vertical-align: middle;
+  font-weight: var(--tesseract-weight-regular);
+}
+
+.testName {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--v2-fg-value) !important;
+}
+
+.infoButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--tesseract-size-24);
+  height: var(--tesseract-size-24);
+  padding: 0;
+  border: 0;
+  border-radius: var(--tesseract-radius-10);
+  background: transparent;
+  color: var(--tesseract-slate-500);
+  cursor: pointer;
+}
+
+.value {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tesseract-space-1);
+  white-space: nowrap;
+  color: var(--v2-fg-value) !important;
+}
+
+.valueCell[data-trend] .value {
+  font-weight: var(--tesseract-weight-medium);
+  color: var(--tesseract-error-600) !important;
+}
+
+/* Reference range tooltip body (light tooltip). */
+.refRange {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tesseract-space-1);
+  text-align: left;
+}
+
+.refTitle {
+  font-size: var(--v2-label-size);
+  line-height: var(--v2-label-lh);
+  font-weight: var(--tesseract-weight-semibold);
+}
+
+.refLine {
+  font-size: var(--v2-label-size);
+  line-height: var(--v2-label-lh);
+}
+
+.refDisclaimer {
+  margin-top: var(--tesseract-space-1);
+  padding-top: var(--tesseract-space-1);
+  border-top: 1px solid var(--tesseract-border-soft);
+  font-size: var(--v2-label-size);
+  line-height: var(--v2-label-lh);
+  color: var(--tesseract-slate-600) !important;
+}
+
+/* Scan results: responsive card grid (RecordCard bridge). */
+.scanGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--v2-space);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scanItem {
+  min-width: 0;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

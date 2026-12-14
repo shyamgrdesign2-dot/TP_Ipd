@@ -101,6 +101,15 @@
       max-width: fit-content;
       width: fit-content;
 
+      .advance-balance-icon,
+      .add-advance-icon {
+        display: none;
+      }
+
+      .add-advance-icon-legacy {
+        display: inline-flex;
+      }
+
       .advance-balance-label {
         font-family: "Poppins", sans-serif;
         font-weight: 500;

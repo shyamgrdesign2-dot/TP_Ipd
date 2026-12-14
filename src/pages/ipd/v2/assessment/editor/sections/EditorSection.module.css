@@ -1,0 +1,288 @@
+/* EditorSection: section anchor, the part stack, and the frame around legacy remote editors
+   (SPEC.md 3, 6). No shadows; one stroke per box. */
+
+.anchor {
+  min-width: 0;
+  /* The sticky editor header (title row + section nav) sits above a section that is jumped to. */
+  scroll-margin-top: calc(var(--aa-head-h, var(--tesseract-space-16)) + var(--tesseract-space-2));
+}
+
+/* Parts inside one section: unboxed, a dashed hairline between them (SPEC.md 3, rule 1). */
+.parts {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.part {
+  min-width: 0;
+  padding-block: var(--v2-space, var(--tesseract-space-3));
+}
+
+.part:first-child {
+  padding-top: 0;
+}
+
+.part:last-child {
+  padding-bottom: 0;
+}
+
+.part + .part {
+  border-top: 1px dashed var(--tesseract-slate-200);
+}
+
+h3.partHeading {
+  margin: 0 0 var(--tesseract-space-2);
+  font-family: var(--tesseract-font-heading);
+  font-size: var(--v2-section-size, var(--tesseract-text-h6));
+  line-height: var(--v2-section-lh, var(--tesseract-text-h6-lh));
+  font-weight: var(--tesseract-weight-semibold);
+  color: var(--v2-fg-sub, var(--tesseract-slate-700));
+}
+
+/* ---- Remote editor frame ------------------------------------------------------------------- */
+
+.remote {
+  min-width: 0;
+}
+
+/* The remote card becomes a plain field: one 1px stroke, radius 10, no shadow, no tint. */
+/* Flat wrapper: the section card is the frame and the editor container the one input box
+   (owner, 07-Dec-2026: no box inside a box). */
+.remote :global(.rich-text-editor-wrapper) {
+  margin: 0 !important;
+  border: 0 !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+  border-radius: var(--tesseract-radius-10) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.remote :global(.rich-text-editor-wrapper):focus-within {
+  border-color: var(--tesseract-border-focus) !important;
+}
+
+/* The remote header: flat and compact (owner, 07-Dec-2026), no band; any left content stays,
+   the tonal icon actions sit on the right on the section surface. */
+.remote > :global(.rich-text-editor-wrapper) > :global(.rich-text-editor-wrapper-header),
+.remote > div > :global(.rich-text-editor-wrapper) > :global(.rich-text-editor-wrapper-header) {
+  flex-wrap: wrap;
+  gap: var(--tesseract-space-2);
+  min-height: 0;
+  margin: 0 !important;
+  padding: 0 0 var(--tesseract-space-1-5) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.remote :global(.rich-text-editor-wrapper-header-title) {
+  font-family: var(--tesseract-font-body) !important;
+  font-size: var(--v2-value-size, var(--tesseract-text-body-sm)) !important;
+  line-height: var(--v2-value-lh, var(--tesseract-text-body-sm-lh)) !important;
+  font-weight: var(--tesseract-weight-medium) !important;
+  color: var(--v2-fg-sub, var(--tesseract-slate-700)) !important;
+}
+
+.remote :global(.right-content-container) {
+  margin-left: auto;
+  min-width: 0;
+}
+
+/* Said once: the FormSection header already carries the title. Only the remote icon and title are
+   hidden; the rest of the left content (e.g. Provisional Diagnosis headerComponent, the "last
+   updated" line) stays visible. */
+.remote[data-hide-title] > :global(.rich-text-editor-wrapper) > :global(.rich-text-editor-wrapper-header) :global(.left-content) > :global(.rich-text-editor-wrapper-header-icon),
+.remote[data-hide-title] > :global(.rich-text-editor-wrapper) > :global(.rich-text-editor-wrapper-header) :global(.left-content) > :global(.rich-text-editor-wrapper-header-title) {
+  display: none !important;
+}
+
+/* General Examination: the outer remote editor is a part of Physical Examination, not a box
+   (SPEC.md 3: at most two boxed levels). Its header becomes an unboxed part header; the findings
+   inside it stay the level-2 boxes. */
+.remote[data-aa-bridge="examination"] > :global(.rich-text-editor-wrapper) {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+
+.remote[data-aa-bridge="examination"] > :global(.rich-text-editor-wrapper) > :global(.rich-text-editor-wrapper-header) {
+  padding-inline: 0 !important;
+  padding-top: 0 !important;
+  border-bottom: 0 !important;
+  background: transparent !important;
+}
+
+/* Clinical text 14/22 (owner: text was too small). */
+.remote [contenteditable="true"],
+.remote [data-slate-placeholder] {
+  font-family: var(--tesseract-font-body) !important;
+  font-size: var(--v2-body-size, var(--tesseract-text-body-sm)) !important;
+  line-height: var(--v2-body-lh, 22px) !important;
+}
+
+.remote [contenteditable="true"] {
+  color: var(--v2-fg-body, var(--tesseract-slate-800)) !important;
+}
+
+@media (pointer: coarse) {
+  /* 16px text in editors stops iPad Safari from zooming on focus. */
+  .remote [contenteditable="true"] {
+    font-size: var(--tesseract-text-body-base) !important;
+  }
+}
+
+/* Several parts in one section (owner, 07-Dec-2026: Discharge Advice > Diet, Physical
+   Activities ...): each part is its own soft violet sub-card instead of a dashed divider, with
+   a tight gap between the part header and its table or editor. */
+.parts:has(> .part + .part) {
+  gap: var(--tesseract-space-2);
+}
+
+.parts:has(> .part + .part) > .part {
+  padding: var(--tesseract-space-2-5) var(--tesseract-space-3) var(--tesseract-space-3);
+  border-top: 0;
+  border-radius: var(--tesseract-radius-12, 12px);
+  corner-shape: squircle;
+  /* Owner, 07-Dec-2026 (later): one flat, light violet fill; no corner gradient. */
+  background: color-mix(in srgb, var(--tesseract-violet-50) 60%, var(--tesseract-bg-surface));
+}
+
+/* The remote wrapper is a 16px-gap flex column: the part header sits 8px above its table or
+   editor instead of 24px. */
+.parts:has(> .part + .part) > .part :global(.rich-text-editor-wrapper) {
+  gap: var(--tesseract-space-2) !important;
+}
+
+.parts:has(> .part + .part) > .part :global(.rich-text-editor-wrapper-header) {
+  margin-bottom: 0 !important;
+  padding: 0 !important;
+  min-height: 0 !important;
+}
+
+/* Add / Edit and voice on the part header (owner, 09-Dec-2026): the remote's full-width dashed
+   "Add Lab Results" / "Add/Edit Past Medical History" / "Add/Edit Obstetric History" cards and the
+   Past Medical History voice button leave the bottom of the part and sit on its header row, left
+   of Clear: Add/Edit is a blue tonal plus, voice a soft violet-to-blue gradient chip. Same
+   remote elements, so clicks, drawers and recording are the remote's; the text stays for screen
+   readers. Clear's slot is 36px plus a 4px gutter, so the lifted tools start 48px from the right. */
+.remote :global(.rich-text-editor-wrapper):has(> :global(.ipdaf-generic-card-container) :global(.generic-card)) {
+  position: relative;
+}
+
+.remote :global(.ipdaf-generic-card-container) :global(.generic-card) {
+  position: absolute;
+  top: -2px;
+  right: 48px;
+  z-index: 1;
+  display: inline-grid !important;
+  place-items: center;
+  width: var(--tesseract-size-36, 36px) !important;
+  height: var(--tesseract-size-36, 36px) !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: var(--tesseract-radius-10);
+  background: color-mix(in srgb, var(--tesseract-blue-500) 12%, transparent) !important;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .remote :global(.ipdaf-generic-card-container) :global(.generic-card):hover {
+    background: color-mix(in srgb, var(--tesseract-blue-500) 20%, transparent) !important;
+  }
+}
+
+/* Past Medical History also has voice: Add/Edit moves one slot left of it. */
+.remote :global(.rich-text-editor-wrapper):has(:global(.voice-ai-trigger)) :global(.generic-card) {
+  right: 92px;
+}
+
+.remote :global(.ipdaf-generic-card-container) :global(.generic-card__icon) {
+  width: var(--tesseract-size-18, 18px) !important;
+  height: var(--tesseract-size-18, 18px) !important;
+  margin: 0 !important;
+  object-position: -9999px 0;
+  background: var(--tesseract-blue-600);
+  -webkit-mask: url("https://pmdoctorportal.tatvacare.in/tp-icons/straight/linear/essential/add.svg") center / contain no-repeat;
+  mask: url("https://pmdoctorportal.tatvacare.in/tp-icons/straight/linear/essential/add.svg") center / contain no-repeat;
+}
+
+.remote :global(.ipdaf-generic-card-container) :is(:global(.generic-card__title), :global(.generic-card__content)) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.remote :global(.ipdaf-generic-card-container) :global(.voice-ai-trigger) {
+  position: absolute;
+  top: -2px;
+  right: 48px;
+  z-index: 1;
+  margin: 0 !important;
+}
+
+.remote :global(.ipdaf-generic-card-container) :global(.voice-ai-icon-button) {
+  width: var(--tesseract-size-36, 36px);
+  height: var(--tesseract-size-36, 36px);
+  padding: 0;
+  border-radius: var(--tesseract-radius-10);
+  background: linear-gradient(135deg, var(--tesseract-violet-100), var(--tesseract-blue-100)) !important;
+}
+
+.remote :global(.ipdaf-generic-card-container) :global(.voice-ai-icon-button) img {
+  width: var(--tesseract-size-22, 22px) !important;
+  height: var(--tesseract-size-22, 22px) !important;
+}
+
+/* Add / Edit carries a short text label when the part has room (owner, 09-Dec-2026: "Add Labs",
+   not a bare plus). The remote's own long title stays for screen readers; below 520px the button
+   folds back to the 36px tonal plus. */
+.remote {
+  container: aa-remote / inline-size;
+}
+
+.remote :global(.ipdaf-generic-card-container) :global(.generic-card) {
+  grid-auto-flow: column;
+  gap: var(--tesseract-space-1-5, 6px);
+  width: auto !important;
+  padding: 0 var(--tesseract-space-3) 0 var(--tesseract-space-2-5, 10px) !important;
+}
+
+.remote :global(.ipdaf-generic-card-container) :global(.generic-card)::after {
+  content: "Add";
+  font-family: var(--tesseract-font-body);
+  font-size: var(--tesseract-text-body-sm);
+  line-height: 20px;
+  font-weight: var(--tesseract-weight-medium);
+  color: var(--tesseract-blue-700);
+  white-space: nowrap;
+}
+
+.remote :global(.ipdaf-generic-card-container) :global(.generic-card):has(img[alt^="Add/Edit"])::after {
+  content: "Add/Edit";
+}
+
+.remote :global(.ipdaf-generic-card-container) :global(.generic-card):has(img[alt*="Lab"])::after {
+  content: "Add Labs";
+}
+
+.remote :global(.ipdaf-generic-card-container) :global(.generic-card):has(img[alt*="Remarks"])::after {
+  content: "Add Remarks";
+}
+
+@container aa-remote (width < 520px) {
+  .remote :global(.ipdaf-generic-card-container) :global(.generic-card) {
+    width: var(--tesseract-size-36, 36px) !important;
+    padding: 0 !important;
+  }
+  .remote :global(.ipdaf-generic-card-container) :global(.generic-card)::after {
+    content: none;
+  }
+}

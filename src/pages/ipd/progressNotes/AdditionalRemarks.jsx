@@ -1,130 +1,38 @@
-import React, { useState, useMemo, useEffect, useCallback } from "react";
+import React from "react";
 import { createRemoteComponent } from "../../../shared/remoteComponents";
 import { defaultIcons } from "../../../assets/images/indices";
-import { useDispatch, useSelector } from "react-redux";
-import { setAdditionalRemarks } from "../../../redux/ipd/progressNotesSlice";
 import {
   formatDateToShortMonthYear,
   isEmptyRichText,
 } from "../../../utils/utils";
-import { useTemplateManagement } from "../../../hooks/useTemplateManagement";
 import { defaultIcons as defaultAssetIcons } from "../../../assets/images/icons";
-import { useLocation } from "react-router-dom";
-import { useVoiceAiRecordingComplete } from "../../../hooks/useVoiceAiRecordingComplete";
+import useAdditionalRemarksController from "./useAdditionalRemarksController";
 
 const RichTextEditWrapper = createRemoteComponent("RichTextEditWrapper");
 
-const EMPTY_RICH_TEXT_VALUE = [
-  {
-    type: "paragraph",
-    children: [{ text: "" }],
-  },
-];
-
 const AdditionalRemarks = (props) => {
+  // Behaviour (templates, autofill, Voice AI, erase) lives in useAdditionalRemarksController.
   const {
-    isEditable = true,
-    shouldAutofill = false,
+    isEditable,
     sectionData,
-  } = props || {};
-  const { state } = useLocation();
-  const { patientDetails } = state || {};
-  const { additionalRemarks, progressNotes } = useSelector(
-    (state) => state.progressNotes
-  );
-  const doctorId = patientDetails?.doctor?.id || null;
-  const dispatch = useDispatch();
-  const [autoFillTextToAppend, setAutoFillTextToAppend] = useState([]);
-
-  const prevProgressNote = useMemo(() => {
-    return progressNotes[progressNotes?.length - 1];
-  }, [progressNotes]);
-  const prevAdditionalRemarks = useMemo(() => {
-    return prevProgressNote?.progressNotes?.additionalRemarks;
-  }, [prevProgressNote]);
-  const { submitVoiceAiRecording } = useVoiceAiRecordingComplete({
-    patientId: patientDetails?.details?.id,
-    admissionId: patientDetails?.admissionId,
-  });
-
-  const hasAdditionalRemarksInLastProgressNote = useMemo(() => {
-    return (
-      (!Array.isArray(prevAdditionalRemarks) &&
-        typeof prevAdditionalRemarks === "string" &&
-        !!prevAdditionalRemarks) ||
-      (Array.isArray(prevAdditionalRemarks) &&
-        !!prevAdditionalRemarks?.[0]?.children?.[0]?.text)
-      // (Array.isArray(prevAdditionalRemarks) &&
-      //   prevAdditionalRemarks.some((item) =>
-      //     item?.children?.some((child) =>
-      //       child?.children?.some((grandChild) => !!grandChild?.text)
-      //     )
-      //   ))
-    );
-  }, [additionalRemarks, prevAdditionalRemarks]);
-
-  // Get current value callback
-  const getCurrentValue = useCallback(() => {
-    if (isEmptyRichText(additionalRemarks)) {
-      return EMPTY_RICH_TEXT_VALUE;
-    }
-    return Array.isArray(additionalRemarks) && additionalRemarks.length
-      ? additionalRemarks
-      : EMPTY_RICH_TEXT_VALUE;
-  }, [additionalRemarks]);
-
-  // Use template management hook
-  const {
-    templates: normalizedTemplates,
+    patientDetails,
+    additionalRemarks,
+    autoFillTextToAppend,
+    setAutoFillTextToAppend,
+    prevProgressNote,
+    hasAdditionalRemarksInLastProgressNote,
+    normalizedTemplates,
     templatesLoading,
     handleTemplateSelected,
     handleAddTemplate,
     handleUpdateTemplate,
     handleDeleteTemplate,
     refreshTemplates,
-  } = useTemplateManagement({
-    moduleName: "progressAdditionalRemarks",
-    templateSite: "ipd",
-    doctorId,
-    isEditable,
-    moduleType: "richText",
-    getCurrentValue,
-    onValueChange: useCallback(
-      (data) => {
-        dispatch(setAdditionalRemarks(data));
-      },
-      [dispatch]
-    ),
-  });
-
-  const handleAutofill = (e) => {
-    if (e?.[0] === "undo") {
-      setAutoFillTextToAppend(e);
-      return;
-    }
-
-    setAutoFillTextToAppend(prevAdditionalRemarks);
-  };
-
-  useEffect(() => {
-    if (shouldAutofill) {
-      handleAutofill();
-    }
-  }, [shouldAutofill]);
-
-  const handleAIRecordingComplete = useCallback(
-    (payload, callback) =>
-      submitVoiceAiRecording({
-        payload,
-        schemaKey: "PROGRESS_NOTES.additionalRemarks",
-        previousOutput: additionalRemarks,
-        onSuccess: (updatedData) => {
-          dispatch(setAdditionalRemarks(updatedData));
-        },
-        callback,
-      }),
-    [additionalRemarks, dispatch, submitVoiceAiRecording]
-  );
+    handleAutofill,
+    handleAIRecordingComplete,
+    handleChange,
+    handleErase,
+  } = useAdditionalRemarksController(props);
 
   return (
     <RichTextEditWrapper
@@ -167,18 +75,11 @@ const AdditionalRemarks = (props) => {
               },
             ]
       }
-      onChange={(newValue) => {
-        dispatch(setAdditionalRemarks(newValue));
-      }}
+      onChange={handleChange}
       placeholder={"Enter additional remarks if any"}
       showTempButtons={true}
       onSave={() => {}}
-      onErase={() => {
-        // Clear Redux state
-        dispatch(setAdditionalRemarks(EMPTY_RICH_TEXT_VALUE));
-        // Clear local UI state
-        setAutoFillTextToAppend(["clear"]);
-      }}
+      onErase={handleErase}
       onTemplate={refreshTemplates}
       onTemplateSelected={handleTemplateSelected}
       addTemplate={handleAddTemplate}

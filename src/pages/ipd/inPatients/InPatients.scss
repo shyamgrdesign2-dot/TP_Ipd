@@ -142,6 +142,30 @@
         }
       }
 
+      .col-admitted-on {
+        .admitted-on-cell {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          line-height: 1.35;
+
+          span,
+          small {
+            max-width: 100%;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+          }
+
+          small {
+            margin-top: 5px;
+            font-weight: 500;
+            font-size: 12px;
+            color: #454551 !important;
+          }
+        }
+      }
+
       .col-ward-bed,
       .col-admitting-doctor {
         width: 180px !important;

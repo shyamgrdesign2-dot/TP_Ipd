@@ -9,11 +9,12 @@ export default function HomePageLayout() {
   const isReceptionistIframe = isReceptionistDashboard();
 
   return (
-    <>
+    <div data-ipd-shell>
       {!isReceptionistIframe && <IPDHeader />}
-      <div className="d-flex">
+      <div className="d-flex" data-ipd-shell-row>
         <IPDNavBar />
         <div
+          data-ipd-shell-content
           className={`w-100 bg-body ${
             isReceptionistIframe
               ? "home-page-layout-height-full"
@@ -24,6 +25,6 @@ export default function HomePageLayout() {
           <Outlet />
         </div>
       </div>
-    </>
+    </div>
   );
 }

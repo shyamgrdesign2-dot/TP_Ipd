@@ -1,0 +1,126 @@
+/* Compact the existing assessment without changing its card treatment. */
+@media screen {
+  // Workspace restyle gate (docs/ipd-v2/SPEC.md 12): applies only under [data-ipd-workspace-restyle="on"], which nothing sets.
+  :global([data-ipd-workspace-restyle="on"]) {
+ .preview.preview {
+   min-width: 0;
+   padding: 0 !important;
+   :global(.tabrx-legacy), :global(.assessment-digital-preview) { margin: 0 !important; min-width: 0; }
+
+   :global(.assessment-digital-preview) {
+     padding: 0;
+     > :global(.ipdaf-vitals-readonly) {
+       margin-block-end: 0 !important;
+       &, > :global(.ipdaf-vitals-readonly) { padding-inline: 0; }
+     }
+   }
+ }
+
+ .typedPreview.typedPreview {
+   --assessment-gutter: clamp(8px, 1.2vw, 16px);
+   min-width: 0;
+   padding: var(--assessment-gutter) var(--assessment-gutter) calc(88px + env(safe-area-inset-bottom, 0px));
+   @media (max-width: 640px) {
+     padding-block-end: calc(160px + env(safe-area-inset-bottom, 0px));
+   }
+
+   :global(.assessment-form-filled-by-cards-container) { padding: 0 !important; gap: 6px; flex-wrap: wrap; }
+   :global(.ot-filled-by-card) { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+ }
+
+ // One inset per card. Keep tables full-width and align short values with their subgroup label.
+ :is(.typedPreview.typedPreview, .preview.preview :global(.assessment-digital-preview)) {
+   --assessment-icon-column: 24px;
+   gap: 12px;
+
+   :global(.collapsible-wrapper-class-readonly) {
+     min-width: 0;
+     padding: 10px clamp(10px, 1.2vw, 16px) !important;
+     overflow: clip;
+     > :global(.cw__header) { margin: 0; padding: 0; }
+     :global(.cw__title) {
+       font-size: clamp(17px, 1.65vw, 18px) !important;
+       line-height: 24px !important;
+       overflow-wrap: anywhere;
+     }
+     > :global(.cw__body) { margin-top: 8px !important; }
+     > :global(.cw__body) > :global(.cw__bodyInner) {
+       display: flex;
+       flex-direction: column;
+       min-width: 0;
+       padding: 0;
+       gap: 8px;
+     }
+
+     :global(.rich-text-editor-wrapper),
+     :global(.ipdaf-vitals-main-container-readonly),
+     :global(.ipd-medication-readonly) {
+       min-width: 0;
+       margin: 0 !important;
+       padding: 8px 10px !important;
+       box-shadow: none !important;
+       overflow-wrap: anywhere;
+     }
+
+     :is(:global(.rich-text-editor-wrapper-header-title), :global(.refphy-label),
+         :global(.ipd-medication-readonly__title), :global(.ipdaf-vitals-header) > div) {
+       font-size: 14px !important;
+       font-weight: 600 !important;
+       line-height: 20px !important;
+     }
+     :is(:global(.ipdaf-vitals-header), :global(.refphy-label-container), :global(.ipd-medication-readonly__header)) {
+       gap: 6px;
+       margin-block-end: 6px;
+       img { width: 18px; height: 18px; flex: 0 0 18px; }
+     }
+     :global(.ipdaf-vitals-readonly) {
+       padding: 0;
+       line-height: 21px;
+       overflow-wrap: anywhere;
+       > :global(.assessment-digital-field) { max-width: 100%; }
+       :global(.assessment-digital-image) { max-width: min(220px, 100%); }
+     }
+     :global(.ipdaf-vitals-main-container-readonly) > :global(.ipdaf-vitals-readonly) {
+       padding-inline-start: var(--assessment-icon-column);
+     }
+     :global(.referred-to-physiotherapy-name) {
+       margin: 0;
+       padding-inline-start: var(--assessment-icon-column);
+       line-height: 21px;
+     }
+
+     :global(.rich-text-editor-container) { margin-inline: 0 !important; }
+     :global(.slate-editable-wrapper) img { max-width: 100%; height: auto; }
+     :global(.ipdaf-examination-readonly) {
+       padding-block: 0;
+       > ul { margin-inline-start: var(--assessment-icon-column); padding-inline-start: 16px; }
+       :global(.examination-item):not(:last-child) { margin-block-end: 4px; }
+     }
+     :global(.ipd-fn-as-readonly) :global(.ipdaf-assessment-readonly) {
+       padding: 0 0 0 var(--assessment-icon-column);
+     }
+     :global(.ipdaf-medication-box-container-readonly) { min-width: 0; margin: 0; padding: 0; }
+     :global(.ipd-medication-readonly__table) :is(th, td) { padding: 6px 8px; }
+     :global(.ipdaflr-readyonly) { min-width: 0; margin-block: 4px 0; box-shadow: none; }
+     :global(.ipdaflr-readyonly) table { margin-bottom: 0; }
+   }
+ }
+  }
+}
+
+/* Editable form: only what the shared field layer does not cover. */
+@media screen {
+  // Workspace restyle gate (docs/ipd-v2/SPEC.md 12): applies only under [data-ipd-workspace-restyle="on"], which nothing sets.
+  :global([data-ipd-workspace-restyle="on"]) {
+ .form.form.form.form.form.form.form.form.form.form[data-ipd-clinical-form="editable"] {
+   :global(.refphy-label-container) { display: flex; align-items: center; gap: 8px; min-height: 40px; margin: 0 !important; }
+   :global(.refphy-label), :global(.assessment-title) { font: 500 14px/20px var(--tesseract-font-body) !important; color: var(--tesseract-slate-700) !important; }
+   :global(.ipd-fas-refphy-container) > :global(.ui-field) { margin: 0 !important; }
+   :global(.referred-to-physiotherapy-container) { margin: 0 !important; }
+   :global(.assessments-parent-container) { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+   :global(.assessment-card) { min-width: 0; width: auto !important; padding: 0; border: 0; background: none; box-shadow: none; }
+   :global(.assessment-card-header) { margin-bottom: 4px; }
+   :global(.assessment-radio-group) { display: grid; gap: 4px; }
+ }
+  }
+}

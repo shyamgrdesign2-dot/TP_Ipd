@@ -37,13 +37,16 @@ import {
   addMedicine,
   editMedicine,
   updateFrequentlyMedication,
-  getAllDoses
+  clearMedicationOptions,
+  getAllDoses,
+  fetchGenxAccessToken,
+  searchGenxMedication
 } from "../redux/medicationSlice";
 import { EXTRA_OPTIONS, GB_PILLUP_MEDICINE, MESSAGE_KEY } from "../utils/constants";
 
 import { DragDropContext, Droppable, Draggable } from 'react-beautiful-dnd';
 import DoseCalculator from "./dose_calculator/doseCalculator";
-import { upsertDoctorSettingFlag } from "../redux/doctorsSlice";
+import { showZydusMedicineFrequency, upsertDoctorSettingFlag } from "../redux/doctorsSlice";
 import { useLocation } from "react-router-dom";
 import { clearMedicationData, setMedicationData, setPillupSwitch } from "../redux/prescriptionSlice";
 import TabMedicationSearch from "./tab_design/TabMedicationSearch";
@@ -55,7 +58,7 @@ const AutoFillButton = createRemoteComponent("AutoFillButton");
 const { TextArea } = Input;
 
 function MedicationsBox(props) {
-  const { isEditable = true, medication: medicationFromProps = [] } = props;
+  const { isEditable = true, medication: medicationFromProps = [], isIpd = false } = props;
   const { profile, frequencyList, timingList, medicineTypeList } = useSelector((state) => state.doctors);
   const {
     dosesList,
@@ -138,8 +141,10 @@ function MedicationsBox(props) {
   const [durationMoreOptionsVisible, setDurationMoreOptionsVisible] = useState(false);
 
   const isPillUpAccessableFromGB = useFeatureIsOn(GB_PILLUP_MEDICINE);
+  const useGenxMedicationSearch = isIpd;
 
-  const filteredTitles = frequencyList.filter((item) => item.tmf_block !== 0);
+  const [zydusFrequencyList, setZydusFrequencyList] = useState([]);
+  const filteredTitles = (useGenxMedicationSearch ? zydusFrequencyList : frequencyList).filter((item) => item.tmf_block !== 0);
 
   const handleViewDoseCalcDrawer = (tab, value) => {
     setDoseCalculatorDrawer(!doseCalculatorDrawer)
@@ -153,6 +158,13 @@ function MedicationsBox(props) {
   useEffect(() => {
     dispatch(getMedicationTemplates());
     dispatch(getAllDoses())
+    if (useGenxMedicationSearch) {
+      dispatch(fetchGenxAccessToken());
+      dispatch(showZydusMedicineFrequency())
+        .unwrap()
+        .then((list) => setZydusFrequencyList(Array.isArray(list) ? list : []))
+        .catch(() => setZydusFrequencyList([]));
+    }
   }, []);
 
   useEffect(() => {
@@ -162,23 +174,37 @@ function MedicationsBox(props) {
 
   //Parent AutoComplete
   useEffect(() => {
-    if (searchParentQuery || searchMLQuery) {
+    const searchQuery = doseCalculatorDrawer ? searchMLQuery : searchParentQuery;
+    if (searchQuery) {
       const timeOutId = setTimeout(() => {
         dispatch(
-          searchMedication({ searchQuery: doseCalculatorDrawer ? searchMLQuery : searchParentQuery, type: "parent" })
+          useGenxMedicationSearch
+            ? searchGenxMedication({ searchQuery, type: "parent" })
+            : searchMedication({ searchQuery, type: "parent" })
         );
       }, 500);
       return () => {
         clearTimeout(timeOutId);
       };
     } else {
-      dispatch(getFrequentlySearchedMedication());
+      if (useGenxMedicationSearch) {
+        dispatch(clearMedicationOptions());
+        setParentSearchOptions([]);
+      } else {
+        dispatch(getFrequentlySearchedMedication());
+      }
     }
-  }, [doseCalculatorDrawer, searchMLQuery, searchParentQuery]);
+  }, [doseCalculatorDrawer, searchMLQuery, searchParentQuery, useGenxMedicationSearch]);
 
   useEffect(() => {
+    const activeSearchQuery = doseCalculatorDrawer ? searchMLQuery : searchParentQuery;
+    if (useGenxMedicationSearch && !activeSearchQuery) {
+      setParentSearchOptions([]);
+      return;
+    }
+
     const data = [];
-    (Array.isArray(parentOptionsList) ? parentOptionsList : []).map((e) => {
+    parentOptionsList.map((e) => {
       return data.push({
         key: JSON.stringify({ ...e, unique_id: uuidv4() }),
         value: e.tmm_medicine_name,
@@ -186,7 +212,7 @@ function MedicationsBox(props) {
       });
     });
     if (doseCalculatorDrawer) {
-      if (searchMLQuery.length == 0) {
+      if (!useGenxMedicationSearch && searchMLQuery.length == 0) {
         data.unshift({
           key: -1,
           label: (
@@ -195,7 +221,7 @@ function MedicationsBox(props) {
             </>
           ),
         });
-      } else {
+      } else if (!useGenxMedicationSearch) {
         searchMLQuery &&
           data.push({
             key: JSON.stringify({
@@ -212,7 +238,7 @@ function MedicationsBox(props) {
           });
       }
     } else {
-      if (searchParentQuery.length == 0) {
+      if (!useGenxMedicationSearch && searchParentQuery.length == 0) {
         data.unshift({
           key: -1,
           label: (
@@ -221,7 +247,7 @@ function MedicationsBox(props) {
             </>
           ),
         });
-      } else {
+      } else if (!useGenxMedicationSearch) {
         searchParentQuery &&
           data.push({
             key: JSON.stringify({
@@ -239,20 +265,25 @@ function MedicationsBox(props) {
       }
     }
     setParentSearchOptions(data);
-  }, [doseCalculatorDrawer, parentOptionsList]);
+  }, [doseCalculatorDrawer, parentOptionsList, searchMLQuery, searchParentQuery, useGenxMedicationSearch]);
 
   const onSearchParent = useCallback(
     (query) => {
+      const nextQuery = removeBeforeWhiteSpace(query);
+      if (useGenxMedicationSearch && !nextQuery) {
+        dispatch(clearMedicationOptions());
+        setParentSearchOptions([]);
+      }
+
       doseCalculatorDrawer ?
-        setSearchMLQuery(removeBeforeWhiteSpace(query)) :
-        setSearchParentQuery(removeBeforeWhiteSpace(query));
+        setSearchMLQuery(nextQuery) :
+        setSearchParentQuery(nextQuery);
     },
-    [doseCalculatorDrawer, searchMLQuery, searchParentQuery]
+    [dispatch, doseCalculatorDrawer, useGenxMedicationSearch]
   );
 
   const onSelectParent = async (data, item) => {
     const selectedMedicine = JSON.parse(item.key);
-
     if (selectedMedicine.tmm_id === 0) {
       showHideAddMedicineModal()
       setAddCustom(selectedMedicine);
@@ -282,6 +313,42 @@ function MedicationsBox(props) {
           });
           return;
         }
+      }
+
+      if (selectedMedicine.is_genx_medicine) {
+        const updatedMedicine = {
+          ...selectedMedicine,
+          unique_id: uuidv4(),
+        };
+
+        if (doseCalculatorDrawer) {
+          const newMedicine = {
+            ...updatedMedicine,
+            tmm_dosage_unit_name: "",
+            tmm_dosage: "",
+            tmm_unit: 0,
+            tmm_unit_name: "",
+            tmu_id: 0,
+            id: "",
+            medicine_id: updatedMedicine.tmm_id,
+            dosage: "",
+            dosage_unit: "mg/kg/dose",
+            concentration: "",
+            concentration_unit: "mg/ml",
+            medicine_name: updatedMedicine.tmm_medicine_name,
+            medicine_generic_name: updatedMedicine.tmm_generic,
+            exist: false,
+          };
+          setMedicationLibrary(prev => [...prev, newMedicine]);
+          setSearchMLQuery("");
+          setAddCustom(null);
+        } else {
+          const updatedMedicationData = [...medicationData, updatedMedicine];
+          dispatch(setMedicationData(updatedMedicationData));
+          setSelectedIndex(updatedMedicationData.length - 1);
+          handleDrawerParent();
+        }
+        return;
       }
 
       const action = await dispatch(getMedicineDetails(selectedMedicine.tmm_id));
@@ -513,12 +580,57 @@ function MedicationsBox(props) {
 
   const [frequencyQuery, setFrequencyQuery] = useState('');
 
+  const loadZydusFrequencyList = useCallback(async () => {
+    const list = await dispatch(showZydusMedicineFrequency()).unwrap();
+    const normalizedList = Array.isArray(list) ? list : [];
+    setZydusFrequencyList(normalizedList);
+    return normalizedList;
+  }, [dispatch]);
+
+  const getFrequencyOptions = useCallback(
+    (query = "", source = filteredTitles) => {
+      const normalizedQuery = String(query || "").trim().toLowerCase();
+      return source
+        .filter((option) => {
+          if (!useGenxMedicationSearch || !normalizedQuery) return true;
+          return String(option?.tmf_title || "").toLowerCase().includes(normalizedQuery) ||
+            String(option?.genx_frequency_id || option?.tmf_id || "").includes(normalizedQuery);
+        })
+        .map((option) => ({
+          value: JSON.stringify({ ...option, unique_id: uuidv4() }),
+          label: <>{option.tmf_title}</>,
+        }));
+    },
+    [filteredTitles, useGenxMedicationSearch]
+  );
+
+  const zydusFrequencyOptions = useMemo(
+    () => getFrequencyOptions("", zydusFrequencyList),
+    [getFrequencyOptions, zydusFrequencyList]
+  );
+
+  const filterZydusFrequencyOption = useCallback((input, option) => {
+    try {
+      const frequency = JSON.parse(option?.value || "{}");
+      const search = String(input || "").trim().toLowerCase();
+      return String(frequency?.tmf_title || "").toLowerCase().includes(search) ||
+        String(frequency?.genx_frequency_id || frequency?.tmf_id || "").includes(search);
+    } catch {
+      return false;
+    }
+  }, []);
+
   const onBlurFrequencyChild = useCallback(
     async (i) => {
+      if (useGenxMedicationSearch) return;
+
       if (isNumeric(frequencyQuery) && frequencyQuery.length <= 3) {
         medicationData[i].tmm_freq_type_name = `${frequencyQuery[0]}-${frequencyQuery[1] ? frequencyQuery[1] : 0}-${frequencyQuery[2] ? frequencyQuery[2] : 0}`;
         medicationData[i].tmf_block = 0;
         medicationData[i].tmm_freq_type = 0;
+        medicationData[i].tmf_block_val = "";
+        medicationData[i].genx_frequency_id = "";
+        medicationData[i].frequencyId = "";
         medicationData[i].tcm_tmm_freq_afternoon = frequencyQuery[1] ? frequencyQuery[1] : 0;
         medicationData[i].tcm_tmm_freq_evening = 0;
         medicationData[i].tcm_tmm_freq_morning = frequencyQuery[0];
@@ -528,6 +640,9 @@ function MedicationsBox(props) {
         medicationData[i].tmm_freq_type_name = `${frequencyQuery[0]}-${frequencyQuery[1] ? frequencyQuery[1] : 0}-${frequencyQuery[2] ? frequencyQuery[2] : 0}-${frequencyQuery[3] ? frequencyQuery[3] : 0}`;
         medicationData[i].tmf_block = 0;
         medicationData[i].tmm_freq_type = 0;
+        medicationData[i].tmf_block_val = "";
+        medicationData[i].genx_frequency_id = "";
+        medicationData[i].frequencyId = "";
         medicationData[i].tcm_tmm_freq_afternoon = frequencyQuery[1] ? frequencyQuery[1] : 0;
         medicationData[i].tcm_tmm_freq_evening = frequencyQuery[2] ? frequencyQuery[2] : 0;
         medicationData[i].tcm_tmm_freq_morning = frequencyQuery[0];
@@ -537,6 +652,9 @@ function MedicationsBox(props) {
         medicationData[i].tmm_freq_type_name = "";
         medicationData[i].tmf_block = 0;
         medicationData[i].tmm_freq_type = 0;
+        medicationData[i].tmf_block_val = "";
+        medicationData[i].genx_frequency_id = "";
+        medicationData[i].frequencyId = "";
         medicationData[i].tcm_tmm_freq_afternoon = 0;
         medicationData[i].tcm_tmm_freq_evening = 0;
         medicationData[i].tcm_tmm_freq_morning = 0;
@@ -546,6 +664,9 @@ function MedicationsBox(props) {
         medicationData[i].tmm_freq_type_name = frequencyQuery;
         medicationData[i].tmf_block = 0;
         medicationData[i].tmm_freq_type = 0;
+        medicationData[i].tmf_block_val = "";
+        medicationData[i].genx_frequency_id = "";
+        medicationData[i].frequencyId = "";
         if (frequencyQuery.split("-")[3] !== undefined) {
           medicationData[i].tcm_tmm_freq_afternoon = frequencyQuery.split("-")[1] ? frequencyQuery.split("-")[1] : 0;
           medicationData[i].tcm_tmm_freq_evening = frequencyQuery.split("-")[2] ? frequencyQuery.split("-")[2] : 0;
@@ -560,19 +681,26 @@ function MedicationsBox(props) {
         dispatch(setMedicationData(medicationData));
       }
     },
-    [medicationData]
+    [filteredTitles, frequencyQuery, medicationData, useGenxMedicationSearch]
   );
 
   const onSearchFrequencyChild = useCallback(
     async (query, i) => {
-      setFrequencyQuery(query)
+      setFrequencyQuery(query || "")
+
+      if (useGenxMedicationSearch) {
+        const source = zydusFrequencyList.length ? zydusFrequencyList : await loadZydusFrequencyList();
+        setFrequencyOptions(getFrequencyOptions(query, source));
+        return;
+      }
+
       if (query) {
 
         const data = [];
 
         const updateQuery = frequencyFormat(query);
 
-        if (updateQuery) {
+        if (!useGenxMedicationSearch && updateQuery) {
           const combinationList = await frequencyCombination(query)
           combinationList.map((option) => {
             return data.push({
@@ -594,6 +722,9 @@ function MedicationsBox(props) {
         medicationData[i].tmm_freq_type_name = query;
         medicationData[i].tmf_block = 0;
         medicationData[i].tmm_freq_type = 0;
+        medicationData[i].tmf_block_val = "";
+        medicationData[i].genx_frequency_id = "";
+        medicationData[i].frequencyId = "";
         medicationData[i].tcm_tmm_freq_afternoon = 0;
         medicationData[i].tcm_tmm_freq_evening = 0;
         medicationData[i].tcm_tmm_freq_morning = 0;
@@ -601,18 +732,26 @@ function MedicationsBox(props) {
         dispatch(setMedicationData(medicationData));
       }
     },
-    [frequencyOptions, medicationData]
+    [filteredTitles, getFrequencyOptions, loadZydusFrequencyList, medicationData, useGenxMedicationSearch, zydusFrequencyList]
   );
 
   const onSelectFrequencyChild = useCallback(
     (data, i) => {
       if (data) {
         const objParse = JSON.parse(data);
+        const selectedFrequencyId = objParse.genx_frequency_id || objParse.tmf_id || 0;
+        const hasSelectedFrequencyId =
+          selectedFrequencyId !== undefined &&
+          selectedFrequencyId !== null &&
+          String(selectedFrequencyId) !== "" &&
+          String(selectedFrequencyId) !== "0";
         setFrequencyQuery(objParse.tmf_title)
         medicationData[i].tmm_freq_type_name = objParse.tmf_title;
         medicationData[i].tmf_block = objParse.tmf_block;
         medicationData[i].tmf_block_val = objParse.tmf_block_val;
-        medicationData[i].tmm_freq_type = objParse.tmf_id;
+        medicationData[i].tmm_freq_type = selectedFrequencyId;
+        medicationData[i].genx_frequency_id = hasSelectedFrequencyId ? selectedFrequencyId : "";
+        medicationData[i].frequencyId = hasSelectedFrequencyId ? String(selectedFrequencyId) : "";
         if (objParse.tmf_title.split("-")[3] !== undefined) {
           medicationData[i].tcm_tmm_freq_afternoon = objParse.tmf_id != 0 ? 0 : objParse.tmf_title.split("-")[1] ? objParse.tmf_title.split("-")[1] : 0;
           medicationData[i].tcm_tmm_freq_evening = objParse.tmf_id != 0 ? 0 : objParse.tmf_title.split("-")[2] ? objParse.tmf_title.split("-")[2] : 0;
@@ -629,6 +768,9 @@ function MedicationsBox(props) {
         medicationData[i].tmm_freq_type_name = "";
         medicationData[i].tmf_block = 0;
         medicationData[i].tmm_freq_type = 0;
+        medicationData[i].tmf_block_val = "";
+        medicationData[i].genx_frequency_id = "";
+        medicationData[i].frequencyId = "";
         medicationData[i].tcm_tmm_freq_afternoon = 0;
         medicationData[i].tcm_tmm_freq_evening = 0;
         medicationData[i].tcm_tmm_freq_morning = 0;
@@ -1043,21 +1185,32 @@ function MedicationsBox(props) {
   const onChangeFrequencyChild = useCallback(
     (item) => {
       if (!Array.isArray(childDrawerData) || childIndex === null || !childDrawerData[childIndex]) return;
+      const selectedFrequencyId = item.genx_frequency_id || item.tmf_id || 0;
+      const hasSelectedFrequencyId =
+        selectedFrequencyId !== undefined &&
+        selectedFrequencyId !== null &&
+        String(selectedFrequencyId) !== "" &&
+        String(selectedFrequencyId) !== "0";
       const updated = childDrawerData.map((med, idx) => {
         if (idx === childIndex) {
-          if (item.tmf_id != med.tmm_freq_type) {
+          if (selectedFrequencyId != med.tmm_freq_type) {
             return {
               ...med,
-              tmm_freq_type: item.tmf_id,
+              tmm_freq_type: selectedFrequencyId,
               tmm_freq_type_name: item.tmf_title,
-              tmf_block_val: item.tmf_block_val
+              tmf_block: item.tmf_block,
+              tmf_block_val: item.tmf_block_val,
+              genx_frequency_id: hasSelectedFrequencyId ? selectedFrequencyId : "",
+              frequencyId: hasSelectedFrequencyId ? String(selectedFrequencyId) : "",
             };
           } else {
             return {
               ...med,
               tmm_freq_type: 0,
               tmm_freq_type_name: "",
-              tmf_block_val: ""
+              tmf_block_val: "",
+              genx_frequency_id: "",
+              frequencyId: "",
             };
           }
         }
@@ -1643,6 +1796,10 @@ function MedicationsBox(props) {
 
   const TABLE_MEDICATION = useMemo(() => {
     const noteProps = isEditable ? { lg: 4, md: 4, sm: 4, xs: 4 } : { lg: 7, md: 7, sm: 7, xs: 7 };
+    const medicineProps = { lg: 5, md: 5, sm: 5, xs: 5 };
+    const doseDetailsProps = isEditable
+      ? { lg: 18, md: 18, sm: 18, xs: 18 }
+      : { lg: 19, md: 19, sm: 19, xs: 19 };
     
     const rows = (medicationData || []).map((item, index) => {
       const dosageValue = item?.tmm_dosage;
@@ -1762,12 +1919,12 @@ function MedicationsBox(props) {
             {isEditable ? <Col lg={1} md={1} sm={1} xs={1}>
               &nbsp;
             </Col> : null}
-            <Col lg={5} md={5} sm={5} xs={5}>
+            <Col {...medicineProps}>
               <div className="fontroboto fw-medium p-2 fs-12 text-welcome">
                 <label>MEDICINE</label>
               </div>
             </Col>
-            <Col lg={18} md={18} sm={18} xs={18}>
+            <Col {...doseDetailsProps}>
               <Row>
                 <Col lg={4} md={4} sm={4} xs={4} className="border-end border-start">
                   <div className="fontroboto fw-medium p-2 fs-12 text-welcome">
@@ -1826,7 +1983,7 @@ function MedicationsBox(props) {
                             >
                             </MenuOutlined>
                           </Col> : null}
-                          <Col lg={5} md={5} sm={5} xs={5}>
+                          <Col {...medicineProps}>
                             <div className="fontroboto fw-medium">
                               <label style={{padding:"0 5px 0 5px"}}>{item.originalItem.tmm_medicine_name}</label>
                               <Tooltip placement="bottom" title={item.originalItem.tmm_generic}>
@@ -1834,7 +1991,7 @@ function MedicationsBox(props) {
                               </Tooltip>
                             </div>
                           </Col>
-                          <Col lg={18} md={18} sm={18} xs={18}>
+                          <Col {...doseDetailsProps}>
                             {!item.originalItem.pms_default && isEditable &&
                               <i className="icon-Edit fs-18 position-absolute" style={{ bottom: 0, left: -22 }}
                                 onClick={() => {
@@ -1892,10 +2049,11 @@ function MedicationsBox(props) {
                                       defaultValue={subItem.frequency ? subItem.frequency : "--"}
                                       value={subItem.frequency ? subItem.frequency : "--"}
                                       onSearch={(query) => onSearchFrequencyChild(query, subItem?.index)}
-                                      onFocus={() => onSearchFrequencyChild(subItem.frequency, subItem?.index)}
+                                      onFocus={() => onSearchFrequencyChild(useGenxMedicationSearch ? "" : subItem.frequency, subItem?.index)}
                                       onBlur={() => onBlurFrequencyChild(subItem?.index)}
                                       onSelect={(data) => onSelectFrequencyChild(data, subItem?.index)}
-                                      options={frequencyOptions}
+                                      options={useGenxMedicationSearch ? zydusFrequencyOptions : frequencyOptions}
+                                      filterOption={useGenxMedicationSearch ? filterZydusFrequencyOption : true}
                                       onClear={() => onSelectFrequencyChild("", subItem?.index)}
                                       allowClear
                                     />
@@ -2630,7 +2788,7 @@ function MedicationsBox(props) {
               </Row>
               <div className="d-flex align-items-center justify-content-between mt-3 mb-2">
                 <label className="title-common">Frequency</label>
-                <div className="mb-1 man-mean">
+                {!useGenxMedicationSearch && <div className="mb-1 man-mean">
                   <Radio.Group
                     size="small"
                     onChange={handleRadioChange}
@@ -2679,9 +2837,9 @@ function MedicationsBox(props) {
                       </span>
                     </Radio.Button>
                   </Radio.Group>
-                </div>
+                </div>}
               </div>
-              {selectedTab === "man" && (
+              {selectedTab === "man" && !useGenxMedicationSearch && (
                 <Row className="input-dark">
                   <Col sm={8}>
                     <BSButtonGroup
@@ -2849,7 +3007,7 @@ function MedicationsBox(props) {
                   </Col>
                 </Row>
               )}
-              {selectedTab === "mean" && (
+              {selectedTab === "mean" && !useGenxMedicationSearch && (
                 <Row className="input-dark">
                   <Col sm={6}>
                     <BSButtonGroup
@@ -3073,9 +3231,9 @@ function MedicationsBox(props) {
                 </Row>
               )}
               <div>
-                {selectedTab === "other" && (
+                {(selectedTab === "other" || useGenxMedicationSearch) && (
                   <div className="segement-static d-flex flex-wrap">
-                    {filteredTitles.slice(0, 2).map((item, i) => {
+                    {filteredTitles.slice(0, useGenxMedicationSearch ? 5 : 2).map((item, i) => {
                       return (
                         <>
                           <button
@@ -3089,13 +3247,13 @@ function MedicationsBox(props) {
                           >
                             {item.tmf_title}
                           </button>
-                          {i == filteredTitles.slice(0, 2).length - 1 && (
+                          {i == filteredTitles.slice(0, useGenxMedicationSearch ? 5 : 2).length - 1 && filteredTitles.length > (useGenxMedicationSearch ? 5 : 2) && (
                             <button
                               key={-1}
                               type="button"
                               className={`btn segment-more ${
                                 filteredTitles
-                                  .slice(2, filteredTitles.length)
+                                  .slice(useGenxMedicationSearch ? 5 : 2, filteredTitles.length)
                                   .some(
                                     (e) =>
                                       e.tmf_id ==
@@ -3105,7 +3263,7 @@ function MedicationsBox(props) {
                               onClick={handleFrequencyMoreOptionsVisible}
                             >
                               {filteredTitles
-                                .slice(2, filteredTitles.length)
+                                .slice(useGenxMedicationSearch ? 5 : 2, filteredTitles.length)
                                 .some(
                                   (e) =>
                                     e.tmf_id ==
@@ -3141,7 +3299,7 @@ function MedicationsBox(props) {
                   label={"tmf_title"}
                   value={"tmf_id"}
                   selectedValue={childDrawerData[childIndex]?.tmm_freq_type}
-                  array={filteredTitles.slice(2, filteredTitles.length)}
+                  array={filteredTitles.slice(useGenxMedicationSearch ? 5 : 2, filteredTitles.length)}
                 />
               )}
               <div>
@@ -3625,6 +3783,7 @@ function MedicationsBox(props) {
             <TabMedicationSearch
               passIndex={selectedIndex}
               onClose={handleDrawerParent}
+              isIpd={useGenxMedicationSearch}
             />
           )}
         </Drawer>

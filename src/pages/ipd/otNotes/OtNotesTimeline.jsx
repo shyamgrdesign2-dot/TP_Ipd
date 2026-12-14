@@ -1,227 +1,43 @@
-import React, { useMemo, useState, useCallback, useEffect } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import React from "react";
 import "./otNotesTimeline.scss";
+import useOtNotesTimelineController from "./useOtNotesTimelineController";
+import { buildOtGroupHeaderModel } from "./otNotesTimelineHelpers";
 import { createRemoteComponent } from "../../../shared/remoteComponents";
 import { defaultIcons } from "../../../assets/images/icons/index.js";
-import SurgeryTeam from "./components/SurgeryTeam";
-import SurgeryDetails from "./components/SurgeryDetails";
-import IntraOperativeNotes from "./IntraOperativeNotes.jsx";
-import OperativeNotes from "./OperativeNotes.jsx";
-import PostOperativeNotes from "./PostOperativeNotes.jsx";
 import moment from "moment";
-import { useLocation, useNavigate } from "react-router-dom";
-import {
-  setCurrentOtNoteId,
-  setSingleOtNotesData,
-  setFilteredOtNotesData,
-  setOtNotesFilterRange,
-  clearOtNotesFilter,
-} from "../../../redux/ipd/otNotesSlice.js";
 import DateRangeFilter from "../components/DateRangeFilter.js";
-import { getCustomization } from "../../../redux/ipd/ipdSlice.js";
-import { convertSurgeryDataToDisplayFormat } from "../../../utils/utils.js";
-import { isEmptyRichText } from "../../../utils/utils.js";
 import { dischargeSummaryIcons } from "../../../assets/images/indices/index.js";
-import FilledByCards from "./components/FilledByCards.jsx";
-import { useDischargeSummaryData } from "../dischargeSummary/utils/useDischargeSummaryData.js";
-import useOnlyViewMode from "../../../hooks/useOnlyViewMode";
 import { Empty } from "antd";
-import { groupIpdCustomModulesById } from "../../../utils/utils.js";
-import IpdCustomModule from "../components/IpdCustomModule.jsx";
-import { downloadModule, printModule } from "../utils/printDownload";
-import OtNotesReadable from "./OtNotesReadable";
-import TabRxEntryCard from "../tabRx/components/TabRxEntryCard";
-import TypedEntryCard from "../tabRx/components/TypedEntryCard";
-import TabRxGroupHeader from "../tabRx/components/TabRxGroupHeader";
-import { mapTabRxTimelineItems } from "../tabRx/utils/timeline";
+import VersionChoiceMenu from "../tabRx/components/VersionChoiceMenu";
+import { isWrittenOtNote } from "../tabRx/services/writtenEntriesApi";
+import "../tabRx/components/TabRxEntryCard.scss";
 const ReusableStepper = createRemoteComponent("ReusableStepper");
 const GenericCard = createRemoteComponent("GenericCard");
-const RichTextEditor = createRemoteComponent("RichTextEditor");
 
-const OtNotesTimeline = ({
-  isLiteMode = false,
-  tabRxEntries = [],
-  tabRxCardProps = {},
-  onFilterRangeChange,
-}) => {
-  const dateFormat = "YYYY-MM-DD";
-  const showDateFormat = "DD-MM-YYYY";
-  const dispatch = useDispatch();
-  const otNotesState = useSelector((state) => state.otNotes);
-  const { otNotesData, currentFilterRange } = otNotesState;
-  const isOnlyViewMode = useOnlyViewMode();
-  const { showLastUpdatedAt } = useDischargeSummaryData(true, true);
-  const { customization = {} } = useSelector((state) => state.ipd);
-  const { printSettings } = useSelector((state) => state.printSettings);
-  const [dateStatus, setDateStatus] = useState(null);
-  const [dateRange, setDateRange] = useState(null);
-  const [pickerModal, setPickerModal] = useState(false);
-
-  // Reports the date filter so page-level output of written notes can follow it.
-  useEffect(() => {
-    onFilterRangeChange?.(dateRange);
-  }, [dateRange, onFilterRangeChange]);
-
-  const navigate = useNavigate();
-  const { state } = useLocation();
-  const { patient_data, patientDetails, fromTab } = state || {};
-  const { otNotes = [] } = customization;
-
-  useEffect(() => {
-    dispatch(getCustomization({ doctorId: patientDetails?.doctor?.id }));
-  }, [patientDetails?.doctor?.id]);
-
-  const handleEditOtNotes = (id) => {
-    dispatch(setCurrentOtNoteId(id));
-    dispatch(setSingleOtNotesData({ _id: id }));
-    navigate("/ipd/patient-details/ot-notes", {
-      state: {
-        patient_data,
-        patientDetails,
-        isEditable: true,
-        activeOtNoteId: id,
-        fromTab,
-      },
-    });
-  };
-
-  const handleAddEditOtNote = (section) => {
-    setTimeout(() => {
-      window.scrollTo(0, 0);
-    }, 10);
-    dispatch(setCurrentOtNoteId(section?._id));
-    dispatch(setSingleOtNotesData({ _id: section?._id }));
-    navigate("/ipd/patient-details/ot-notes", {
-      state: {
-        patient_data,
-        patientDetails,
-        isEditable: true,
-        activeOtNoteId: section?._id,
-        fromDischargeSummary: true,
-        fromTab,
-      },
-    });
-  };
-
-  const handlePickerModal = useCallback(() => {
-    setPickerModal(!pickerModal);
-  }, [pickerModal]);
-  
-  const determineDateStatus = useCallback(
-    (startDate, endDate) => {
-      if (!startDate || !endDate) return null;
-      const today = moment().format(dateFormat);
-      if (startDate === today && endDate === today) {
-        return 1;
-      }
-      if (
-        startDate === moment().add(-1, "d").format(dateFormat) &&
-        endDate === today
-      ) {
-        return 2;
-      }
-      if (
-        startDate === moment().add(-7, "d").format(dateFormat) &&
-        endDate === today
-      ) {
-        return 3;
-      }
-      if (
-        startDate === moment().add(-1, "M").format(dateFormat) &&
-        endDate === today
-      ) {
-        return 4;
-      }
-      return null;
-    },
-    []
-  );
-
-  const handleDateCancel = useCallback(() => {
-    setDateStatus(null);
-    setDateRange(null);
-    setPickerModal(false);
-    dispatch(clearOtNotesFilter());
-  }, [dispatch]);
-
-  const disabledDate = useCallback((current) => {
-    return current && current >= moment().add(1, "days").startOf("day");
-  }, []);
-
-  const onRangeChange = useCallback((dates, dateStrings) => {
-    if (dates) {
-      const today = moment().format(dateFormat);
-      const startDate = moment(dateStrings[0], showDateFormat).format(
-        dateFormat
-      );
-      const endDate = moment(dateStrings[1], showDateFormat).format(dateFormat);
-      setDateStatus(determineDateStatus(startDate, endDate));
-
-      setDateRange({
-        startDate: startDate,
-        endDate: endDate,
-      });
-    } else {
-      setDateStatus(null);
-      setDateRange(null);
-      dispatch(clearOtNotesFilter());
-    }
-  }, [determineDateStatus, dispatch]);
-
-  useEffect(() => {
-    if (
-      currentFilterRange?.startDate &&
-      currentFilterRange?.endDate
-    ) {
-      setDateRange(currentFilterRange);
-      setDateStatus(
-        determineDateStatus(
-          currentFilterRange.startDate,
-          currentFilterRange.endDate
-        )
-      );
-    } else {
-      setDateRange(null);
-      setDateStatus(null);
-    }
-  }, [currentFilterRange, determineDateStatus]);
+const OtNotesTimeline = ({ isLiteMode = false }) => {
+  // Behaviour (state, effects, handlers, mapped items): useOtNotesTimelineController.js.
+  const {
+    showDateFormat,
+    isOnlyViewMode,
+    showLastUpdatedAt,
+    writeNotesEnabled,
+    dateStatus,
+    dateRange,
+    pickerModal,
+    handleEditOtNotes,
+    handleAddEditOtNote,
+    handlePickerModal,
+    handleDateCancel,
+    disabledDate,
+    onRangeChange,
+    handleGroupHeaderAction,
+    handleReusableItemEvent,
+    mappedData,
+  } = useOtNotesTimelineController({ isLiteMode });
 
   const renderCustomGroupHeader = (groupKey, groupData, emit) => {
-    if (groupData?.[0]?.isTabRx) {
-      return <TabRxGroupHeader timestamp={groupData[0].timestamp} />;
-    }
-    const data = groupData?.[0]?.originalEntry;
-    const otNotesData = data?.otNotes;
-    const calculateSurgeryDuration = (startTime, endTime) => {
-      if (!startTime || !endTime) return 0;
-
-      const startMoment = moment(startTime, "hh:mm A");
-      let endMoment = moment(endTime, "hh:mm A");
-
-      // If end < start → means next day
-      if (endMoment.isBefore(startMoment)) {
-        endMoment.add(1, "day");
-      }
-
-      return endMoment.diff(startMoment, "minutes");
-    };
-
-    const formatSurgeryTime = (totalMinutes) => {
-      if (!totalMinutes || totalMinutes <= 0) return "";
-
-      const hours = Math.floor(totalMinutes / 60);
-      const mins = totalMinutes % 60;
-
-      if (hours && mins) return `${hours}hr ${mins}min`;
-      if (hours) return `${hours}hr`;
-      return `${mins}min`;
-    };
-
-    const surgeryTimeDiff = calculateSurgeryDuration(
-      otNotesData?.surgeryDetails?.surgeryStartTime,
-      otNotesData?.surgeryDetails?.surgeryEndTime
-    );
-    const surgeryTime = formatSurgeryTime(surgeryTimeDiff);
+    const { printChoices, otNotesData, startTime, endTime, surgeryTime } =
+      buildOtGroupHeaderModel(groupData, writeNotesEnabled);
     return (
       <>
         <div className="ipdot-readonly-ot-header-container">
@@ -261,140 +77,84 @@ const OtNotesTimeline = ({
                       alt="Calendar"
                     />
                     <span>
-                      {otNotesData?.surgeryDetails?.surgeryStartTime} -{" "}
-                      {otNotesData?.surgeryDetails?.surgeryEndTime} (
-                      {surgeryTime})
+                      {startTime}
+                      {endTime ? ` - ${endTime}` : ""}
+                      {surgeryTime ? ` (${surgeryTime})` : ""}
                     </span>
                   </div>
                 </div>
               </div>
             </div>
           </div>
+          <div className="ipdot-readonly-ot-header-right-section">
+            <VersionChoiceMenu
+              heading="Download PDF"
+              side="bottom"
+              align="end"
+              choices={printChoices}
+              onSelect={(choice) => {
+                handleGroupHeaderAction("Download", groupKey, groupData, choice);
+                if (emit) {
+                  emit("groupHeaderAction", {
+                    action: "download",
+                    groupKey,
+                    groupData,
+                    choice,
+                  });
+                }
+              }}
+            >
+              <img
+                className="medical-progress__content-download-icon"
+                style={{ fill: "#581C87", cursor: "pointer" }}
+                src={defaultIcons.downloadIcon}
+                alt="Download"
+                title="Download this date's OT notes"
+              />
+            </VersionChoiceMenu>
+            <VersionChoiceMenu
+              heading="Print"
+              side="bottom"
+              align="end"
+              choices={printChoices}
+              onSelect={(choice) => {
+                handleGroupHeaderAction("Print", groupKey, groupData, choice);
+                if (emit) {
+                  emit("groupHeaderAction", {
+                    action: "print",
+                    groupKey,
+                    groupData,
+                    choice,
+                  });
+                }
+              }}
+            >
+              <img
+                className="medical-progress__content-print-icon"
+                style={{ fill: "#581C87", cursor: "pointer" }}
+                src={defaultIcons.printerIcon}
+                alt="Print"
+                title="Print this date's OT notes"
+              />
+            </VersionChoiceMenu>
+            {!isOnlyViewMode &&
+            !isWrittenOtNote(groupData?.[0]?.originalEntry) ? (
+              <img
+                className="medical-progress__content-calendar-icon"
+                style={{ fill: "#581C87", cursor: "pointer" }}
+                src={defaultIcons.editDarkIcon}
+                alt="Edit"
+                onClick={() =>
+                  handleEditOtNotes(groupData?.[0]?.originalEntry?._id)
+                }
+                title="Edit this date's OT notes"
+              />
+            ) : null}
+          </div>
         </div>
       </>
     );
   };
-
-  const handleGroupHeaderAction = async (action, groupKey, groupData) => {
-    const normalizedAction =
-      typeof action === "string" ? action.toLowerCase() : "";
-    const entries = Array.isArray(groupData)
-      ? groupData
-          .map((item) => item?.originalEntry)
-          .filter((entry) => entry && typeof entry === "object")
-      : [];
-
-    if (!entries.length) {
-      console.warn("No OT notes found for the selected group", {
-        action,
-        groupKey,
-        groupData,
-      });
-      return;
-    }
-
-    try {
-      if (normalizedAction === "download") {
-        await downloadModule("otNotes", printSettings, patientDetails, entries);
-      } else if (normalizedAction === "print") {
-        await printModule("otNotes", printSettings, patientDetails, entries);
-      }
-    } catch (error) {
-      console.error(`Error handling ${action} for OT notes`, error);
-    }
-  };
-
-  const handleReusableItemEvent = (eventName, payload) => {
-    console.log("Event:", eventName, payload);
-  };
-
-  const rawOtNotesEntries = useMemo(() => {
-    return Array.isArray(otNotesData) ? otNotesData : [];
-  }, [otNotesData]);
-
-  const filteredEntries = useMemo(() => {
-    if (!dateRange?.startDate || !dateRange?.endDate) {
-      return rawOtNotesEntries;
-    }
-
-    const startDate = moment(dateRange.startDate).startOf("day");
-    const endDate = moment(dateRange.endDate).endOf("day");
-
-    return rawOtNotesEntries.filter((entry) => {
-      const surgeryDate =
-        entry?.otNotes?.surgeryDetails?.surgeryDate;
-      if (!surgeryDate) return false;
-
-      let itemDate = moment(surgeryDate, "DD MMM YYYY");
-      if (!itemDate.isValid()) {
-        itemDate = moment(surgeryDate, showDateFormat);
-      }
-
-      if (!itemDate.isValid()) {
-        return false;
-      }
-
-      return itemDate.isBetween(startDate, endDate, null, "[]");
-    });
-  }, [rawOtNotesEntries, dateRange]);
-
-  useEffect(() => {
-    if (dateRange?.startDate && dateRange?.endDate) {
-      dispatch(setOtNotesFilterRange(dateRange));
-      dispatch(setFilteredOtNotesData(filteredEntries));
-    } else {
-      dispatch(clearOtNotesFilter());
-    }
-  }, [dateRange, filteredEntries, dispatch]);
-
-  const mappedData = useMemo(() => {
-    return filteredEntries.map((entry, index) => {
-      const dateIso = entry?.createdAt ? new Date(entry?.createdAt) : null;
-      const updates = entry?.updates;
-      return {
-        date: dateIso?.toISOString(),
-        originalEntry: entry,
-        renderStepItem: (data) => {
-          const readable = (
-            <OtNotesReadable key={index} entry={entry} isLiteMode={isLiteMode} />
-          );
-          if (isLiteMode) return readable;
-          // Same card shell as written OT notes: actions in the header, author at
-          // the bottom.
-          return (
-            <TypedEntryCard
-              author={{
-                name: entry?.createdByName,
-                role: entry?.createdByRole,
-                at: entry?.createdAt,
-              }}
-              onEdit={isOnlyViewMode ? null : () => handleEditOtNotes(entry?._id)}
-              editLabel="Edit OT note"
-              onPrint={() => printModule("otNotes", printSettings, patientDetails, [entry])}
-              onDownload={() => downloadModule("otNotes", printSettings, patientDetails, [entry])}
-            >
-              {readable}
-            </TypedEntryCard>
-          );
-        },
-      };
-    }).concat(
-      isLiteMode
-        ? []
-        : mapTabRxTimelineItems(tabRxEntries, dateRange).map((item) => ({
-            ...item,
-            // OT groups by full timestamp, one group per entry.
-            date: new Date(item.timestamp).toISOString(),
-            renderStepItem: () => (
-              <TabRxEntryCard
-                entry={item.tabRxEntry}
-                {...tabRxCardProps}
-                showTitle={false}
-              />
-            ),
-          }))
-    );
-  }, [filteredEntries, otNotes, isLiteMode, tabRxEntries, tabRxCardProps, dateRange]);
 
   if (isLiteMode) {
     return (
@@ -417,13 +177,16 @@ const OtNotesTimeline = ({
               <div className="otnotelite-section-content box-with-padding padding-0">
                 {section?.renderStepItem(true)}
               </div>
-              <div onClick={() => handleAddEditOtNote(section?.originalEntry)}>
-                <GenericCard
-                  key={section?.id}
-                  icon={defaultIcons.editIcon}
-                  title={`Add/Edit Surgery ${sectionIndex + 1} Details`}
-                />
-              </div>
+              {!isOnlyViewMode &&
+                !isWrittenOtNote(section?.originalEntry) && (
+                <div onClick={() => handleAddEditOtNote(section?.originalEntry)}>
+                  <GenericCard
+                    key={section?.id}
+                    icon={defaultIcons.editIcon}
+                    title={`Add/Edit Surgery ${sectionIndex + 1} Details`}
+                  />
+                </div>
+              )}
             </div>
           );
         })}

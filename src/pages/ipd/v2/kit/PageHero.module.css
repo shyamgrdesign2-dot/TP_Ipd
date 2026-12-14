@@ -1,0 +1,227 @@
+/* Mirrors presentation/IpdPageHeader.module.scss (the IPD home hero) as a flat v2 CSS Module.
+   Keep the two in step. */
+
+.hero.hero[class] {
+  /* overflow: clip does not establish a BFC; contain the content row's top margin. */
+  display: flow-root;
+  padding: 0 !important;
+  height: auto !important;
+  min-height: 120px;
+  overflow: clip !important;
+  border-radius: 0 0 var(--tesseract-radius-24) var(--tesseract-radius-24);
+}
+
+/* HMS V3 rhythm: 6px drop + 14px padding puts the 42px CTA line at 20px; the card that overlaps
+   the banner by 36px starts at 84px. */
+.hero.hero[class] > :last-child {
+  margin-block-start: var(--tesseract-space-1-5);
+  min-height: calc(var(--tesseract-size-42) + 2 * var(--tesseract-space-3-5));
+  padding: var(--tesseract-space-3-5) var(--tesseract-space-4-5) calc(var(--tesseract-space-12) + var(--tesseract-space-2-5)) !important;
+  flex-wrap: wrap;
+  align-items: center !important;
+}
+
+.hero.hero[class] > :last-child > :first-child {
+  min-height: var(--tesseract-size-42);
+  align-items: center !important;
+  flex: 1 1 14rem !important;
+}
+
+/* DS HeroBanner title, as HMS V3 uses it: body font, 18px, bold, white. Only wrapping is ours. */
+.hero.hero[class] h1 {
+  font-family: var(--tesseract-font-body) !important;
+  font-size: var(--tesseract-text-body-lg) !important;
+  font-weight: var(--tesseract-weight-semibold) !important;
+  line-height: 1.15 !important;
+  white-space: normal !important;
+}
+
+.titleRow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tesseract-space-1);
+  color: inherit !important;
+}
+
+.info.info[class] {
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--tesseract-fg-inverse) !important;
+}
+
+@media (hover: hover) {
+  .info.info[class]:hover {
+    background: color-mix(in srgb, var(--tesseract-fg-inverse) 14%, transparent) !important;
+  }
+}
+
+@media (pointer: coarse) {
+  .info.info[class] {
+    width: 44px;
+    height: 44px;
+    margin-block: -8px;
+  }
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--tesseract-space-2);
+  max-width: 100%;
+}
+
+.actions > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--tesseract-space-2) !important;
+}
+
+.actions button {
+  min-height: var(--tesseract-size-42);
+  font-family: var(--tesseract-font-body) !important;
+  font-size: var(--tesseract-text-body-sm) !important;
+  /* Medium, not semibold (owner, 09-Dec-2026: CTA text read too bold). */
+  font-weight: var(--tesseract-weight-medium) !important;
+}
+
+/* Not the date filter: its text keeps its own weight (regular placeholder, medium value). */
+.actions button:not([aria-haspopup="dialog"]) span {
+  font-weight: inherit !important;
+  color: inherit !important;
+}
+
+/* Secondary CTAs read on the dark banner. */
+.actions button[data-variant="outline"] {
+  background: color-mix(in srgb, var(--tesseract-fg-inverse) 10%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--tesseract-fg-inverse) 55%, transparent) !important;
+  color: var(--tesseract-fg-inverse) !important;
+}
+
+.actions button[data-variant="ghost"] {
+  background: transparent !important;
+  border-color: transparent !important;
+  color: var(--tesseract-fg-inverse) !important;
+}
+
+@media (hover: hover) {
+  .actions button[data-variant="outline"]:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--tesseract-fg-inverse) 18%, transparent) !important;
+  }
+  .actions button[data-variant="ghost"]:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--tesseract-fg-inverse) 12%, transparent) !important;
+  }
+}
+
+/* titleSide: the control sits right after the title (left), the CTAs keep the far right. The
+   title block stops growing and the actions block takes the rest of the row. */
+.hero.hero[class][data-title-side] > :last-child > :first-child {
+  flex: 0 0 auto !important;
+}
+
+.hero.hero[class][data-title-side] > :last-child > :last-child {
+  flex: 1 1 auto !important;
+  min-width: 0;
+}
+
+.actions[data-has-side] {
+  justify-content: space-between;
+  width: 100%;
+}
+
+.titleSide {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.actions[data-has-side] > .actionsEnd {
+  justify-content: flex-end;
+  margin-left: auto;
+}
+
+@media (max-width: 820px) {
+  .hero.hero[class] > :last-child {
+    row-gap: var(--tesseract-space-2);
+  }
+  .actions {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 540px) {
+  .hero.hero[class] > :last-child {
+    padding-inline: var(--tesseract-space-3) !important;
+  }
+}
+
+/* Compact (patient workspace): 96px band, 4px drop, 36px CTA line padded 10px, so the row spans
+   4px to 60px and the card (overlap 32px) starts at 64px. Same with or without a CTA. */
+.hero.hero[class][data-compact] {
+  min-height: 96px;
+}
+
+.hero.hero[class][data-compact] > :last-child {
+  margin-block-start: var(--tesseract-space-1);
+  min-height: calc(var(--tesseract-size-36) + 2 * var(--tesseract-space-2-5));
+  padding: var(--tesseract-space-2-5) var(--tesseract-space-4) var(--tesseract-space-9) !important;
+}
+
+.hero.hero[class][data-compact] > :last-child > :first-child {
+  min-height: var(--tesseract-size-36);
+}
+
+.hero.hero[class][data-compact] .actions button {
+  min-height: var(--tesseract-size-36);
+}
+
+@media (pointer: coarse) {
+  .hero.hero[class][data-compact] .actions button {
+    min-height: 44px;
+  }
+}
+
+/* One CTA size on every hero banner (owner, 09-Dec-2026): buttons, split buttons and the date
+   filter all take the DS small CTA, 36px tall with small padding, and the Tesseract button
+   radius, so they line up. Touch screens keep the 44px tap height for all of them alike. */
+.actions :is(button[data-size], [data-split-part]) {
+  height: var(--tesseract-size-36) !important;
+  min-height: var(--tesseract-size-36) !important;
+  border-radius: var(--tesseract-btn-radius, var(--tesseract-radius-10)) !important;
+}
+
+.actions button[data-size]:not([data-split-part]):not([aria-haspopup="dialog"]) {
+  padding: 0 var(--tesseract-space-3-5) !important;
+}
+
+/* Split button: the group carries the outer radius, the halves square off at the seam. */
+.actions :global([class*="splitGroup"]) {
+  border-radius: var(--tesseract-btn-radius, var(--tesseract-radius-10)) !important;
+}
+
+.actions [data-split-part="primary"] {
+  padding: 0 var(--tesseract-space-3-5) !important;
+  border-start-end-radius: 0 !important;
+  border-end-end-radius: 0 !important;
+}
+
+.actions [data-split-part="trigger"] {
+  width: var(--tesseract-size-36) !important;
+  border-start-start-radius: 0 !important;
+  border-end-start-radius: 0 !important;
+}
+
+.actions button[aria-haspopup="dialog"] {
+  border-radius: var(--tesseract-btn-radius, var(--tesseract-radius-10)) !important;
+}
+
+@media (pointer: coarse) {
+  .actions :is(button[data-size], [data-split-part]) {
+    height: 44px !important;
+    min-height: 44px !important;
+  }
+}

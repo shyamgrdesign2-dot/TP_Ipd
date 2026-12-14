@@ -1,110 +1,34 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React from "react";
 import { createRemoteComponent } from "../../../shared/remoteComponents";
 import { defaultIcons } from "../../../assets/images/consultantNotesIcons";
-import { useSelector, useDispatch } from "react-redux";
 import { setClinicalAssessmentPlan } from "../../../redux/ipd/consultantNotesSlice";
 import { isEmptyRichText } from "../../../components/PDFGenerator";
 import dayjs from "dayjs";
-import { useTemplateManagement } from "../../../hooks/useTemplateManagement";
-import { useLocation } from "react-router-dom";
 import { defaultIcons as defaultAssetIcons } from "../../../assets/images/icons";
-import { useVoiceAiRecordingComplete } from "../../../hooks/useVoiceAiRecordingComplete";
+import useClinicalAssessmentController from "./useClinicalAssessmentController";
 
 const RichTextEditWrapper = createRemoteComponent("RichTextEditWrapper");
 
 const ClinicalAssessment = (props) => {
   const {
-    isEditable = true,
-    shouldAutofill = false,
+    isEditable,
     sectionData,
-  } = props || {};
-  const { clinicalAssessmentPlan } = useSelector(
-    (state) => state.consultantNotes
-  );
-  const { state } = useLocation();
-  const { patientDetails } = state || {};
-  const doctorId = patientDetails?.doctor?.id || null;
-  const [autoFillTextToAppend, setAutoFillTextToAppend] = useState([]);
-  const { submitVoiceAiRecording } = useVoiceAiRecordingComplete({
-    patientId: patientDetails?.details?.id,
-    admissionId: patientDetails?.admissionId,
-  });
-
-  const dispatch = useDispatch();
-
-  const { consultantNotes } = useSelector((state) => state.consultantNotes);
-  const prevConsultantNote = consultantNotes[0];
-
-  const prevClinicalAssessmentPlan =
-    prevConsultantNote?.consultationNotes?.clinicalAssessmentPlan;
-
-  const hasClinicalAssessmentPlanInLastConsultantNote = !isEmptyRichText(
-    prevClinicalAssessmentPlan
-  );
-
-  const getCurrentValue = useCallback(() => {
-    if (isEmptyRichText(clinicalAssessmentPlan)) {
-      return [
-        {
-          type: "paragraph",
-          children: [{ text: "" }],
-        },
-      ];
-    }
-    return clinicalAssessmentPlan;
-  }, [clinicalAssessmentPlan]);
-
-  const {
-    templates: normalizedTemplates,
+    clinicalAssessmentPlan,
+    autoFillTextToAppend,
+    setAutoFillTextToAppend,
+    dispatch,
+    prevConsultantNote,
+    hasClinicalAssessmentPlanInLastConsultantNote,
+    normalizedTemplates,
     templatesLoading,
     handleTemplateSelected,
     handleAddTemplate,
     handleUpdateTemplate,
     handleDeleteTemplate,
     refreshTemplates,
-  } = useTemplateManagement({
-    moduleName: "consultantClinicalAssessmentPlan",
-    templateSite: "ipd",
-    doctorId,
-    isEditable,
-    moduleType: "richText",
-    getCurrentValue,
-    onValueChange: useCallback(
-      (data) => {
-        dispatch(setClinicalAssessmentPlan(data));
-      },
-      [dispatch]
-    ),
-  });
-
-  const handleAutofill = (e) => {
-    if (e?.[0] === "undo") {
-      setAutoFillTextToAppend(e);
-      return;
-    }
-
-    setAutoFillTextToAppend(prevClinicalAssessmentPlan);
-  };
-
-  useEffect(() => {
-    if (shouldAutofill) {
-      handleAutofill();
-    }
-  }, [shouldAutofill]);
-
-  const handleAIRecordingComplete = useCallback(
-    (payload, callback) =>
-      submitVoiceAiRecording({
-        payload,
-        schemaKey: "CONSULTANT_NOTES.clinicalAssessmentPlan",
-        previousOutput: clinicalAssessmentPlan,
-        onSuccess: (updatedData) => {
-          dispatch(setClinicalAssessmentPlan(updatedData));
-        },
-        callback,
-      }),
-    [clinicalAssessmentPlan, dispatch, submitVoiceAiRecording]
-  );
+    handleAutofill,
+    handleAIRecordingComplete,
+  } = useClinicalAssessmentController(props);
 
   return (
     <RichTextEditWrapper

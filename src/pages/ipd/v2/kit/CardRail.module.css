@@ -1,0 +1,134 @@
+/* CardRail: one horizontal row of cards, snap to start, native scroll, no arrows, no shadow. */
+.rail {
+  position: relative;
+  min-width: 0;
+  container: v2-rail / inline-size;
+}
+
+.track {
+  --rail-gap: var(--tesseract-space-2);
+  /* Narrow: about one card and a peek of the next. */
+  --rail-card: 86%;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: var(--rail-card);
+  gap: var(--rail-gap);
+  align-items: stretch;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  /* A thin scrollbar so mouse users can drag the row (owner, 07-Dec-2026: horizontal scroll must
+     work for every input: trackpad, touch, Shift + wheel, keyboard and the bar). */
+  scrollbar-width: none;
+  padding-bottom: var(--tesseract-space-1);
+}
+
+.track:focus-visible {
+  outline: 2px solid var(--tesseract-border-focus);
+  outline-offset: 2px;
+  border-radius: var(--tesseract-radius-12);
+}
+
+/* iPad landscape: two cards; with more than two, the third peeks in. */
+@container v2-rail (width >= 720px) {
+  .track {
+    --rail-card: calc((100% - var(--rail-gap)) / 2);
+  }
+
+  .rail:not([data-count="1"], [data-count="2"]) .track {
+    --rail-card: calc((100% - var(--rail-gap) * 2) / 2.16);
+  }
+}
+
+/* Wide screens (owner, 09-Dec-2026: two cards stretched too wide): with two or more cards a card
+   is at most 600px, so a wider screen shows more cards at the same width instead of stretching
+   them. A single card still takes the row. */
+.rail:not([data-count="1"]) .track {
+  grid-auto-columns: min(600px, var(--rail-card));
+}
+
+.item {
+  display: flex;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.item > * {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* More to the right / left: the row fades out over its last quarter (to about 25% at the edge). */
+.rail[data-fade-end] .track {
+  -webkit-mask-image: linear-gradient(90deg, var(--tesseract-bg-surface) 84%, color-mix(in srgb, var(--tesseract-bg-surface) 25%, transparent) 100%);
+  mask-image: linear-gradient(90deg, var(--tesseract-bg-surface) 84%, color-mix(in srgb, var(--tesseract-bg-surface) 25%, transparent) 100%);
+}
+
+.rail[data-fade-start] .track {
+  -webkit-mask-image: linear-gradient(270deg, var(--tesseract-bg-surface) 84%, color-mix(in srgb, var(--tesseract-bg-surface) 25%, transparent) 100%);
+  mask-image: linear-gradient(270deg, var(--tesseract-bg-surface) 84%, color-mix(in srgb, var(--tesseract-bg-surface) 25%, transparent) 100%);
+}
+
+.rail[data-fade-start][data-fade-end] .track {
+  -webkit-mask-image: linear-gradient(90deg, color-mix(in srgb, var(--tesseract-bg-surface) 25%, transparent) 0%, var(--tesseract-bg-surface) 8%, var(--tesseract-bg-surface) 84%, color-mix(in srgb, var(--tesseract-bg-surface) 25%, transparent) 100%);
+  mask-image: linear-gradient(90deg, color-mix(in srgb, var(--tesseract-bg-surface) 25%, transparent) 0%, var(--tesseract-bg-surface) 8%, var(--tesseract-bg-surface) 84%, color-mix(in srgb, var(--tesseract-bg-surface) 25%, transparent) 100%);
+}
+
+/* One record in the day: it takes the whole row (owner, 07-Dec-2026). */
+.rail[data-count="1"] .track {
+  --rail-card: 100% !important;
+}
+
+.track::-webkit-scrollbar {
+  display: none;
+}
+
+/* Minimal scroll indicator (owner, 07-Dec-2026): a short track centred under the row, its thumb
+   showing which part of the day is in view. Only when the row scrolls. */
+.indicator {
+  position: relative;
+  width: var(--tesseract-space-12);
+  height: 4px;
+  margin: var(--tesseract-space-2) auto 0;
+  border-radius: var(--tesseract-radius-full);
+  background: var(--tesseract-violet-100);
+  overflow: hidden;
+}
+
+.indicatorThumb {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: var(--tesseract-radius-full);
+  background: var(--tesseract-violet-400);
+  transition: left 120ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .indicatorThumb {
+    transition: none;
+  }
+}
+
+/* Scrolling card bodies in a rail (owner, 07-Dec-2026): breathing room above and below the
+   content, a slim scrollbar, and a soft fade at the bottom edge that tells the reader there is
+   more below. The fade sits over the bottom padding, so the last line is never hidden when the
+   body is scrolled to the end. */
+.item > :global(section[data-kit="preview-card"]:not([data-flush])) > div[id] {
+  /* Owner, 09-Dec-2026: 14px top (was 10) and 14px sides; bottom keeps the fade clearance. */
+  padding-top: calc(var(--tesseract-space-3) + 2px) !important;
+  padding-inline: calc(var(--tesseract-space-3) + 2px) !important;
+  padding-bottom: calc(var(--tesseract-space-3) + 2px) !important;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--tesseract-slate-400) 55%, transparent) transparent;
+  /* Scroll shadows (owner, 09-Dec-2026): an inner shadow at the top or bottom edge only while
+     content is hidden past it. The surface covers scroll with the content (local) and hide the
+     shadows (scroll) once that edge is reached. */
+  background:
+    linear-gradient(var(--tesseract-bg-surface) 40%, color-mix(in srgb, var(--tesseract-bg-surface) 0%, transparent)) center top / 100% var(--tesseract-space-6, 24px) no-repeat local,
+    linear-gradient(color-mix(in srgb, var(--tesseract-bg-surface) 0%, transparent), var(--tesseract-bg-surface) 60%) center bottom / 100% var(--tesseract-space-6, 24px) no-repeat local,
+    linear-gradient(color-mix(in srgb, var(--tesseract-slate-900) 9%, transparent), transparent) center top / 100% var(--tesseract-space-3, 12px) no-repeat scroll,
+    linear-gradient(transparent, color-mix(in srgb, var(--tesseract-slate-900) 9%, transparent)) center bottom / 100% var(--tesseract-space-3, 12px) no-repeat scroll,
+    var(--tesseract-bg-surface);
+}

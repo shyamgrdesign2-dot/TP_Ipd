@@ -1,0 +1,108 @@
+/* OT editor section: anchor, body rhythm and the frame around legacy remote rich text editors
+   (SPEC.md 3, 4, 6). No shadows; one 1px stroke per field. */
+
+.anchor {
+  min-width: 0;
+  /* The sticky editor header (title row + section nav) sits above a section that is jumped to. */
+  scroll-margin-top: calc(var(--ot-head-h, var(--tesseract-space-16)) + var(--tesseract-space-2));
+}
+
+/* Field groups inside one section: grid rows, then full-width rich text fields. */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v2-space, var(--tesseract-space-3));
+  min-width: 0;
+}
+
+.remote {
+  min-width: 0;
+}
+
+/* Flat wrapper: the section card is the frame and the editor container the one input box
+   (owner, 07-Dec-2026: no box inside a box). */
+.remote > :global(.rich-text-editor-wrapper) {
+  margin: 0 !important;
+  border: 0 !important;
+  padding: 0 !important;
+  border-radius: var(--tesseract-radius-10) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: hidden;
+}
+
+.remote > :global(.rich-text-editor-wrapper):focus-within {
+  border-color: var(--tesseract-border-focus) !important;
+}
+
+/* Said once: the kit Field label carries the title; the remote header keeps its actions. */
+.remote > :global(.rich-text-editor-wrapper) > :global(.rich-text-editor-wrapper-header) :global(.left-content) {
+  display: none !important;
+}
+
+.remote > :global(.rich-text-editor-wrapper) > :global(.rich-text-editor-wrapper-header) {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--tesseract-space-2);
+  min-height: 0;
+  margin: 0 !important;
+  /* Compact: the tonal icon actions sit right-aligned on the section surface, no band. */
+  padding: 0 0 var(--tesseract-space-1-5) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.remote > :global(.rich-text-editor-wrapper) > :global(.rich-text-editor-wrapper-header) :global(.right-content-container) {
+  margin-left: auto;
+  min-width: 0;
+}
+
+/* Clinical text 14/22. */
+.remote [contenteditable="true"],
+.remote [data-slate-placeholder] {
+  font-family: var(--tesseract-font-body) !important;
+  font-size: var(--v2-body-size, var(--tesseract-text-body-sm)) !important;
+  line-height: var(--v2-body-lh, 22px) !important;
+}
+
+.remote [contenteditable="true"] {
+  min-height: var(--tesseract-space-16);
+  color: var(--v2-fg-body, var(--tesseract-slate-800)) !important;
+}
+
+@media (pointer: coarse) {
+  /* 16px text in editors stops iPad Safari from zooming on focus. */
+  .remote [contenteditable="true"] {
+    font-size: var(--tesseract-text-body-base) !important;
+  }
+}
+
+/* Sub group inside a section (Intra Operative metrics): label 12/16, dashed divider above. */
+.subGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tesseract-space-2);
+  min-width: 0;
+  padding-top: var(--v2-space, var(--tesseract-space-3));
+  border-top: 1px dashed var(--tesseract-slate-200);
+}
+
+h3.subTitle {
+  margin: 0;
+  font-family: var(--tesseract-font-heading);
+  font-size: var(--v2-sub-size, var(--tesseract-text-caption));
+  line-height: var(--v2-sub-lh, var(--tesseract-text-caption-lh));
+  font-weight: var(--tesseract-weight-semibold);
+  color: var(--tesseract-slate-700);
+}
+
+/* Search pickers: the wrapper only listens for the in-menu search text. */
+.picker {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Labelled text parts render as sub-cards: kit/EditorShell.module.css ("Labelled text parts"). */

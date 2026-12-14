@@ -3,7 +3,7 @@ import { Input, Button } from 'antd';
 import { removeBeforeWhiteSpace } from "../../utils/utils";
 
 function TabSearchHeader(props) {
-    const { placeholder, onClose, disabled, searchQuery, onSearchParent } = props
+    const { placeholder, onClose, onDone, disabled, searchQuery, onSearchParent } = props
     const inputRef = useRef();
 
     useEffect(() => {
@@ -28,7 +28,7 @@ function TabSearchHeader(props) {
                 suffix={searchQuery.length > 0 && <i className="icon-Cross" onClick={() => onSearchParent('')}></i>}
                 onChange={(e) => onSearchParent(removeBeforeWhiteSpace(e.target.value))}
             />
-            <Button className='btn btn-primary3 me-30 btn-41 px-4' onClick={onClose} disabled={disabled}>
+            <Button className='btn btn-primary3 me-30 btn-41 px-4' onClick={onDone || onClose} disabled={disabled}>
                 Done
             </Button>
         </div>

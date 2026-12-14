@@ -375,22 +375,52 @@ $tabrx-surface: #f9f9fb;
 
 // Digitized content typography
 .tabrx-dg {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
   font-size: 14px;
+  color: #454551;
 }
 
 .tabrx-dg-section {
-  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
 
-  &:last-child {
-    margin-bottom: 0;
-  }
+.tabrx-dg-section-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tabrx-dg-section-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
 }
 
 .tabrx-dg-section-title {
-  margin: 0 0 4px;
-  font-size: 14px;
+  margin: 0;
+  font-family: Poppins, sans-serif;
+  font-size: 16px;
   font-weight: 600;
-  color: $tabrx-purple;
+  line-height: 1.3;
+  color: #171725;
+}
+
+.tabrx-dg-section-body {
+  padding-left: 24px;
+}
+
+.tabrx-dg-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  & + & {
+    margin-top: 10px;
+  }
 }
 
 .tabrx-dg-group-title,
@@ -398,14 +428,27 @@ $tabrx-surface: #f9f9fb;
   font-weight: 600;
   font-size: 13px;
   color: #171725;
-  margin-top: 6px;
 }
 
 .tabrx-dg-text,
 .tabrx-dg-inline {
-  margin: 2px 0 0;
+  margin: 0;
   white-space: pre-wrap;
   line-height: 1.5;
+  color: #454551;
+
+  strong {
+    font-weight: 600;
+    color: #171725;
+  }
+}
+
+.tabrx-dg-sign {
+  display: inline-block;
+  max-width: 220px;
+  max-height: 80px;
+  object-fit: contain;
+  vertical-align: middle;
 }
 
 .tabrx-dg-sep {
@@ -550,24 +593,28 @@ $tabrx-surface: #f9f9fb;
   }
 }
 
-// Progress Notes timeline: the cards of a date fill the full width as an equal
-// column grid (as many 440px+ columns as fit), instead of fixed 480px cards that
-// left the right side empty.
+// Progress Notes timeline: cards for one date sit in a multi-column row (same as
+// pre–Tab Form: two notes side-by-side when the pane is wide enough). Min width is
+// ~320px so a typical IPD content pane still fits two columns; 440px forced one
+// note per row whenever the pane was under ~900px.
 .progress-notes-timeline-container .medical-progress__cards-container > .ant-row {
   display: grid !important;
-  grid-template-columns: repeat(auto-fill, minmax(440px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 16px;
   margin: 0 !important;
+  align-items: stretch;
 
   > .ant-col {
     width: 100%;
     max-width: none;
     padding: 0 !important;
+    min-width: 0;
   }
 }
 
 .progress-notes-timeline-container .medical-progress__cards-container .tabrx-card {
   width: 100%;
+  max-width: none;
 }
 
 // Written view: fixed-height page viewer with internal scroll (PDF-viewer style)
@@ -707,45 +754,63 @@ $tabrx-surface: #f9f9fb;
   min-height: 0 !important;
 }
 
-// Full-page card (Admission Assessment): fixed to the page height, content scrolls inside.
+// Full-page / timeline cards: fixed outer height, body scrolls inside so Written,
+// Digital (empty or filled), and Typed shells stay the same height in a date row.
 .tabrx-card--fill {
   display: flex;
   flex-direction: column;
+  min-height: 0;
 
-  .tabrx-card__head {
+  .tabrx-card__head,
+  .tabrx-card__switch-row,
+  .tabrx-card__foot {
     flex-shrink: 0;
   }
 
   .tabrx-card__content {
-    flex: 1;
+    flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
   }
 
-  .tabrx-written {
-    flex: 1;
+  .tabrx-written,
+  .tabrx-viewer,
+  .tabrx-legacy,
+  .tabrx-digital__state {
+    flex: 1 1 auto;
     min-height: 0;
+  }
+
+  .tabrx-written {
     display: flex;
     flex-direction: column;
   }
 
   .tabrx-written__viewport {
-    flex: 1;
-    height: auto;
+    flex: 1 1 auto;
+    height: auto !important;
     min-height: 0;
+    max-height: none;
   }
 
   .tabrx-digital__state {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .tabrx-digital__state > [data-tp-theme] {
     flex: 1;
+    align-items: center;
   }
 }
 
-// Timeline cards: the visible area under the page header and the entry's date header.
+// Timeline cards: one fixed height for every note in the date row.
 .tabrx-card--fill-viewport {
-  // Timeline cards stay compact like the typed cards; content scrolls inside.
   height: 520px;
+  max-height: 520px;
 }
 
 .tabrx-card--fill .tabrx-written__empty {
@@ -793,16 +858,32 @@ $tabrx-surface: #f9f9fb;
 
   &__who {
     display: inline-flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 6px;
     min-width: 0;
     overflow: hidden;
-    white-space: nowrap;
+  }
+
+  // Role chip stacks under the doctor name so the footer actions keep room.
+  &__name-block {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  &__by-line {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    max-width: 100%;
   }
 
   &__name {
     min-width: 0;
-    max-width: 140px;
+    max-width: 160px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -976,12 +1057,19 @@ $tabrx-surface: #f9f9fb;
 .tabrx-viewer__scroll {
   // Positioned so page offsets are measured from here (page counter, restore).
   position: relative;
-  flex: 1;
-  min-height: 320px;
+  flex: 1 1 auto;
+  // min-width/height 0 lets this pane shrink inside its frame. Without that,
+  // a zoomed page forces the pane to grow and the parent clips it, so there
+  // is nothing to scroll.
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
   overflow: auto;
+  overflow-anchor: none;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
   // Pinch zooms the pages (handled in the viewer), not the whole IPD page.
+  // One finger still pans the scroller.
   touch-action: pan-x pan-y;
   display: flex;
   flex-direction: column;
@@ -996,6 +1084,7 @@ $tabrx-surface: #f9f9fb;
 .tabrx-viewer__page {
   flex-shrink: 0;
   margin: 0 auto;
+  max-width: none;
   background: #fff;
   border-radius: 4px;
   box-shadow:
@@ -1009,7 +1098,9 @@ $tabrx-surface: #f9f9fb;
     display: block;
     width: 100%;
     height: auto;
+    max-width: none;
     user-select: none;
+    pointer-events: none;
   }
 }
 
@@ -1141,11 +1232,11 @@ $tabrx-ai-gradient: linear-gradient(91deg, #d565ea 3.04%, #673aac 66.74%, #1a199
   box-shadow: none !important;
 
   .tabrx-card__content {
-    padding-bottom: 96px;
+    padding-bottom: calc(160px + env(safe-area-inset-bottom, 0px));
   }
 
   .tabrx-card__content.is-written {
-    padding-bottom: 88px !important;
+    padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
 
@@ -1372,6 +1463,36 @@ $tabrx-ai-gradient: linear-gradient(91deg, #d565ea 3.04%, #673aac 66.74%, #1a199
   .tabrx-period {
     min-width: 0;
     flex: 1 1 auto;
+  }
+
+  // PeriodTitle reuses shared ReusableProgressCard for Morning/Afternoon icons —
+  // keep only its header row inside our card chrome.
+  .tabrx-period-shared,
+  .tabrx-period-shared.progress-notes-card,
+  .tabrx-period .progress-notes-card {
+    border: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .tabrx-period .progress-notes-card__header {
+    display: flex !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    min-height: 0 !important;
+  }
+
+  .tabrx-period .progress-notes-card__body,
+  .tabrx-period .progress-notes-card__content,
+  .tabrx-period .progress-notes-card__sections,
+  .tabrx-period .progress-notes-card__footer,
+  .tabrx-period .progress-notes-card__header-right {
+    display: none !important;
   }
 
   .tabrx-card__switch-row {

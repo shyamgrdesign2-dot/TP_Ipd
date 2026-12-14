@@ -100,8 +100,8 @@ const obstetricSlice = createSlice({
       state.loading = false;
       state.obstetricDetails = action.payload;
     })
-    .addCase(fetchObstetricsData.rejected, (state, action) => {
-      state.obstetricDetails = [];
+    .addCase(fetchObstetricsData.rejected, (state) => {
+      state.obstetricDetails = {};
       state.loading = false;
     })
   }

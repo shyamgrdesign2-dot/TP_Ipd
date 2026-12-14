@@ -831,3 +831,60 @@
   width: 223px !important;
   height: 226px !important;
 }
+/* Lab Results V2 — GenX lab report PDF, fills the viewport below the page headers */
+.lab-results-container.lab-results-v2 {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 218px); // replaced at runtime by the measured height
+  min-height: 0;
+  overflow: hidden;
+}
+
+// Keep the page itself from scrolling; only the PDF area scrolls.
+.pd-ipd-right-content:has(.lab-results-v2) {
+  overflow: hidden !important;
+}
+
+.lab-results-v2-loader {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+}
+
+.lab-results-v2-scroll {
+  flex: 1;
+  min-height: 0;
+  padding: 32px 32px 88px;
+  overflow: auto;
+  background: #f7f7fb;
+  border-radius: 20px;
+}
+
+.lab-results-v2-document {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.lab-results-v2-page {
+  background: #ffffff;
+  box-shadow: 0 2px 12px rgba(23, 23, 37, 0.12);
+
+  canvas {
+    display: block;
+    max-width: 100%;
+    height: auto !important;
+  }
+}
+
+.lab-results-v2-actions {
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: fit-content;
+  z-index: 2;
+}

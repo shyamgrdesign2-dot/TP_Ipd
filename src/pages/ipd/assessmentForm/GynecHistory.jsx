@@ -4,7 +4,7 @@ import { defaultIcons } from "../../../assets/images/icons";
 import { defaultIcons as assessmentsIcons } from "../../../assets/images/assessmentIcons/index";
 import { useSelector, useDispatch } from "react-redux";
 import GynecHistoryList from "../../../components/GynecHistoryList";
-import MedicalHistoryBox from "../../../components/MedicalHistoryBox";
+import MedicalHistoryBox from "../../../components/IPDMedicalHistoryBox";
 import { Drawer } from "antd";
 import {
   setGyneacHistoryBackup,
@@ -12,7 +12,8 @@ import {
 } from "../../../redux/ipd/assessmentsFormSlice";
 import { formatDateToShortMonthYear } from "../../../utils/utils";
 import { useDischargeSummaryData } from "../dischargeSummary/utils/useDischargeSummaryData";
-import { useAccess } from "../../vaccination/useAccess";
+import IPDMedicalHistoryBox from "../../../components/IPDMedicalHistoryBox";
+import IPDGynecHistoryList from "../../../components/IPDGynecHistoryList";
 
 const RichTextEditWrapper = createRemoteComponent("RichTextEditWrapper");
 const GenericCard = createRemoteComponent("GenericCard");
@@ -32,7 +33,6 @@ const GynecHistory = (props) => {
     gyneacHistoryBackup,
   } = useSelector((state) => state.assessment);
   const { showLastUpdatedAt } = useDischargeSummaryData();
-  const { isGynaecHistoryAccessable } = useAccess();
   const { lastRxDate } = lastPrescriptionDate || {};
   const dispatch = useDispatch();
   const [addGynecHistoryDrawer, setAddGynecHistoryDrawer] = useState(false);
@@ -84,7 +84,7 @@ const GynecHistory = (props) => {
         } ${!isEditable ? "ipdaf-gynec-readable" : ""}`}
       >
         {isGynecHistoryDataExists ? (
-          <GynecHistoryList
+          <IPDGynecHistoryList
             gynecHistory={gynecHistoryData}
             showTitle={false}
             fetchDataOnLaunch={false}
@@ -116,10 +116,6 @@ const GynecHistory = (props) => {
     dispatch(setGynecHistoryData(data));
   };
 
-  // MedicalHistoryBox renders the gynec tab only when the doctor has access, so
-  // without it the section's drawer would open empty. Hide the whole section
-  // instead, the way the OPD screens gate it.
-  if (!isGynaecHistoryAccessable) return null;
   if (!isEditable && !isGynecHistoryDataExists) return null;
 
   return (
@@ -159,7 +155,7 @@ const GynecHistory = (props) => {
           open={addGynecHistoryDrawer}
           onClose={handleGynecHistory}
         >
-          <MedicalHistoryBox
+          <IPDMedicalHistoryBox
             fetchDataOnLaunch={false}
             handleDrawerMedicalHistory={handleGynecHistory}
             handleCollapsed={handleGynecHistory}
@@ -167,6 +163,7 @@ const GynecHistory = (props) => {
             showMenstrualHistory={true}
             showMedicalHistory={false}
             gynecHistoryFromProps={gynecHistoryData}
+            isIPD={true}
           />
         </Drawer>
       )}

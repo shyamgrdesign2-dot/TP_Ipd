@@ -1,19 +1,12 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React from "react";
 import { createRemoteComponent } from "../../../shared/remoteComponents";
 import { IPD } from "../../../utils/locale";
 import { ConfigProvider, Radio, Select } from "antd";
 import { defaultIcons as assessmentsIcons } from "../../../assets/images/assessmentIcons/index";
-import { useDispatch, useSelector } from "react-redux";
-import {
-  setFunctionalAssessmentData,
-  setReferredDocForReview,
-} from "../../../redux/ipd/assessmentsFormSlice";
+import { setReferredDocForReview } from "../../../redux/ipd/assessmentsFormSlice";
 import { isEmptyRichText } from "../../../utils/utils";
-import { fetchFilters } from "../../../redux/ipd/inPatientsSlice";
 import { defaultIcons } from "../../../assets/images/icons";
-import { useTemplateManagement } from "../../../hooks/useTemplateManagement";
-import { useLocation } from "react-router-dom";
-import { useVoiceAiRecordingComplete } from "../../../hooks/useVoiceAiRecordingComplete";
+import useFunctionalAssessmentController from "./useFunctionalAssessmentController";
 // import defaultIcons from "../../../assets/images/indices";
 
 const ASSESSMENT_CHILDREN_MAPPING = {
@@ -30,112 +23,29 @@ const RichTextEditWrapper = createRemoteComponent("RichTextEditWrapper");
 const GenericCard = createRemoteComponent("GenericCard");
 
 const FunctionalAssessment = (props) => {
-  const { referredDocForReview, functionalAssessmentData = [] } = useSelector(
-    (state) => state.assessment
-  );
-  const { filters } = useSelector((state) => state.inPatients);
-  const doctorsList = filters?.doctor || [];
-  const [autoFillTextToAppend, setAutoFillTextToAppend] = useState([]);
-  const dispatch = useDispatch();
-  const { state } = useLocation();
-  const { patientDetails } = state || {};
-  const { submitVoiceAiRecording } = useVoiceAiRecordingComplete({
-    patientId: patientDetails?.details?.id,
-    admissionId: patientDetails?.admissionId,
-  });
-
-  const handleOthersChange = (data) => {
-    dispatch(
-      setFunctionalAssessmentData({ ...functionalAssessmentData, others: data })
-    );
-  };
   const {
-    isEditable = true,
-    sectionData,
-    showCollapsibleWrapper = true,
-    hideBorder = false,
-    isCollapsible = false,
-    showAddEditButton = false,
-  } = props || {};
-
-  const doctorId = patientDetails?.doctor?.id || null;
-  const handleAIRecordingComplete = useCallback(
-    (payload, callback) =>
-      submitVoiceAiRecording({
-        payload,
-        schemaKey: "ASSESSMENTS.functionalAssessment.others",
-        previousOutput: functionalAssessmentData?.others,
-        onSuccess: (updatedData) => {
-          if (!isEmptyRichText(updatedData)) {
-            // setAutoFillTextToAppend(updatedData);
-            dispatch(
-              setFunctionalAssessmentData({
-                ...functionalAssessmentData,
-                others: updatedData,
-              })
-            );
-          }
-        },
-        callback,
-      }),
-    [functionalAssessmentData?.others, submitVoiceAiRecording]
-  );
-
-  const handleAssessmentChange = (key, e, item) => {
-    const selectedOption = item.options.find(
-      (option) => option.value === e.target.value
-    );
-    dispatch(
-      setFunctionalAssessmentData({
-        ...functionalAssessmentData,
-        [key]: selectedOption.label,
-      })
-    );
-  };
-
-  useEffect(() => {
-    dispatch(fetchFilters({ field: "doctor" }));
-  }, []);
-
-  const getFunctionalOthersValue = useCallback(() => {
-    if (isEmptyRichText(functionalAssessmentData?.others)) {
-      return [
-        {
-          type: "paragraph",
-          children: [{ text: "" }],
-        },
-      ];
-    }
-    return functionalAssessmentData?.others;
-  }, [functionalAssessmentData?.others]);
-
-  const {
-    templates: functionalAssessmentTemplates,
-    templatesLoading: functionalAssessmentTemplatesLoading,
-    handleTemplateSelected: handleFunctionalAssessmentTemplateSelected,
-    handleAddTemplate: handleFunctionalAssessmentAddTemplate,
-    handleUpdateTemplate: handleFunctionalAssessmentUpdateTemplate,
-    handleDeleteTemplate: handleFunctionalAssessmentDeleteTemplate,
-    refreshTemplates: refreshFunctionalAssessmentTemplates,
-  } = useTemplateManagement({
-    moduleName: "functionalAssessmentOthers",
-    templateSite: "ipd",
-    doctorId,
+    referredDocForReview,
+    functionalAssessmentData,
+    autoFillTextToAppend,
+    setAutoFillTextToAppend,
+    dispatch,
+    handleOthersChange,
     isEditable,
-    moduleType: "richText",
-    getCurrentValue: getFunctionalOthersValue,
-    onValueChange: useCallback(
-      (data) => {
-        dispatch(
-          setFunctionalAssessmentData({
-            ...functionalAssessmentData,
-            others: data,
-          })
-        );
-      },
-      [dispatch, functionalAssessmentData]
-    ),
-  });
+    sectionData,
+    showCollapsibleWrapper,
+    hideBorder,
+    isCollapsible,
+    showAddEditButton,
+    handleAIRecordingComplete,
+    handleAssessmentChange,
+    functionalAssessmentTemplates,
+    functionalAssessmentTemplatesLoading,
+    handleFunctionalAssessmentTemplateSelected,
+    handleFunctionalAssessmentAddTemplate,
+    handleFunctionalAssessmentUpdateTemplate,
+    handleFunctionalAssessmentDeleteTemplate,
+    refreshFunctionalAssessmentTemplates,
+  } = useFunctionalAssessmentController(props);
 
   const renderOthers = (data) => {
     if (!isEditable && isEmptyRichText(functionalAssessmentData?.others))

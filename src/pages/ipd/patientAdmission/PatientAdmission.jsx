@@ -2,8 +2,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   ConfigProvider,
-  Row,
-  Col,
   Form as AntForm,
   Input,
   Select,
@@ -11,8 +9,6 @@ import {
   TimePicker,
   Button,
   Space,
-  Divider,
-  Card,
   message,
   Spin,
 } from "antd";
@@ -27,6 +23,9 @@ import {
   checkPatientAdmitted,
 } from "../../../redux/ipd/ipdSlice";
 import "./styles.scss";
+import IpdPageHeader from "../presentation/IpdPageHeader";
+import { patientDemographics } from "../presentation/IpdPatientIdentity";
+import styles from "../presentation/IpdAdmission.module.scss";
 import ApiIpdService from "../../../api/services/ipd/ipdService";
 import { getTokenData } from "../../../utils/utils";
 
@@ -597,31 +596,8 @@ export default function PatientAdmission() {
         message.error("Patient is already admitted");
         return;
       }
-      const createResponse = await ApiIpdService.createAdmission(payload);
-      const responseMessage =
-        createResponse?.error?.message ||
-        createResponse?.data?.message ||
-        createResponse?.message;
-      const isErrorResponse =
-        Boolean(createResponse?.error) ||
-        (typeof createResponse?.status === "number" &&
-          createResponse.status >= 400) ||
-        (typeof createResponse?.statusCode === "number" &&
-          createResponse.statusCode >= 400) ||
-        createResponse?.success === false ||
-        (typeof responseMessage === "string" &&
-          /occupied|already|error|failed|unable|invalid|not\s+available/i.test(
-            responseMessage.toLowerCase()
-          ));
-
-      if (isErrorResponse) {
-        message.error(
-          responseMessage || "Unable to create admission. Please try again."
-        );
-        return;
-      }
-
-      message.success(responseMessage || "Admission created successfully");
+      await ApiIpdService.createAdmission(payload);
+      message.success("Admission created successfully");
       navigate(`/ipd/inPatients`, {
         replace: true,
       });
@@ -638,67 +614,59 @@ export default function PatientAdmission() {
   };
 
   return (
-    <ConfigProvider theme={{ token: { borderRadius: 12, controlHeight: 40 } }}>
-      <div className="ipd-patient-admission-form-container">
-        <Card
-          title={
-            <div className="fs24-semibold-text">Add Admission Details</div>
-          }
-          bordered
-          className="admission-card"
-        >
+    <ConfigProvider theme={{ token: { borderRadius: 8, controlHeight: 36 } }}>
+      <div className={styles.page}>
+        <IpdPageHeader title="Add Admission Details" />
+        <div className={styles.zydus}>
+          <div className={styles.patient}>
+            <span className={styles.name}>
+              {name}{" "}
+              <span className={styles.demo}>
+                ({patientDemographics(gender, metaAge)})
+              </span>
+            </span>
+            {(patientDetails?.mrno || patientDetails?.mrNo) && (
+              <span className={styles.fact}>
+                <em>MRNO </em>
+                {patientDetails?.mrno || patientDetails?.mrNo}
+              </span>
+            )}
+          </div>
           <AntForm layout="vertical" onFinish={handleSubmit(onSubmit)}>
-            <div className="patient-strip">
-              <div className="patient-name">{name}</div>
-              <div className="patient-meta">
-                {gender || "-"} • {metaAge}
-              </div>
-              {(patientDetails?.mrno || patientDetails?.mrNo) && (
-                <div className="patient-mrno">
-                  <span className="text-uppercase fw-semibold">mrno:</span>{" "}
-                  {patientDetails?.mrno || patientDetails?.mrNo || "-"}
-                </div>
-              )}
-            </div>
-
             <Spin spinning={loadingInitial}>
-              <Row gutter={[16, 12]}>
+              <div className={styles.grid}>
                 {FIELD_SCHEMA.map((f) => (
-                  <Col key={f.id} xs={24} md={12}>
-                    <AntForm.Item
-                      label={f.label.replace("*", "")}
-                      required={/\*/.test(f.label)}
-                      className="field-item"
-                      validateStatus={errors[f.id] ? "error" : undefined}
-                      help={errors[f.id]?.message}
-                    >
-                      <FieldRenderer
-                        field={{
-                          ...f,
-                          isFromPatientDetails:
-                            f.id === "contactNo" && !!patientDetails?.contact,
-                        }}
-                        control={control}
-                        wards={wards}
-                        departmentsRoles={departmentsRoles}
-                        selectedDepartmentId={selectedDepartmentId}
-                        selectedWardId={selectedWardId}
-                        onDepartmentChange={handleDepartmentChange}
-                        onWardChange={handleWardChange}
-                        doctorsList={doctorsList}
-                        onSearchDoctors={(q) =>
-                          dispatch(fetchFilters({ field: "doctor", search: q }))
-                        }
-                      />
-                    </AntForm.Item>
-                  </Col>
+                <AntForm.Item
+                  label={f.label.replace("*", "")}
+                  required={/\*/.test(f.label)}
+                  key={f.id}
+                  validateStatus={errors[f.id] ? "error" : undefined}
+                  help={errors[f.id]?.message}
+                >
+                  <FieldRenderer
+                    field={{
+                      ...f,
+                      isFromPatientDetails:
+                        f.id === "contactNo" && !!patientDetails?.contact,
+                    }}
+                    control={control}
+                    wards={wards}
+                    departmentsRoles={departmentsRoles}
+                    selectedDepartmentId={selectedDepartmentId}
+                    selectedWardId={selectedWardId}
+                    onDepartmentChange={handleDepartmentChange}
+                    onWardChange={handleWardChange}
+                    doctorsList={doctorsList}
+                    onSearchDoctors={(q) =>
+                      dispatch(fetchFilters({ field: "doctor", search: q }))
+                    }
+                  />
+                </AntForm.Item>
                 ))}
-              </Row>
+              </div>
             </Spin>
 
-            <Divider className="divider" />
-
-            <div className="form-actions">
+            <div className={styles.actions}>
               <Button htmlType="button" onClick={() => navigate(-1)}>
                 Back
               </Button>
@@ -712,7 +680,7 @@ export default function PatientAdmission() {
               </Button>
             </div>
           </AntForm>
-        </Card>
+        </div>
       </div>
     </ConfigProvider>
   );

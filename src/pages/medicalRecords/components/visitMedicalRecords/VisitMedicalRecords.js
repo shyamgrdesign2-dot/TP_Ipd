@@ -1,3 +1,4 @@
+import IpdActiveFilterBar from "../../../ipd/presentation/IpdActiveFilterBar";
 import { Button, Card } from "antd";
 import emptyDocument from "./../../../../assets/images/empty-document.png";
 import { useDispatch, useSelector } from "react-redux";
@@ -7,7 +8,6 @@ import { useEffect, useRef, useState, useMemo, useCallback } from "react";
 import { Col, Row } from "react-bootstrap";
 import "./../../MedicalRecords.scss";
 import RecordCard from "../recordCard/RecordCard";
-import { isAndroid, isBrowser } from "react-device-detect";
 import {
   generateUniqueFileName,
   getCorrectedFileName,
@@ -151,6 +151,31 @@ const VisitMedicalRecords = ({
     }
   };
 
+  const renderUploadButton = () => (
+    <Button
+      className="btn btn-primary3 btn-text-white px-5 btn-41"
+      style={{
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+        gap: "5px",
+      }}
+      onClick={handleAddClick}
+    >
+      <input
+        type="file"
+        multiple
+        ref={fileInputRef}
+        onChange={handleFileUpload}
+        accept="image/png, image/jpeg, image/jpg, image/gif, application/pdf, video/mp4, video/quicktime, video/x-msvideo"
+        style={{ display: "none" }}
+        disabled={(filesData?.length || 0) >= 5}
+      />
+      <i className="icon-upload" />
+      {"Upload new report"}
+    </Button>
+  );
+
   return (
     <div className="appointment-wrap PatientDetailswrap m-0">
       <Card>
@@ -184,36 +209,7 @@ const VisitMedicalRecords = ({
                   Maximum size: 15MB for documents, 30MB for videos, up to 5 files.
                 </div>
               </div>
-              <Button
-                className="btn btn-primary3 btn-text-white px-5 btn-41"
-                style={{
-                  display: "flex",
-                  justifyContent: "center",
-                  alignItems: "center",
-                  gap: "5px",
-                }}
-                onClick={handleAddClick}
-              >
-                {/* {isAndroid && !isBrowser ? (
-                  <div
-                    ref={fileInputRef}
-                    onClick={handleUploadDocPopup}
-                    style={{ display: "none" }}
-                  />
-                ) : ( */}
-                  <input
-                    type="file"
-                    multiple
-                    ref={fileInputRef}
-                    onChange={handleFileUpload}
-                    accept="image/png, image/jpeg, image/jpg, image/gif, application/pdf, video/mp4, video/quicktime, video/x-msvideo"
-                    style={{ display: "none" }}
-                    disabled={(filesData?.length || 0) >= 5}
-                  />
-                {/* )} */}
-                <i className="icon-upload" />
-                {"Upload new report"}
-              </Button>
+              {renderUploadButton()}
             </div>
           ) : (
             <div className="d-flex justify-content-center flex-column medical-records">
@@ -244,6 +240,16 @@ const VisitMedicalRecords = ({
                   </Button>
                 ))}
               </div>
+              {isIPDFlow && (
+                <IpdActiveFilterBar
+                  items={activeCategory !== -1 ? [{
+                    id: "category", label: "Category",
+                    value: updatedCategory.find((item) => item.category_id === activeCategory)?.category_name || String(activeCategory),
+                    onRemove: () => categoryOptionHandler(-1),
+                  }] : []}
+                  onClearAll={() => categoryOptionHandler(-1)}
+                />
+              )}
               <Row
                 xs={2}
                 sm={3}

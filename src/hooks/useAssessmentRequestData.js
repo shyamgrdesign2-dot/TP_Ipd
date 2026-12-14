@@ -1,5 +1,10 @@
 import { useMemo } from "react";
 import { convertMedicationFormat } from "../utils/utils";
+import {
+  coerceVoiceTextToRichText,
+  normalizeAssessmentAdditionalNotes,
+  normalizeAssessmentTreatmentPlan,
+} from "../pages/ipd/components/voiceNotes/ipdVoiceNotesUtils";
 
 const convertToRawFormat = (data = []) => {
   if (!Array.isArray(data) || data.length === 0) return [];
@@ -32,12 +37,21 @@ const formatAssessmentMedications = (medications) => {
     const formattedMedicineUnit = convertToRawFormat(
       formattedMedication.medicineUnit
     );
+    const shouldKeepGenxDosageBlank =
+      formattedMedication.is_genx_medicine &&
+      !formattedMedication.tmm_dosage_unit_name &&
+      !formattedMedication.tmm_dosage &&
+      !formattedMedication.tmm_unit_name &&
+      formattedMedicineUnit.length === 0;
 
     if (
       formattedMedication.tmm_dosage_unit_name &&
       formattedMedication.tmm_dosage_unit_name.trim() !== ""
     ) {
       formattedMedication.tmm_dosage = formattedMedication.tmm_dosage_unit_name;
+    } else if (shouldKeepGenxDosageBlank) {
+      formattedMedication.tmm_dosage = "";
+      formattedMedication.tmm_dosage_unit_name = "";
     } else {
       const dosage = formattedMedication.tmm_dosage
         ? formattedMedication.tmm_dosage
@@ -107,14 +121,20 @@ export const useAssessmentRequestData = ({
         others: assessmentData.physicalExaminationOthersData || [],
       },
       provisionalDiagnosis: provisionalDiagnosis || [],
-      functionalAssessment:
-        {
-          ...assessmentData.functionalAssessmentData,
-          referredToPhysiotherapyForReview:
-            assessmentData?.referredDocForReview || null,
-        } || {},
-      treatmentPlan: assessmentData.treatmentPlanData || [],
-      additionalNotes: assessmentData.additionalNotesData || [],
+      functionalAssessment: {
+        ...assessmentData.functionalAssessmentData,
+        others: coerceVoiceTextToRichText(
+          assessmentData.functionalAssessmentData?.others
+        ),
+        referredToPhysiotherapyForReview:
+          assessmentData?.referredDocForReview || null,
+      },
+      treatmentPlan: normalizeAssessmentTreatmentPlan(
+        assessmentData.treatmentPlanData
+      ),
+      additionalNotes: normalizeAssessmentAdditionalNotes(
+        assessmentData.additionalNotesData
+      ),
       customModules: serializeCustomModules
         ? serializeCustomModules(customModuleContents)
         : [],

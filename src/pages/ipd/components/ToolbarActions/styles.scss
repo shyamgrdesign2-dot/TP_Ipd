@@ -58,13 +58,7 @@ $divider: linear-gradient(
     align-items: center;
     gap: $gap-lg;
     width: max-content;
-    max-width: calc(100vw - 48px);
     padding: 14px 24px;
-
-    @media (max-width: 768px) {
-      gap: $gap-md;
-      padding: 10px 14px;
-    }
     position: relative;
     border-radius: 16px;
     background: rgba(75, 74, 213, 0.2);
@@ -143,11 +137,6 @@ $divider: linear-gradient(
     display: flex;
     gap: $gap-md;
   }
-
-  // Ref-able anchor for dropdown triggers (more actions, print version chooser).
-  &__trigger {
-    display: inline-flex;
-  }
 }
 
 .action-btn {
@@ -167,11 +156,6 @@ $divider: linear-gradient(
   border-radius: 24px;
   background: rgba(0, 0, 0, 0);
   box-shadow: 2px 4px 12px 0 rgba(75, 74, 213, 0.5);
-
-  @media (max-width: 768px) {
-    padding: 8px 8px;
-    gap: 2px;
-  }
 
   &:focus-visible {
     outline: 0;
@@ -306,6 +290,11 @@ $divider: linear-gradient(
     padding: 8px 10px;
     align-items: center;
 
+    &:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
     &:hover:not(:disabled),
     &:focus-visible {
       .toolbar-print-choice__icon {
@@ -347,4 +336,3 @@ $divider: linear-gradient(
     color: #717179;
   }
 }
-

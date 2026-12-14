@@ -1,0 +1,492 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  height: calc(100vh - 68px);
+  max-height: calc(100vh - 68px);
+  background: var(--tesseract-bg-page, #f8fafc);
+  overflow: hidden;
+}
+
+/* ── Overlay card on hero banner ── */
+
+.overlayWrap {
+  margin-top: calc(-1 * var(--ipd-overlap, 40px));
+  padding: 0 16px 16px;
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+
+  /* Make Tesseract Card stretch to fill */
+  :global(._card_1d0qr_3) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+}
+
+.cardInner {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+
+  /* Let Tabs root + TabsContent stretch so only the list scrolls */
+  :global(._root_toy6l_10) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+
+  :global(._content_toy6l_133) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+  }
+
+  /* Tab trigger overrides — selected vs unselected differentiation */
+  :global(._trigger_toy6l_43) {
+    font-weight: 400 !important;
+
+    :global(._label_toy6l_127) {
+      color: var(--tesseract-fg-tertiary, #94a3b8) !important;
+      font-weight: 400 !important;
+    }
+
+    :global(._icon_toy6l_121) {
+      color: var(--tesseract-fg-tertiary, #94a3b8) !important;
+    }
+  }
+
+  :global(._trigger_toy6l_43[data-state="active"]) {
+    font-weight: 600 !important;
+
+    :global(._label_toy6l_127) {
+      color: var(--tesseract-primary-600, #3c3bb5) !important;
+      font-weight: 600 !important;
+    }
+
+    :global(._icon_toy6l_121) {
+      color: var(--tesseract-primary-600, #3c3bb5) !important;
+
+      [data-tp-icon] {
+        color: inherit !important;
+      }
+    }
+  }
+}
+
+.tabsRow {
+  padding: 10px var(--tesseract-space-4, 16px) 0;
+  flex-shrink: 0;
+}
+
+.searchRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tesseract-space-3, 12px);
+  padding: var(--tesseract-space-3, 12px) var(--tesseract-space-4, 16px);
+  flex-shrink: 0;
+}
+
+/* ── Custom search input ── */
+
+.searchWrap {
+  display: flex;
+  align-items: center;
+  gap: var(--tesseract-space-2, 8px);
+  width: 350px;
+  min-width: 200px;
+  max-width: 400px;
+  height: 36px;
+  padding: 0 var(--tesseract-space-3, 12px);
+  border-radius: var(--tesseract-radius-10, 10px);
+  border: 1px solid var(--tesseract-slate-200, #e2e2ea);
+  background: #fff;
+  transition: border-color 150ms ease, background 150ms ease;
+
+  &:focus-within {
+    border-color: var(--tesseract-primary-400, #818cf8);
+    background: #fff;
+  }
+}
+
+.searchIcon {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: var(--tesseract-fg-placeholder, #d0d5dd);
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: var(--tesseract-font-body, 'Inter', sans-serif);
+  font-size: 13px;
+  color: var(--tesseract-fg-primary, #1e1e2d);
+
+  &::placeholder {
+    color: var(--tesseract-fg-placeholder, #d0d5dd);
+  }
+}
+
+.searchClear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border: none;
+  border-radius: 50%;
+  background: var(--tesseract-slate-200, #e2e2ea);
+  color: var(--tesseract-fg-secondary, #64748b);
+  cursor: pointer;
+  padding: 0;
+
+  &:hover {
+    background: var(--tesseract-slate-300, #cbd5e1);
+  }
+}
+
+/* ── Date picker width ── */
+
+.datePickerWrap {
+  max-width: 250px;
+  flex-shrink: 0;
+
+  button[aria-haspopup="dialog"] {
+    background: var(--tesseract-bg-page-subtle);
+    border-color: transparent;
+    box-shadow: none;
+    /* Same 36px as the search and every IPD toolbar control (owner, 09-Dec-2026); 44px on touch. */
+    height: 36px;
+    min-height: 36px;
+    color: var(--tesseract-fg-secondary);
+    font-weight: var(--tesseract-weight-regular);
+
+    @media (pointer: coarse) {
+      height: 44px;
+      min-height: 44px;
+    }
+  }
+}
+
+/* ── Tesseract DatePicker popover overrides (portal renders to body) ── */
+
+:global(._popover_1vh3p_130) {
+  /* Clear button: orange text */
+  :global(._actions_1vh3p_531) [data-variant="link"][data-theme="warning"],
+  :global(._actions_1vh3p_531) button[data-variant="link"] {
+    color: var(--tesseract-warning-600, #d97706) !important;
+    font-weight: 600 !important;
+  }
+
+  /* Apply button: white text on primary bg */
+  :global(._actions_1vh3p_531) [data-variant="solid"][data-theme="primary"],
+  :global(._actions_1vh3p_531) button[data-variant="solid"] {
+    color: #fff !important;
+    font-weight: 600 !important;
+
+    span {
+      color: #fff !important;
+    }
+  }
+
+  /* Cancel button: consistent weight */
+  :global(._actions_1vh3p_531) [data-variant="outline"][data-theme="neutral"],
+  :global(._actions_1vh3p_531) button[data-variant="outline"] {
+    font-weight: 500 !important;
+  }
+}
+
+/* ── List (scrollable area) ── */
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 0 18px 24px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.loadingWrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--tesseract-space-10, 40px) 0;
+}
+
+/* ── Capture card (Doctor Agent gradient-border style) ── */
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 16px;
+  flex-shrink: 0;
+  border: 1px solid transparent;
+  cursor: pointer;
+  background-image:
+    linear-gradient(white, white),
+    linear-gradient(
+      180deg,
+      rgba(16, 185, 129, 0.18) 0%,
+      rgba(16, 185, 129, 0.04) 25%,
+      rgba(23, 23, 37, 0.02) 50%,
+      rgba(16, 185, 129, 0.04) 75%,
+      rgba(16, 185, 129, 0.18) 100%
+    );
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  overflow: hidden;
+  position: relative;
+  transition: box-shadow 180ms ease;
+
+  &:hover {
+    box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.08);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--tesseract-border-focus, #4b4ad5);
+    outline-offset: 2px;
+  }
+}
+
+/* Unassigned card — orange gradient border */
+.card:not(.cardAssigned) {
+  background-image:
+    linear-gradient(white, white),
+    linear-gradient(
+      180deg,
+      rgba(217, 119, 6, 0.22) 0%,
+      rgba(217, 119, 6, 0.04) 25%,
+      rgba(23, 23, 37, 0.02) 50%,
+      rgba(217, 119, 6, 0.04) 75%,
+      rgba(217, 119, 6, 0.22) 100%
+    );
+}
+
+/* Assigned card — green gradient border */
+.cardAssigned {
+  background-image:
+    linear-gradient(white, white),
+    linear-gradient(
+      180deg,
+      rgba(16, 185, 129, 0.22) 0%,
+      rgba(16, 185, 129, 0.04) 25%,
+      rgba(23, 23, 37, 0.02) 50%,
+      rgba(16, 185, 129, 0.04) 75%,
+      rgba(16, 185, 129, 0.22) 100%
+    );
+}
+
+/* Gradient leaking from corners */
+.cardSheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.card:not(.cardAssigned) .cardSheen {
+  background:
+    radial-gradient(ellipse 50% 45% at 0% 0%, rgba(255, 237, 213, 0.3), transparent 70%),
+    radial-gradient(ellipse 50% 45% at 100% 0%, rgba(255, 237, 213, 0.3), transparent 70%),
+    radial-gradient(ellipse 50% 45% at 0% 100%, rgba(255, 237, 213, 0.2), transparent 70%),
+    radial-gradient(ellipse 50% 45% at 100% 100%, rgba(255, 237, 213, 0.2), transparent 70%);
+}
+
+.cardAssigned .cardSheen {
+  background:
+    radial-gradient(ellipse 50% 45% at 0% 0%, rgba(209, 250, 229, 0.3), transparent 70%),
+    radial-gradient(ellipse 50% 45% at 100% 0%, rgba(209, 250, 229, 0.3), transparent 70%),
+    radial-gradient(ellipse 50% 45% at 0% 100%, rgba(209, 250, 229, 0.2), transparent 70%),
+    radial-gradient(ellipse 50% 45% at 100% 100%, rgba(209, 250, 229, 0.2), transparent 70%);
+}
+
+/* ── Status chip (inline with tags) ── */
+
+.statusChip {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 100px;
+  font-family: var(--tesseract-font-body, 'Inter', sans-serif);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+
+  &[data-tone="success"] {
+    background: var(--tesseract-success-50, #f0fdf4) !important;
+    color: var(--tesseract-success-700, #15803d) !important;
+  }
+
+  &[data-tone="warning"] {
+    background: var(--tesseract-warning-50, #fffbeb) !important;
+    color: var(--tesseract-warning-700, #b45309) !important;
+  }
+}
+
+/* ── Card content block (title + snippet) ── */
+
+.cardContent {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  position: relative;
+  z-index: 1;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+/* ── Title row (arrow + title) ── */
+
+.cardTitleRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* ── Accordion arrow ── */
+
+.cardArrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--tesseract-fg-tertiary, #94a3b8);
+}
+
+.cardTitle {
+  font-family: var(--tesseract-font-heading, 'Mulish', sans-serif);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--tesseract-fg-heading, #1e1e2d);
+  margin: 0;
+  line-height: 1.35;
+}
+
+/* ── Tags row ── */
+
+.cardTags {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  position: relative;
+  z-index: 1;
+}
+
+/* Tag pill */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--tesseract-radius-8, 8px);
+  font-family: var(--tesseract-font-body, 'Inter', sans-serif);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  border: 1px solid transparent;
+
+  /* Force ALL children (label spans + icon masks) to inherit the tag color */
+  & > * {
+    color: inherit !important;
+    background-color: currentcolor !important;
+  }
+
+  /* But label text needs its own background reset */
+  & > .tagLabel {
+    background-color: transparent !important;
+  }
+
+  &[data-tone="neutral"] {
+    background: rgba(100, 116, 139, 0.07) !important;
+    color: rgba(71, 85, 105, 0.78) !important;
+    border-color: transparent !important;
+  }
+
+  &[data-tone="success"] {
+    background: var(--tesseract-success-50, #f0fdf4) !important;
+    color: var(--tesseract-success-700, #15803d) !important;
+    border-color: var(--tesseract-success-200, #a7f3d0) !important;
+  }
+
+  &[data-tone="warning"] {
+    background: var(--tesseract-warning-50, #fffbeb) !important;
+    color: var(--tesseract-warning-700, #b45309) !important;
+    border-color: var(--tesseract-warning-200, #fde68a) !important;
+  }
+}
+
+.tagLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tagDivider {
+  display: inline-block;
+  margin: 0 3px;
+  opacity: 0.35;
+  font-weight: 300;
+}
+
+/* ── Card snippet ── */
+
+.cardSnippet {
+  font-family: var(--tesseract-font-body, 'Inter', sans-serif);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--tesseract-fg-secondary, #64748b);
+  margin: 0;
+  line-height: 1.5;
+  position: relative;
+  z-index: 1;
+}
+
+
+// Same Tesseract search field as the other IPD list toolbars.
+.searchField {
+  flex: 1 1 180px;
+  min-width: 180px;
+  max-width: 350px;
+}
+
+@media screen {
+  :global([data-ipd-shell-content]):has(.page) { display: flex; flex-direction: column; min-height: 0; overflow: hidden !important; }
+  // The theme provider adds a wrapper that has to pass the full height down.
+  :global([data-ipd-shell-content]) > :has(> .page) { flex: 1; min-height: 0; }
+  .page { height: 100%; max-height: 100%; }
+  // Defeats the legacy body Poppins rule inside this screen.
+  .page.page :where(div, span, p, label, input, button, a, h3) { font-family: var(--tesseract-font-body) !important; }
+  .page > :global(.sub-header) { flex-shrink: 0; }
+  .overlayWrap > * { border: 1px solid var(--tesseract-border-soft) !important; border-radius: 12px !important; box-shadow: none !important; display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+  .cardInner > *, .cardInner [role="tabpanel"] { min-height: 0; }
+}
+
+.appliedFilters { padding-inline: var(--tesseract-space-4, 16px); min-width: 0; }

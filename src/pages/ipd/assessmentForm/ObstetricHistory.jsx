@@ -4,7 +4,7 @@ import { defaultIcons } from "../../../assets/images/icons";
 import { defaultIcons as assessmentsIcons } from "../../../assets/images/assessmentIcons/index";
 import { Drawer } from "antd";
 import { useSelector, useDispatch } from "react-redux";
-import Obstetric from "../../obstetric/Obstetric";
+import IPDObstetric from "../../obstetric/IPDObstetric";
 import ObstetricSummary from "../../obstetric/components/ObstetricSummary";
 import {
   addObstetricDetails,
@@ -162,7 +162,7 @@ const ObstetricHistory = (props) => {
           onClose={handleObstetricHistory}
           bodyStyle={{ backgroundColor: "white" }}
         >
-          <Obstetric
+          <IPDObstetric
             obstetricDetails={obstetricDetails}
             obstetricDrawer={"pregnancyHistory"}
             isIPD={true}

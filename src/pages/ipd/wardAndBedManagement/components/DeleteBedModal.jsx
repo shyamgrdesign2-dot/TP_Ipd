@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useMemo } from "react";
 import { Modal, Button } from "antd";
-import { defaultIcons } from "../../../../assets/images/icons";
+import popupStyles from "../../presentation/IpdPopup.module.scss";
+import { TPIcon } from "@dhspl-tatvacare/tesseract-ui";
 import "./DeleteBedModal.scss";
 import alertIcon from "../../../../assets/images/alertIcon.svg";
 
@@ -92,6 +93,7 @@ const DeleteBedModal = ({
       centered
       closeIcon={null}
       footer={null}
+      rootClassName={popupStyles.scope}
       className="delete-bed-modal"
       width={555}
       destroyOnClose
@@ -100,12 +102,9 @@ const DeleteBedModal = ({
         {/* Header */}
         <div className="delete-bed-modal-header">
           <h2 className="delete-bed-modal-title">{modalContent.title}</h2>
-          <img
-            src={defaultIcons.crossIconBlackBg}
-            alt="Close"
-            className="delete-bed-modal-close-icon"
-            onClick={handleCancel}
-          />
+          <button type="button" aria-label="Close" className="delete-bed-modal-close-icon" onClick={handleCancel}>
+            <TPIcon name="close-square" variant="bold" size={24} />
+          </button>
         </div>
 
         {/* Body */}

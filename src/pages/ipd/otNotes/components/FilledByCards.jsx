@@ -2,6 +2,7 @@ import React from "react";
 import "../styles.scss";
 import moment from "moment";
 import defaultIcons from "../../../../assets/images/indices";
+import { isZydus } from "../../../../utils/utils";
 
 const FilledByCards = ({
   updates,
@@ -10,6 +11,13 @@ const FilledByCards = ({
   createdAt,
   containerClassName,
 }) => {
+  const isCreatedByNursing =
+    isZydus() && String(createdByRole || "").trim().toLowerCase() === "nursing";
+  const createdByDisplayName = isCreatedByNursing
+    ? "Nurse"
+    : createdByName || "-";
+  const shouldShowCreatedByRole = createdByRole && !isCreatedByNursing;
+
   if (
     (!Array.isArray(updates) || updates.length === 0) &&
     !createdByName &&
@@ -38,7 +46,7 @@ const FilledByCards = ({
                   : "-"}
               </span>
             </div>
-            {createdByRole && (
+            {shouldShowCreatedByRole && (
               <div className="filled-by-card__role-badge">
                 <span className="filled-by-card__role-text">
                   {createdByRole || "-"}
@@ -55,14 +63,14 @@ const FilledByCards = ({
         <div className="d-flex">
           <div className="ot-filled-left-section">
             <span className="filled-by-label">Created By: </span>
-            <span className="filled-by-value">{createdByName || "-"}</span>
+            <span className="filled-by-value">{createdByDisplayName}</span>
             <span className="filled-by-label">
               {moment(createdAt).format("DD MMM YYYY ( hh:mm A )")}
             </span>
           </div>
           {
             // update?.updatedBy || TODO: INTEL - TO BE ADDED FROM BACKEND
-            createdByRole && (
+            shouldShowCreatedByRole && (
               <div className="filled-by-card__role-badge">
                 <span className="filled-by-card__role-text">
                   {

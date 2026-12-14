@@ -1,17 +1,25 @@
 import React from "react";
 import { NavLink } from "react-router-dom";
-import { defaultIcons } from "../../../assets/images/dischargeSummaryIcons";
-import { getTokenData } from "../../../utils/utils";
+import { TPIcon } from "@dhspl-tatvacare/tesseract-ui";
+import styles from "../presentation/IpdSidebar.module.scss";
+import { getTokenData, isGenxIntegratedIpdHospital } from "../../../utils/utils";
 import axios from "axios";
 import config from "../../../config";
 import { env } from "../../../EnvironmentConfig";
-import { GB_ZYDUS_USER, GB_NEW_IPD_ZYDUS } from "../../../utils/constants";
+import { GB_ZYDUS_USER, NHCX_NAV_USER_IDS } from "../../../utils/constants";
 import { useFeatureIsOn } from "@growthbook/growthbook-react";
 import { isReceptionistDashboard } from "../../../utils/receptionistDashboard";
+import usePermission from "../../../hooks/usePermission";
+import { IPD_PRIVILEGES } from "../../../utils/genxPrivileges";
+
+// Match the HMS V3 module rail chip without changing NavLink navigation semantics.
+function RailIcon({ name, active }) {
+  return <span className={styles.iconChip} aria-hidden="true"><TPIcon name={name} size={20} variant={active ? "bulk" : "linear"} /></span>;
+}
 
 function IPDNavbar() {
   const isZydusUserAccessableFromGB = useFeatureIsOn(GB_ZYDUS_USER);
-  const isNewIpdZydusEnabled = useFeatureIsOn(GB_NEW_IPD_ZYDUS);
+  const canEditDischargeConfig = usePermission(IPD_PRIVILEGES.LOOKUP_EDIT);
   async function SSO_TO_PM() {
     const tokenData = await getTokenData();
     try {
@@ -42,33 +50,39 @@ function IPDNavbar() {
     }
   }
 
-  const izZydusUser =
-    getTokenData()?.hospital_business_id == env.zydus_business_id &&
-    isZydusUserAccessableFromGB;
-
-  const showIntimateDischargeNav = izZydusUser && isNewIpdZydusEnabled;
-
   // Ward & bed management is not exposed to the receptionist inside the Kea iframe.
   const isReceptionistIframe = isReceptionistDashboard();
 
+  const isZydusHospital =
+    getTokenData()?.hospital_business_id == env.zydus_business_id;
+  const isGenxIntegratedHospital = isGenxIntegratedIpdHospital();
+  const izZydusUser = isZydusHospital && isZydusUserAccessableFromGB;
+  const isMaheUser = isGenxIntegratedHospital;
+
+  // Zydus no longer gets Intimate Discharge in the nav — MAHE only.
+  const showNhcxNav = NHCX_NAV_USER_IDS.includes(Number(getTokenData()?.user_id));
+  const showIntimateDischargeNav = isMaheUser;
+  // v0.8 — GenX's pre-discharge-planning bucket (DISCHARGE_PLANNED, between In-Patients and
+  // Intimate Discharge in their status order). MAHE only, same as the other discharge tabs.
+  const showDischargePlannedNav = isMaheUser;
+  const showDischargeQueueNav = izZydusUser || isMaheUser;
+  console.log('INTEL ==> isMaheUser', isZydusHospital, isGenxIntegratedHospital, isMaheUser, showIntimateDischargeNav, showDischargeQueueNav)
+
   const handleWardBedManagementClick = async () => {
-    SSO_TO_PM().then(async (data) => {
-      if (data.success == 200) {
-        await window.open(`${data.url}&module=ipd&key=print`, "_blank");
-      }
-    });
+    // SSO_TO_PM().then(async (data) => {
+    //   if (data.success == 200) {
+    //     await window.open(`${data.url}&module=ipd&key=print`, "_blank");
+    //   }
+    // });
   };
 
   return (
-    <div className="SidebarDoctor ipd-sidebar">
+    <div className={`SidebarDoctor ipd-sidebar ${styles.rail}`}>
       <div>
         <NavLink to="/ipd/inPatients" replace={true} end>
           {({ isActive }) => (
             <>
-              <img
-                src={isActive ? defaultIcons.inPatientsPc : defaultIcons.inPatientsOutline}
-                alt="InPatients"
-              />
+              <RailIcon name="profile-2user" active={isActive} />
               <div className="mt-1 px-2">
                 <div className={isActive ? "text-primary" : ""}>InPatients</div>
               </div>
@@ -77,19 +91,42 @@ function IPDNavbar() {
         </NavLink>
       </div>
 
+      {showNhcxNav ? <div>
+        <NavLink to="/ipd/nhcx" replace={true} end>
+          {({ isActive }) => (
+            <>
+              <RailIcon name="shield-tick" active={isActive} />
+              <div className="mt-1 px-2">
+                <div className={isActive ? "text-primary" : ""}>NHCX</div>
+              </div>
+            </>
+          )}
+        </NavLink>
+      </div> : null}
+
+      {showDischargePlannedNav ? (
+        <div>
+          <NavLink to="/ipd/discharge-planned" replace={true} end>
+            {({ isActive }) => (
+              <>
+                <RailIcon name="calendar-tick" active={isActive} />
+                <div className="mt-1 px-2">
+                  <div className={isActive ? "text-primary" : ""}>
+                    Discharge Planned
+                  </div>
+                </div>
+              </>
+            )}
+          </NavLink>
+        </div>
+      ) : null}
+
       {showIntimateDischargeNav ? (
         <div>
           <NavLink to="/ipd/intimate-discharge" replace={true} end>
             {({ isActive }) => (
               <>
-                <img
-                  src={
-                    isActive
-                      ? defaultIcons.intimateDischargePc
-                      : defaultIcons.intimateDischargeOutline
-                  }
-                  alt="Intimate Discharge"
-                />
+                <RailIcon name="logout" active={isActive} />
                 <div className="mt-1 px-2">
                   <div className={isActive ? "text-primary" : ""}>
                     Intimate Discharge
@@ -101,22 +138,31 @@ function IPDNavbar() {
         </div>
       ) : null}
 
-      {izZydusUser ? (
+      {showDischargeQueueNav ? (
         <div>
           <NavLink to="/ipd/approveToDischagePatients" replace={true} end>
             {({ isActive }) => (
               <>
-                <img
-                  src={
-                    isActive
-                      ? defaultIcons.dischargeQueuePc
-                      : defaultIcons.dischargeQueueOutline
-                  }
-                  alt="Discharge Queue"
-                />
+                <RailIcon name="clipboard-tick" active={isActive} />
                 <div className="mt-1 px-2">
                   <div className={isActive ? "text-primary" : ""}>
                     Discharge Queue
+                  </div>
+                </div>
+              </>
+            )}
+          </NavLink>
+        </div>
+      ) : null}
+      {canEditDischargeConfig ? (
+        <div>
+          <NavLink to="/ipd/discharge-config" replace={true} end>
+            {({ isActive }) => (
+              <>
+                <RailIcon name="settings:setting" active={isActive} />
+                <div className="mt-1 px-2">
+                  <div className={isActive ? "text-primary" : ""}>
+                    Discharge Config
                   </div>
                 </div>
               </>
@@ -128,14 +174,7 @@ function IPDNavbar() {
         <NavLink to="/ipd/dischargedPatients" replace={true} end>
           {({ isActive }) => (
             <>
-              <img
-                src={
-                  isActive
-                    ? defaultIcons.dischargedPatientsPc
-                    : defaultIcons.dischargedPatientsOutline
-                }
-                alt="Discharged Patients"
-              />
+              <RailIcon name="clipboard-export" active={isActive} />
               <div className="mt-1 px-2">
                 <div className={isActive ? "text-primary" : ""}>
                   Discharged Patients
@@ -146,18 +185,26 @@ function IPDNavbar() {
         </NavLink>
       </div>
 
-      {!isReceptionistIframe ? (
+      <div>
+        <NavLink to="/ipd/neo-captures" replace={true}>
+          {({ isActive }) => (
+            <>
+              <RailIcon name="ai-audio" active={isActive} />
+              <div className="mt-1 px-2">
+                <div className={isActive ? "text-primary" : ""}>
+                  Tatva Pendant
+                </div>
+              </div>
+            </>
+          )}
+        </NavLink>
+      </div>
+
+      {!isGenxIntegratedHospital && !isZydusHospital && !isReceptionistIframe ? (
         <NavLink to="/ipd/ward-bed-management" replace={true}>
           {({ isActive }) => (
             <>
-              <img
-                src={
-                  isActive
-                    ? defaultIcons.wardBedNavPc
-                    : defaultIcons.wardBedNavOutline
-                }
-                alt="Ward/Bed Management"
-              />
+              <RailIcon name="hospital-bed" active={isActive} />
               <div className="mt-1 px-2">
                 <div className={isActive ? "text-primary" : ""}>
                   Ward & Bed Management
@@ -168,20 +215,33 @@ function IPDNavbar() {
         </NavLink>
       ) : null}
 
-      {!izZydusUser ? <NavLink to="/ipd/billing-history" replace={true} end>
+      {!isGenxIntegratedHospital ? <NavLink to="/ipd/billing-history" replace={true} end>
         {({ isActive }) => (
           <>
-            <img
-              src={isActive ? defaultIcons.billingPc : defaultIcons.billingDark}
-              alt="Billing"
-              style={{ filter: isActive ? "grayscale(0%)" : "grayscale(100%)" }}
-            />
+            <RailIcon name="receipt-text" active={isActive} />
             <div className="mt-1 px-2">
               <div>Billing</div>
             </div>
           </>
         )}
       </NavLink> : null}
+
+      {izZydusUser ? (
+        <div>
+          <NavLink to="/ipd/research-dashboard" replace={true} end>
+            {({ isActive }) => (
+              <>
+                <RailIcon name="status-up" active={isActive} />
+                <div className="mt-1 px-2">
+                  <div className={isActive ? "text-primary" : ""}>
+                    Research Dashboard
+                  </div>
+                </div>
+              </>
+            )}
+          </NavLink>
+        </div>
+      ) : null}
     </div>
   );
 }

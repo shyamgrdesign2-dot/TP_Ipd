@@ -77,13 +77,13 @@ import { isMobile } from "react-device-detect";
 
 import playIcons from "../../../../assets/images/tube-icon.svg";
 import tutorial from "../../../../assets/images/tutorial-icon.svg";
-import videorotate from "../../../../assets/images/videorotate.gif";
+import videorotate from "../../../../assets/images/videorotate.webp";
 import VideoModal from "../../../../common/VideoModal";
 import { Popover } from "antd";
 import BillTemplate from "./BillTemplate";
 import dayjs from "dayjs";
 import { isReceptionistDashboard } from "../../../../utils/receptionistDashboard";
-import { useBillingDoctorIds } from "../../hooks/useBillingDoctorIds";
+import { isGenxIntegratedIpdHospital } from "../../../../utils/utils";
 
 const CreateBill = ({
   handleCreateBillDrawer,
@@ -110,6 +110,8 @@ const CreateBill = ({
   const isReceptionist = urlParams.has("receptionist");
   // Form 3C is out of scope inside the Kea receptionist iframe.
   const isReceptionistIframe = isReceptionistDashboard();
+  const umIds = urlParams.get("um_id")?.split(",") || [];
+  const umNames = urlParams.get("um_name")?.split(",") || [];
   const [isEditBillNotUpdated, setIsEditBillNotUpdated] = useState(() => {
     if (!editBillData) return false;
     const originalTotal = (editBillData.billItems || []).reduce(
@@ -119,31 +121,15 @@ const CreateBill = ({
     return originalTotal === Number(editBillData?.paidAmount || 0);
   });
 
-  const { doctorList: resolvedDoctorList } = useBillingDoctorIds();
-  const doctorsList = resolvedDoctorList.map((doctor) => ({
-    value: doctor.um_id,
-    label: doctor.um_name,
+  const doctorsList = umIds.map((id, index) => ({
+    value: parseInt(id),
+    label: umNames[index],
   }));
   const editDoctorFromList = editBillData?.doctorId
     ? doctorsList?.find(
         (d) => String(d?.value) === String(editBillData?.doctorId)
       )
     : null;
-  // See docs/receptionist-billing-iframe.md
-  const withKnownPatientDetails = (savedBill) => {
-    if (!savedBill) return savedBill;
-    const known = { ...(editBillData?.patient || {}) };
-    if (!known.phone && patientData?.pm_contact_no) {
-      known.phone = patientData.pm_contact_no;
-    }
-    Object.entries(savedBill.patient || {}).forEach(([key, value]) => {
-      if (value !== undefined && value !== null && value !== "") {
-        known[key] = value;
-      }
-    });
-    return { ...savedBill, patient: known };
-  };
-
   const [selectedDoctor, setSelectedDoctor] = useState(null);
   const deviceUid = localStorage.getItem("app_device_unique_id");
   const { profile, userId } = useSelector((state) => state.doctors);
@@ -152,7 +138,12 @@ const CreateBill = ({
   // on the first in-app navigation), so the doctor is taken from the admission
   // rather than from the URL or from the logged-in user — which for a
   // receptionist is their own user_id, not a doctor's.
-  const useAdmittingDoctor = isReceptionistIframe && !!admittingDoctorId;
+  // For GenX-integrated hospitals the admission's doctor id is a GenX empId, not
+  // a TatvaCare um_id, so it must not be sent as um_id or written onto a bill.
+  // Those hospitals fall back to the previous behaviour rather than record a
+  // wrong doctor against a financial document.
+  const useAdmittingDoctor =
+    isReceptionistIframe && !!admittingDoctorId && !isGenxIntegratedIpdHospital();
   const billingDoctorId = useAdmittingDoctor ? admittingDoctorId : userId;
   const { patients, error } = useSelector((state) => state.records);
   const { billPrintSettings, advancedSettings, ipdBillPrintSettings } =
@@ -1147,19 +1138,19 @@ const CreateBill = ({
         walletBalance = walletBalance?.advanceDepositBalance;
         setPatientWalletBalance(walletBalance);
       }
-      const savedBill = withKnownPatientDetails(createRes);
-      setBillData(savedBill);
+      setBillData(createRes);
       if (setEditedBillData) {
-        setEditedBillData(savedBill);
+        setEditedBillData(createRes);
       }
       if (type === "exit") {
         // For IPD billing, call onBillCreated callback if provided
         if (onBillCreated && isIpdBill) {
-          onBillCreated(savedBill);
+          onBillCreated(createRes);
         }
-        handleCreateBillDrawer(savedBill, true);
+        handleCreateBillDrawer(createRes, true);
       } else if (type === "preview") {
-        setBillData(savedBill);
+        // Use createRes directly to ensure latest data is passed
+        setBillData(createRes);
         handleDrawerPreviewBill();
       } else {
         const blob = await pdf(
@@ -1940,8 +1931,6 @@ const CreateBill = ({
                           ? doctorsList[0].label
                           : editDoctorFromList?.label
                           ? editDoctorFromList?.label
-                          : isReceptionistIframe
-                          ? ""
                           : profile?.um_name
                           ? profile?.um_name
                           : ""

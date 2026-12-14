@@ -1,12 +1,12 @@
 import React from "react";
 import "./styles.scss";
 import MedicationsBox from "../../../components/MedicationsBox";
-import InteractionGate from "../components/InteractionGate/InteractionGate";
 import { useSelector } from "react-redux";
 import { isMobile } from "react-device-detect";
-import TabMedicationBox from "../../../components/tab_design/TabMedicationBox";
 // import IpdMedicationBox from "../../../components/ipdMedicationBox";
 import MedicationBoxIpd from "../../../components/medicationBoxIpd";
+import { isGenxIntegratedIpdHospital } from "../../../utils/utils";
+import MedicationReadonlyTable from "../components/MedicationReadonlyTable";
 
 const CurrentMedications = (props) => {
   const { isEditable = true, isDischargeSummary = false } = props || {};
@@ -22,18 +22,15 @@ const CurrentMedications = (props) => {
     >
       {isEditable ? (
         isMobile ? (
-          <MedicationBoxIpd isEditable={isEditable} />
+          <MedicationBoxIpd isEditable={isEditable} isIpd={isGenxIntegratedIpdHospital()} />
         ) : (
-          <MedicationsBox isEditable={isEditable} isDischargeSummary={isDischargeSummary} isIpd={true} />
+          <MedicationsBox isEditable={isEditable} isDischargeSummary={isDischargeSummary} isIpd={isGenxIntegratedIpdHospital()} />
         )
       ) : (
-        <InteractionGate disabled={true}>
-          {isMobile ? (
-            <MedicationBoxIpd isEditable={isEditable} />
-          ) : (
-            <MedicationsBox isEditable={isEditable} isDischargeSummary={isDischargeSummary} isIpd={true} />
-          )}
-        </InteractionGate>
+        <MedicationReadonlyTable
+          medications={medicationData}
+          title="Meds (Rx)"
+        />
       )}
     </div>
   );

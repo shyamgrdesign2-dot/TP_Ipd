@@ -1,0 +1,5 @@
+/* Discharge details drawer body (v2): one form, no inner boxes; the drawer pads the body and the
+   kit FieldGrid sizes itself to the drawer (2 columns, 1 below 480px). */
+.body {
+  min-width: 0;
+}

@@ -1,0 +1,244 @@
+/* Local auxiliary tables and an explicit IPD-only billing host. */
+@media screen {
+  .scope[class] {
+    --tesseract-font-body: "IPD Tesseract Inter", system-ui, sans-serif;
+    --tesseract-font-heading: "IPD Tesseract Mulish", system-ui, sans-serif;
+    min-width: 0;
+    max-width: 100%;
+    :global(.beds-list-title), :global(.add-beds-drawer-title) {
+      font-family: var(--tesseract-font-heading) !important;
+      font-size: var(--tesseract-text-h5) !important;
+      line-height: var(--tesseract-text-h5-lh) !important;
+      font-weight: var(--tesseract-weight-medium) !important;
+    }
+    :global(.ant-table-wrapper) :global(.ant-table) {
+      font-family: var(--tesseract-font-body) !important;
+      border: 1px solid var(--tesseract-border-soft);
+      border-radius: var(--tesseract-radius-12);
+
+      :global(.ant-table-content) { overflow-x: auto; }
+      :global(.ant-table-thead) > tr > th {
+        font-family: var(--tesseract-font-body) !important;
+        font-size: var(--tesseract-text-body-xs) !important;
+        line-height: var(--tesseract-text-body-xs-lh) !important;
+        font-weight: var(--tesseract-weight-medium) !important;
+        color: var(--tesseract-fg-secondary) !important;
+        background: var(--tesseract-bg-page-subtle) !important;
+        padding: 6px 12px !important;
+        height: auto !important;
+        // One-line headers (godbook tables); the table scrolls sideways instead.
+        white-space: nowrap;
+        border-bottom: 1px solid var(--tesseract-border-soft) !important;
+        :where(span, div) {
+          font-family: var(--tesseract-font-body) !important;
+          font-size: inherit !important;
+          font-weight: inherit !important;
+        }
+      }
+      :global(.ant-table-tbody) > tr {
+        height: auto;
+        > td {
+          height: 56px;
+          padding: var(--tesseract-space-2) var(--tesseract-space-3) !important;
+          border-bottom: 1px solid var(--tesseract-border-soft) !important;
+          font-family: var(--tesseract-font-body) !important;
+          font-size: var(--tesseract-text-body-sm) !important;
+          line-height: var(--tesseract-text-body-sm-lh) !important;
+          font-weight: var(--tesseract-weight-regular) !important;
+          vertical-align: middle;
+          :where(span, div) {
+            font-family: var(--tesseract-font-body) !important;
+            font-weight: var(--tesseract-weight-regular) !important;
+          }
+        }
+      }
+      :global(.ant-table-placeholder) > td { border-bottom: 0 !important; }
+      :global(.ward-table-cell), :global(.bed-table-cell) {
+        font-size: var(--tesseract-text-body-sm);
+        line-height: var(--tesseract-text-body-sm-lh);
+      }
+      :global(.patient-name-cell), :global(.dashboard-table-font-style) {
+        font-size: var(--tesseract-text-body-sm) !important;
+        font-weight: var(--tesseract-weight-regular) !important;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+      :global(.ward-table-actions) {
+        gap: var(--tesseract-space-2);
+        padding: 0;
+      }
+      :global(.ipd-bill-row-actions) {
+        justify-content: flex-end !important;
+        gap: 4px !important;
+        button {
+          display: inline-grid;
+          place-items: center;
+          width: 36px;
+          height: 36px;
+          margin-inline: 0 !important;
+          @media (pointer: coarse) { width: 44px; height: 44px; }
+        }
+      }
+      :global(.more-actions-button), button[aria-label="More bill actions"], button[aria-label="More receipt actions"], button[aria-label="View research details"] {
+        width: var(--tesseract-size-36);
+        min-width: var(--tesseract-size-36);
+        height: var(--tesseract-size-36);
+        border-radius: var(--tesseract-radius-8);
+        color: var(--tesseract-fg-secondary);
+        background: var(--tesseract-bg-page-subtle);
+        padding: 0;
+      }
+      :global(.add-beds-button) {
+        width: auto !important;
+        min-height: var(--tesseract-size-36);
+        padding: var(--tesseract-space-2) var(--tesseract-space-3) !important;
+        font-family: var(--tesseract-font-body) !important;
+        font-weight: var(--tesseract-weight-medium) !important;
+      }
+      :global(.ant-table-filter-trigger) {
+        min-width: var(--tesseract-size-28);
+        min-height: var(--tesseract-size-28);
+        border-radius: var(--tesseract-radius-6);
+        color: var(--tesseract-fg-tertiary);
+      }
+    }
+    // Plain counts: one quiet strip, colour left to the bed status badges.
+    :global(.bed-summary-cards-container) :global(.bed-summary-card) {
+      height: auto; min-height: 56px; padding: 8px 12px; border-radius: 8px; align-items: flex-start;
+      border: 1px solid var(--tesseract-border-soft); background: var(--tesseract-bg-surface);
+      :global(.bed-summary-card-title) { font: 500 12px/18px var(--tesseract-font-body) !important; color: var(--tesseract-slate-600) !important; text-align: left; }
+      :global(.bed-summary-card-value) { font: 600 16px/24px var(--tesseract-font-body) !important; color: var(--tesseract-slate-900) !important; }
+    }
+    :global(.beds-list-table) {
+      :global(.bed-status-badge) { font: 500 13px/20px var(--tesseract-font-body) !important; }
+      :global(.bed-status-badge-available) { color: var(--tesseract-success-700) !important; background: var(--tesseract-success-50); }
+      :global(.bed-status-badge-occupied) { color: var(--tesseract-warning-700) !important; background: var(--tesseract-warning-50); }
+      :global(.bed-status-badge-blocked) { color: var(--tesseract-error-700) !important; background: var(--tesseract-error-50); }
+      :global(.bed-edit-actions) { gap: 4px; }
+      :global(.bed-name-edit-input):focus-visible {
+        outline: 2px solid var(--tesseract-blue-500);
+        outline-offset: -2px;
+      }
+      @media (pointer: coarse) {
+        :global(.bed-edit-save-btn), :global(.bed-edit-cancel-btn) { min-width: 44px; min-height: 44px; }
+      }
+    }
+    :global(.card-container) {
+      gap: var(--tesseract-space-3);
+      flex-wrap: wrap;
+      :global(.card) {
+        flex: 1 1 9rem;
+        min-width: 0;
+        padding: var(--tesseract-space-3) !important;
+        border: 1px solid var(--tesseract-border-soft) !important;
+        border-radius: var(--tesseract-radius-12);
+        background: var(--tesseract-bg-surface) !important;
+        box-shadow: none !important;
+        &::after { content: none !important; }
+        // Status colour coding like OPD, always on (owner, 09-Dec-2026): card 1 total (brand),
+        // 2 paid (success), 3 due (warning), 4 refunded (error). A soft tone stroke and top wash
+        // by default; the selected card takes the full-tone stroke.
+        --ipd-bill-tone: var(--tesseract-primary-500, var(--tesseract-blue-500));
+        --ipd-bill-stroke: var(--tesseract-blue-200);
+        --ipd-bill-title: var(--tesseract-blue-700);
+        &:nth-child(2) { --ipd-bill-tone: var(--tesseract-success-500); --ipd-bill-stroke: var(--tesseract-success-200); --ipd-bill-title: var(--tesseract-success-700); }
+        &:nth-child(3) { --ipd-bill-tone: var(--tesseract-warning-500); --ipd-bill-stroke: var(--tesseract-warning-200); --ipd-bill-title: var(--tesseract-warning-700); }
+        &:nth-child(4) { --ipd-bill-tone: var(--tesseract-error-500); --ipd-bill-stroke: var(--tesseract-error-200); --ipd-bill-title: var(--tesseract-error-700); }
+        border-color: var(--ipd-bill-stroke) !important;
+        background:
+          linear-gradient(180deg, color-mix(in srgb, var(--ipd-bill-tone) 14%, transparent) 0%, transparent 45%),
+          var(--tesseract-bg-surface) !important;
+        cursor: pointer;
+        transition: border-color 120ms ease, box-shadow 120ms ease;
+        @media (hover: hover) {
+          &:hover { border-color: var(--ipd-bill-tone) !important; }
+        }
+        &:global(.selected) {
+          border-color: var(--ipd-bill-tone) !important;
+          box-shadow: 0 0 0 1px var(--ipd-bill-tone) !important;
+        }
+        :global(.card-title) { color: var(--ipd-bill-title) !important; }
+      }
+      // Second amount is a nested span that otherwise falls back to a serif face.
+      :global(.card-amount) * { font: inherit !important; }
+      :global(.card-title) {
+        font-family: var(--tesseract-font-body) !important;
+        font-size: var(--tesseract-text-body-sm) !important;
+        line-height: var(--tesseract-text-body-sm-lh);
+        font-weight: var(--tesseract-weight-regular) !important;
+      }
+      :global(.card-amount) {
+        font-family: var(--tesseract-font-heading) !important;
+        font-size: var(--tesseract-text-h5) !important;
+        font-weight: var(--tesseract-weight-medium) !important;
+      }
+    }
+    :global(.ipd-billing-tabs) {
+      padding: var(--tesseract-space-2) var(--tesseract-space-4) 0;
+      [role="tablist"] { overflow-x: auto; max-width: 100%; }
+      [role="tab"] { flex: none; white-space: nowrap; font-weight: var(--tesseract-weight-regular) !important; }
+      [role="tab"] :where(div, span) { font-family: var(--tesseract-font-body) !important; font-weight: inherit !important; }
+    }
+    @media (pointer: coarse) {
+      :global(.ant-table-wrapper) :global(.ant-table) {
+        :global(.more-actions-button), button[aria-label="More bill actions"], button[aria-label="More receipt actions"], button[aria-label="View research details"],
+        :global(.ant-table-filter-trigger), :global(.add-beds-button) {
+          min-width: 44px;
+          min-height: 44px;
+        }
+      }
+    }
+  }
+}
+
+@media screen {
+  :global([data-ipd-shell-content]):has(:global(.wards-table-container).scope),
+  :global([data-ipd-shell-content]):has(:global(.billing-page-wrap).scope) {
+    display: flex; flex-direction: column; min-height: 0; overflow: hidden !important;
+    > :global(.sub-header) { flex-shrink: 0; }
+  }
+  :global([data-ipd-shell-content]):has(:global(.wards-table-container).scope) {
+    :global(.ward-bed-management-page-wrap), :global(.ward-bed-management-content), :global(.ward-bed-management-inner) {
+      display: flex; flex-direction: column; flex: 1; min-height: 0 !important; overflow: hidden;
+    }
+    :global(.ward-bed-management-inner) > * { flex-shrink: 0; }
+    :global(.wards-table-container).scope {
+      flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable;
+      :global(.ant-table-content) { overflow: visible !important; }
+      :global(.ant-table-thead) > tr > th { position: sticky; top: 0; z-index: 3; }
+    }
+  }
+  :global(.billing-page-wrap).scope {
+    display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden;
+    :global(.billing-dashboard-wraper), :global(.wrapper), :global(.appointment-wrap),
+    :global(.appointment-data), :global(.appointment-wrap) > :global(.appointment-data) > div,
+    :global(.billing-table-wrapper), :global(.advance-table-wrapper),
+    :global(.billing-table-wrapper) > :global(.ant-row):has(:global(.billing-table)),
+    :global(.advance-table-wrapper) > :global(.ant-row):has(:global(.billing-table)) {
+      display: flex; flex-direction: column; flex: 1; min-height: 0 !important; overflow: hidden;
+    }
+    :global(.sub-header), :global(.ipd-billing-tabs), :global(.card-container) { flex-shrink: 0; }
+    :global(.billing-table-wrapper) > :global(.ant-row):has(:global(.billing-table)),
+    :global(.advance-table-wrapper) > :global(.ant-row):has(:global(.billing-table)) { flex-wrap: nowrap; align-items: stretch !important; }
+    :global(.billing-table) {
+      flex: 1; min-height: 0; overflow: hidden;
+      :global(.ant-spin-nested-loading), :global(.ant-spin-container), :global(.ant-table), :global(.ant-table-container) {
+        display: flex; flex-direction: column; flex: 1; min-height: 0; height: 100%; overflow: hidden;
+      }
+      :global(.ant-table-header) { flex-shrink: 0; }
+      :global(.ant-table-body) { flex: 1; min-height: 0; max-height: none !important; overflow: auto !important; overscroll-behavior: contain; }
+    }
+  }
+}
+
+@media screen {
+  :global([data-ipd-shell-content]):has(.scope:global([data-ipd-research-list])) { display: flex; min-height: 0; overflow: hidden !important; }
+  .scope:global([data-ipd-research-list]) {
+    display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden;
+    > :global(.ant-table-wrapper) { flex: 1; min-height: 0; overflow: auto; }
+    :global(.ant-table-wrapper) :global(.ant-table) {
+      :global(.ant-table-content), :global(.ant-table-container) { overflow: visible !important; }
+      :global(.ant-table-thead) > tr > th { position: sticky; top: 0; z-index: 3; }
+    }
+  }
+}

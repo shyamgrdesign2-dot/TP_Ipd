@@ -1,0 +1,261 @@
+/* Discharge summary header slot: switch, version + status, then the CTA group.
+
+   On the violet hero banner (data-surface="dark", owner 07-Dec-2026) every part is one 36px line
+   with one radius family: controls 12 (switch track, version picker, CTA, kebab).
+   The CTA is the DS dark-surface Button (white). The switch (the host's DischargeViewSwitch,
+   rendered unchanged inside a light theme provider), the version picker and the kebab take a
+   frosted translucent white treatment so they read on the banner without competing with the CTA. */
+
+.slot {
+  --ds-row: var(--tesseract-size-36);
+  --ds-frost: color-mix(in srgb, var(--tesseract-fg-inverse) 14%, transparent);
+  --ds-frost-hover: color-mix(in srgb, var(--tesseract-fg-inverse) 22%, transparent);
+  --ds-frost-line: color-mix(in srgb, var(--tesseract-fg-inverse) 28%, transparent);
+  --ds-frost-fg: color-mix(in srgb, var(--tesseract-fg-inverse) 82%, transparent);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--tesseract-space-2) var(--tesseract-space-3);
+  min-width: 0;
+}
+
+.leading {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin-right: auto;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: var(--tesseract-space-2);
+  min-width: 0;
+}
+
+/* The trigger carries "v1 · Draft": sized to its label. */
+.version {
+  flex: 0 0 auto;
+  width: max-content;
+  min-width: calc(var(--tesseract-space-16) + var(--tesseract-space-6));
+}
+
+.cta {
+  display: flex;
+  align-items: center;
+  gap: var(--tesseract-space-2);
+}
+
+
+/* ---------------------------------------------------------------- dark banner surface */
+
+/* Written / Smart switch: frosted track, white sliding pill, blue-900 active label (the CTA's
+   colours), soft white inactive labels. Beats the legacy light-track rules without touching
+   the host's component. */
+.slot[data-surface="dark"] .leading [data-tp-theme] {
+  height: var(--ds-row);
+}
+
+.slot[data-surface="dark"] .leading [data-tp-theme] [role="radiogroup"][data-size] {
+  height: var(--ds-row) !important;
+  padding: var(--tesseract-space-1) !important;
+  border: 1px solid var(--ds-frost-line) !important;
+  border-radius: var(--tesseract-radius-12) !important;
+  background: var(--ds-frost) !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.slot[data-surface="dark"] .leading [data-tp-theme] [role="radiogroup"][data-size] > span[aria-hidden="true"] {
+  border-radius: var(--tesseract-radius-8) !important;
+  background: var(--tesseract-on-dark) !important;
+  box-shadow: var(--tesseract-shadow-xs) !important;
+}
+
+.slot[data-surface="dark"] .leading [data-tp-theme] [role="radiogroup"][data-size] button[role="radio"] {
+  height: auto;
+  min-height: 0 !important;
+  border-radius: var(--tesseract-radius-8);
+  font-size: var(--tesseract-text-body-sm);
+}
+
+.slot[data-surface="dark"] .leading [data-tp-theme] [role="radiogroup"][data-size] button[role="radio"],
+.slot[data-surface="dark"] .leading [data-tp-theme] [role="radiogroup"][data-size] button[role="radio"] span {
+  color: var(--ds-frost-fg) !important;
+  font-weight: var(--tesseract-weight-medium) !important;
+}
+
+.slot[data-surface="dark"] .leading [data-tp-theme] [role="radiogroup"][data-size] button[role="radio"][aria-checked="true"],
+.slot[data-surface="dark"] .leading [data-tp-theme] [role="radiogroup"][data-size] button[role="radio"][aria-checked="true"] span {
+  color: var(--tesseract-blue-900) !important;
+  font-weight: var(--tesseract-weight-semibold) !important;
+}
+
+@media (hover: hover) {
+  .slot[data-surface="dark"] .leading [data-tp-theme] [role="radiogroup"][data-size] button[role="radio"][aria-checked="false"]:hover,
+  .slot[data-surface="dark"] .leading [data-tp-theme] [role="radiogroup"][data-size] button[role="radio"][aria-checked="false"]:hover span {
+    color: var(--tesseract-fg-inverse) !important;
+  }
+}
+
+.slot[data-surface="dark"] .leading [data-tp-theme] [role="radiogroup"][data-size] button[role="radio"]:focus-visible {
+  outline: 2px solid var(--tesseract-fg-inverse);
+  outline-offset: 2px;
+}
+
+/* Version picker trigger: frosted, white label and chevron. The menu (portal) stays light. */
+.slot[data-surface="dark"] .version button[aria-haspopup="listbox"] {
+  height: var(--ds-row);
+  min-height: var(--ds-row) !important;
+  padding: 0 var(--tesseract-space-3);
+  border: 1px solid var(--ds-frost-line) !important;
+  border-radius: var(--tesseract-radius-12);
+  background: var(--ds-frost) !important;
+  color: var(--tesseract-fg-inverse) !important;
+  font-size: var(--tesseract-text-body-sm) !important;
+  font-weight: var(--tesseract-weight-semibold) !important;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.slot[data-surface="dark"] .version button[aria-haspopup="listbox"] span {
+  color: var(--tesseract-fg-inverse) !important;
+  font-weight: inherit !important;
+}
+
+.slot[data-surface="dark"] .version button[aria-haspopup="listbox"] [data-tp-icon] {
+  color: var(--ds-frost-fg) !important;
+}
+
+@media (hover: hover) {
+  .slot[data-surface="dark"] .version button[aria-haspopup="listbox"]:hover:not(:disabled) {
+    background: var(--ds-frost-hover) !important;
+  }
+}
+
+.slot[data-surface="dark"] .version button[aria-haspopup="listbox"]:focus-visible {
+  outline: 2px solid var(--tesseract-fg-inverse);
+  outline-offset: 2px;
+}
+
+/* CTA: DS dark-surface Button (white, blue-900 label) at the row height and control radius. */
+.slot[data-surface="dark"] .cta .primary.primary {
+  min-height: var(--ds-row) !important;
+  height: var(--ds-row);
+  border-radius: var(--tesseract-radius-12);
+}
+
+/* Kebab: frosted square that matches the switch and picker. */
+.slot[data-surface="dark"] .cta button[aria-haspopup="menu"] {
+  width: var(--ds-row);
+  min-width: var(--ds-row);
+  height: var(--ds-row);
+  min-height: var(--ds-row) !important;
+  border: 1px solid var(--ds-frost-line) !important;
+  border-radius: var(--tesseract-radius-12);
+  background: var(--ds-frost) !important;
+  color: var(--tesseract-fg-inverse) !important;
+}
+
+.slot[data-surface="dark"] .cta button[aria-haspopup="menu"] [data-tp-icon] {
+  color: var(--tesseract-fg-inverse) !important;
+}
+
+@media (hover: hover) {
+  .slot[data-surface="dark"] .cta button[aria-haspopup="menu"]:hover:not(:disabled),
+  .slot[data-surface="dark"] .cta button[aria-haspopup="menu"][data-open] {
+    background: var(--ds-frost-hover) !important;
+  }
+}
+
+/* Touch: the 36px row grows to the 44px target (switch, picker, CTA, kebab alike). */
+@media (pointer: coarse) {
+  .slot {
+    --ds-row: 44px;
+  }
+}
+
+/* Version + status tag (owner, 09-Dec-2026): "v1" then the status as a small tonal tag, on the
+   trigger and in every option. Light tonal fills read on the frosted trigger and in the menu. */
+.versionLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tesseract-space-1-5);
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.statusTag {
+  display: inline-flex;
+  align-items: center;
+  height: var(--tesseract-size-20, 20px);
+  padding-inline: var(--tesseract-space-1-5);
+  border-radius: var(--tesseract-radius-6, 6px);
+  font-size: var(--tesseract-text-caption);
+  line-height: var(--tesseract-text-caption-lh, 18px);
+  font-weight: var(--tesseract-weight-medium);
+  background: var(--tesseract-slate-100);
+  color: var(--tesseract-slate-700) !important;
+}
+
+.statusTag[data-tone="warning"] {
+  background: var(--tesseract-amber-100);
+  color: var(--tesseract-amber-800) !important;
+}
+
+.statusTag[data-tone="success"] {
+  background: var(--tesseract-success-100);
+  color: var(--tesseract-success-800) !important;
+}
+
+.statusTag[data-tone="info"] {
+  background: var(--tesseract-blue-100);
+  color: var(--tesseract-blue-800) !important;
+}
+
+.statusTag[data-tone="error"] {
+  background: var(--tesseract-error-100, var(--tesseract-slate-100));
+  color: var(--tesseract-error-700, var(--tesseract-slate-700)) !important;
+}
+
+/* On the banner trigger the dark-surface "button span" rule forces white text; the tag keeps its
+   tone colours there. */
+.slot[data-surface="dark"] .version button .statusTag[data-tone] {
+  color: var(--tesseract-slate-700) !important;
+}
+
+.slot[data-surface="dark"] .version button .statusTag[data-tone="warning"] {
+  color: var(--tesseract-amber-800) !important;
+}
+
+.slot[data-surface="dark"] .version button .statusTag[data-tone="success"] {
+  color: var(--tesseract-success-800) !important;
+}
+
+.slot[data-surface="dark"] .version button .statusTag[data-tone="info"] {
+  color: var(--tesseract-blue-800) !important;
+}
+
+.slot[data-surface="dark"] .version button .statusTag[data-tone="error"] {
+  color: var(--tesseract-error-700) !important;
+}
+
+/* Owner, 09-Dec-2026: on the banner the status tag is a soft neutral tonal (translucent white, like
+   the hero filter chip), not a solid amber/green block. Light surfaces keep the tone colours. */
+.slot[data-surface="dark"] .version button .statusTag[data-tone],
+.slot[data-surface="dark"] .version button .statusTag {
+  background: color-mix(in srgb, var(--tesseract-bg-surface) 20%, transparent) !important;
+  color: var(--tesseract-bg-surface) !important;
+  font-weight: var(--tesseract-weight-medium);
+}

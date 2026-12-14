@@ -1,18 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { useGrowthBook } from "@growthbook/growthbook-react";
 import { useNavigate } from "react-router-dom";
 import { checkPediaExists, validateUser, verifyAccessToken } from "../authService";
 import "../auth.scss"; // Assuming the provided styles are in this CSS file
 import { isMobile } from "react-device-detect";
 import { Spin } from "antd";
-import { isProdEnv } from "../../../utils/environment";
-import {
-  getZydusProdLoginUrl,
-  syncPhoneAndCheckZydusAccountUser,
-} from "../../../utils/zydusAccountRouting";
+import { buildCentralAuthRedirectUrl } from "../../../utils/authRedirect";
 
 const LoginWithOTP = ({ reason, handleView, number }) => {
-  const growthbook = useGrowthBook();
   const navigate = useNavigate();
   const [mobileNumber, setMobileNumber] = useState(
     number === "null" ? "" : number
@@ -183,19 +177,6 @@ const LoginWithOTP = ({ reason, handleView, number }) => {
       setMessage("");
       setError(null);
       setLoading(true); // Show loader
-
-      if (isProdEnv()) {
-        const isZydusAccountUser =
-          await syncPhoneAndCheckZydusAccountUser(growthbook, mobileNumber);
-
-        if (isZydusAccountUser) {
-          const zydusLoginUrl = getZydusProdLoginUrl();
-          if (zydusLoginUrl) {
-            window.location.replace(zydusLoginUrl);
-            return;
-          }
-        }
-      }
 
       if (isValidUser) {
 
@@ -424,9 +405,10 @@ const LoginWithOTP = ({ reason, handleView, number }) => {
                 } else if (ssoUrl) {
                   // Redirect to SSO URL if applicable // append the url with device_type=desktop
                   // Append device type to the SSO URL
-                  const updatedSsoUrl = isMobile
-                    ? `${ssoUrl}&device_type=mobile`
-                    : `${ssoUrl}&device_type=desktop`;
+                  const updatedSsoUrl = buildCentralAuthRedirectUrl(
+                    ssoUrl,
+                    isMobile ? "mobile" : "desktop"
+                  );
 
                   // Redirect to the updated SSO URL
                   window.location.href = updatedSsoUrl;

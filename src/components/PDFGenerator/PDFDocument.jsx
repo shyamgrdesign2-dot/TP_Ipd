@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect } from "react";
-import { Document, Page, View } from "@react-pdf/renderer";
+import { Document, Page, View, Text } from "@react-pdf/renderer";
 import { StyleSheet } from "@react-pdf/renderer";
 import { PAGE_SIZES, LETTERHEAD_FORMATS } from "./constants";
 import { getMargins } from "./utils/pdfUtils";
@@ -30,6 +30,7 @@ const PDFDocument = ({
   children,
   documentType,
   fullData,
+  showDraftWatermark = false,
   isIpdDynamicDischargeHeadingEnabled = false,
 }) => {
   const { pageFormat = {}, headerFooter = {} } = settings || {};
@@ -107,11 +108,25 @@ const PDFDocument = ({
     content: {
       flex: 1,
     },
+    draftWatermark: {
+      position: "absolute",
+      top: "42%",
+      left: "20%",
+      transform: "rotate(-35deg)",
+      fontSize: 86,
+      color: "rgba(120, 120, 120, 0.18)",
+      fontWeight: 700,
+    },
   });
 
   return (
     <Document>
       <Page size={pageSize} style={documentStyles.page}>
+        {showDraftWatermark && (
+          <Text fixed style={documentStyles.draftWatermark}>
+            DRAFT
+          </Text>
+        )}
         {isOwnLetterheadFirstPageOnly && firstPageExtraTop > 0 && (
           <View style={{ height: firstPageExtraTop }} />
         )}

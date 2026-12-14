@@ -5,6 +5,7 @@ import { placeIctOrder } from "../redux/appointmentsSlice";
 import { getDecodedToken } from "../utils/localStorage";
 import { env } from "../EnvironmentConfig";
 import { useLocation } from "react-router-dom";
+import { getGenxMedicationOrderDebugRows } from "../utils/genxMedicationUtils";
 
 /**
  * Custom hook for placing Zydus ICT orders
@@ -69,6 +70,10 @@ export const usePlaceOrder = () => {
                 })
               )
             : [];
+        console.log(
+          "[GenX Medication Order Debug][usePlaceOrder]",
+          getGenxMedicationOrderDebugRows(medicationData)
+        );
 
         // Prepare order data
         const zydusSendData = {

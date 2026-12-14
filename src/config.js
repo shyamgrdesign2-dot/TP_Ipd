@@ -1,5 +1,6 @@
 import { env } from "./EnvironmentConfig";
 export default {
+  notification_engine_api_url: env.notification_engine_api_url,
   appointment_api_url: env.appointment_api_url,
   snap_rx_api_url: env.snap_rx_api_url,
   symptoms_api_url: env.symptoms_api_url,
@@ -34,6 +35,10 @@ export default {
   zydus_ict_lab_result_api_url: env.zydus_ict_lab_result_api_url,
   zydus_api_url: env.zydus_api_url,
   zydus_business_id: env.zydus_business_id,
+  mahe_business_id: env.mahe_business_id,
+  PARENT_LINK_BUSINESS_IDS: env.PARENT_LINK_BUSINESS_IDS,
+  genx_master_url: env.genx_master_url,
+  genx_diagnostic_url: env.genx_diagnostic_url,
   zydus_proxy_url: env.zydus_proxy_url,
   rx_digitization: env.rx_digitization,
   visit_api_url: env.visit_api_url,

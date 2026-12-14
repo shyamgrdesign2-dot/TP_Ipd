@@ -32,7 +32,7 @@
   right: 0;
   bottom: 0;
   border-radius: inherit; /* Match the container's border radius */
-  background: url('../assets/images/gen-rx-bg.gif') no-repeat center center;
+  background: url('../assets/images/gen-rx-bg.webp') no-repeat center center;
   background-size: cover; /* Ensure the GIF scales properly */
   padding: 4px; /* Thickness of the border */
   -webkit-mask: 
@@ -51,7 +51,7 @@
   right: 0;
   bottom: 0;
   border-radius: inherit; /* Match the container's border radius */
-  background: url('../assets/images/gen-rx-bg.gif') no-repeat center center;
+  background: url('../assets/images/gen-rx-bg.webp') no-repeat center center;
   background-size: cover; /* Ensure the GIF scales properly */
   opacity: 0.1; /* Reduce the opacity for the background */
   z-index: -2; /* Place the background behind the border */

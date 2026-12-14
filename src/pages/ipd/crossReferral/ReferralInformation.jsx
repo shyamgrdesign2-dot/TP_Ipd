@@ -1,135 +1,61 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React from "react";
 import { createRemoteComponent } from "../../../shared/remoteComponents";
 import { defaultIcons as otNotesIcons } from "../../../assets/images/indices";
 import { defaultIcons } from "../../../assets/images/icons";
 import "./styles.scss";
-import { useDispatch, useSelector } from "react-redux";
 import { Select, DatePicker, TimePicker } from "antd";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
-import { setCrossReferralInformationDetails } from "../../../redux/ipd/crossReferralSlice";
-import { fetchFilters } from "../../../redux/ipd/inPatientsSlice";
-import { isEmptyRichText } from "../../../utils/utils";
-import { doctorDepartmentRoles } from "../../../redux/ipd/ipdSlice";
-import { useLocation } from "react-router-dom";
-import { useVoiceAiRecordingComplete } from "../../../hooks/useVoiceAiRecordingComplete";
+import useReferralInformationController from "./useReferralInformationController";
+import {
+  getDepartmentOptions,
+  getDoctorOptions,
+  getRelativeOptions,
+  normalizeReferralDate,
+} from "./crossReferralFormHelpers";
 
 const CollapsibleWrapper = createRemoteComponent("CollapsibleWrapper");
 const RichTextEditWrapper = createRemoteComponent("RichTextEditWrapper");
 
 dayjs.extend(customParseFormat);
 
+/* Option label markup (ReferralInformation.jsx at HEAD: <div key={id}>{text}</div>). */
+const withLegacyLabels = (options) =>
+  options.map(({ key, value, labelKey, labelText }) => ({
+    key,
+    value,
+    label: <div key={labelKey}>{labelText}</div>,
+  }));
+
 const ReferralInformation = (props) => {
-  const { isEditable = true, sectionData } = props || {};
-  const { crossReferralFormDetails } = useSelector(
-    (state) => state.crossReferral
-  );
-  const { state } = useLocation();
-  const { patientDetails } = state || {};
-  const { filters } = useSelector((state) => state.inPatients);
-  const { doctorDepartmentRoles: departmentRolesData } = useSelector(
-    (state) => state.ipd
-  );
-  const doctorsList = filters?.doctor || [];
-  const initialValue = useMemo(
-    () =>
-      crossReferralFormDetails?.referralInformation || {
-        relativesInformed: {},
-      },
-    [crossReferralFormDetails?.referralInformation]
-  );
-  const dispatch = useDispatch();
-  const [autoFillTextToAppend, setAutoFillTextToAppend] = useState([]);
-  const [selectedDepartment, setSelectedDepartment] = useState(null);
-  const admittingDoctorId = patientDetails?.doctor?.id;
-  const { submitVoiceAiRecording } = useVoiceAiRecordingComplete({
-    patientId: patientDetails?.details?.id,
-    admissionId: patientDetails?.admissionId,
-  });
-
-  useEffect(() => {
-    dispatch(fetchFilters({ field: "doctor" }));
-    dispatch(doctorDepartmentRoles());
-  }, [dispatch]);
-
-  useEffect(() => {
-    const admittingDoctorId = patientDetails?.doctor?.id;
-    const selectedDoctor = initialValue?.relativesInformed?.informedByDoctor;
-    if (!admittingDoctorId || selectedDoctor) return;
-
-    const matchedDoctor = (doctorsList || []).find((doctor) => {
-      const doctorId =
-        doctor?.id ?? doctor?.doctorId ?? doctor?.um_id ?? doctor?._id;
-      return doctorId && String(doctorId) === String(admittingDoctorId);
-    });
-
-    if (matchedDoctor) {
-      dispatch(
-        setCrossReferralInformationDetails({
-          ...initialValue,
-          relativesInformed: {
-            ...(initialValue?.relativesInformed || {}),
-            informedByDoctor: matchedDoctor,
-          },
-        })
-      );
-    }
-  }, [dispatch, doctorsList, initialValue, patientDetails?.doctor?.id]);
-
-  const handleAIRecordingComplete = (payload, callback) =>
-    submitVoiceAiRecording({
-      payload,
-      schemaKey: "CROSS_REFERRAL.referralInformation.reasonForReferral",
-      previousOutput: initialValue?.reasonForReferral,
-      onSuccess: (updatedData) => {
-        if (!isEmptyRichText(updatedData)) {
-          dispatch(
-            setCrossReferralInformationDetails({
-              ...initialValue,
-              reasonForReferral: updatedData,
-            })
-          );
-        }
-      },
-      callback,
-    });
+  // Behaviour (redux reads, lookups, prefill, Voice AI, field handlers) lives in
+  // useReferralInformationController, shared with the v2 view. Presentation stays here.
+  const {
+    isEditable,
+    sectionData,
+    patientDetails,
+    departmentRolesData,
+    doctorsList,
+    initialValue,
+    autoFillTextToAppend,
+    setAutoFillTextToAppend,
+    selectedDepartment,
+    admittingDoctorId,
+    handleAIRecordingComplete,
+    handleInformedToChange,
+    handleReferringToChange,
+    handleInformedBySearch,
+    handleInformedByChange,
+    handleReferringDepartmentChange,
+    handleInformedTimeChange,
+    handleDateChange,
+    handleReasonChange,
+    handleReasonErase,
+  } = useReferralInformationController(props);
 
   const renderRelativesInformed = (role) => {
     let options = [];
-    options = [
-      {
-        id: 1,
-        role: "Father",
-      },
-      {
-        id: 2,
-        role: "Mother",
-      },
-      {
-        id: 3,
-        role: "Son",
-      },
-      {
-        id: 4,
-        role: "Daughter",
-      },
-      {
-        id: 5,
-        role: "Husband",
-      },
-      {
-        id: 6,
-        role: "Wife",
-      },
-      {
-        id: 7,
-        role: "Relative",
-      },
-    ].map((relative) => ({
-      key: JSON.stringify(relative),
-      value: relative.role,
-      label: <div key={relative.id}>{relative.role}</div>,
-    }));
+    options = withLegacyLabels(getRelativeOptions());
     return (
       <div className="ipdot-st-section">
         <label className="otNotes-label">{role.title}</label>
@@ -141,43 +67,7 @@ const ReferralInformation = (props) => {
           className="autocomplete-custom w-100 popinput inputheight41"
           placeholder={role?.placeholder || "Select Informed to"}
           allowClear
-          onChange={(value, option) => {
-            if (!value) {
-              dispatch(
-                setCrossReferralInformationDetails({
-                  ...initialValue,
-                  relativesInformed: {
-                    ...(initialValue?.relativesInformed || {}),
-                    informedTo: null,
-                  },
-                })
-              );
-              return;
-            }
-
-            try {
-              const parsed = option?.key ? JSON.parse(option.key) : null;
-              dispatch(
-                setCrossReferralInformationDetails({
-                  ...initialValue,
-                  relativesInformed: {
-                    ...(initialValue?.relativesInformed || {}),
-                    informedTo: parsed?.role || value,
-                  },
-                })
-              );
-            } catch (e) {
-              dispatch(
-                setCrossReferralInformationDetails({
-                  ...initialValue,
-                  relativesInformed: {
-                    ...(initialValue?.relativesInformed || {}),
-                    informedTo: value,
-                  },
-                })
-              );
-            }
-          }}
+          onChange={handleInformedToChange}
         />
       </div>
     );
@@ -186,30 +76,14 @@ const ReferralInformation = (props) => {
   const renderSection = (role) => {
     let options = [];
 
-    if (role.id === "referringTo" && selectedDepartment?.doctors) {
-      options = selectedDepartment?.doctors
-        ?.filter(
-          (doctor) =>
-            !admittingDoctorId ||
-            String(doctor.doctorId) !== String(admittingDoctorId)
-        )
-        ?.map((doctor) => ({
-          key: JSON.stringify({
-            id: doctor.doctorId,
-            name: doctor.doctorName,
-            role: doctor.role,
-            speciality: doctor.speciality,
-          }),
-          value: doctor.doctorName,
-          label: <div key={doctor.doctorId}>{doctor.doctorName}</div>,
-        }));
-    } else {
-      options = (doctorsList || []).map((item) => ({
-        key: JSON.stringify(item),
-        value: item.name,
-        label: <div key={item.id}>{item.name}</div>,
-      }));
-    }
+    options = withLegacyLabels(
+      getDoctorOptions({
+        role,
+        selectedDepartment,
+        admittingDoctorId,
+        doctorsList,
+      })
+    );
 
     // Handle referringTo as single selection
     if (role.id === "referringTo") {
@@ -227,33 +101,7 @@ const ReferralInformation = (props) => {
             }
             allowClear
             disabled={!selectedDepartment}
-            onChange={(value, option) => {
-              if (!value) {
-                dispatch(
-                  setCrossReferralInformationDetails({
-                    ...initialValue,
-                    referringTo: null,
-                  })
-                );
-                return;
-              }
-
-              try {
-                const parsed = option?.key ? JSON.parse(option.key) : null;
-                dispatch(
-                  setCrossReferralInformationDetails({
-                    ...initialValue,
-                    referringTo: parsed,
-                  })
-                );
-              } catch (e) {
-                dispatch(
-                  setCrossReferralInformationDetails({
-                    ...initialValue,
-                  })
-                );
-              }
-            }}
+            onChange={handleReferringToChange}
           />
         </div>
       );
@@ -272,53 +120,15 @@ const ReferralInformation = (props) => {
           }
           className="autocomplete-custom w-100 popinput inputheight41"
           placeholder={role?.placeholder || "Select Doctor"}
-          onSearch={(q) =>
-            dispatch(fetchFilters({ field: "doctor", search: q }))
-          }
+          onSearch={handleInformedBySearch}
           allowClear
-          onChange={(value, option) => {
-            if (!value) {
-              dispatch(
-                setCrossReferralInformationDetails({
-                  ...initialValue,
-                  relativesInformed: {
-                    ...(initialValue?.relativesInformed || {}),
-                    informedByDoctor: null,
-                  },
-                })
-              );
-              return;
-            }
-
-            try {
-              const parsed = option?.key ? JSON.parse(option.key) : null;
-              dispatch(
-                setCrossReferralInformationDetails({
-                  ...initialValue,
-                  relativesInformed: {
-                    ...(initialValue?.relativesInformed || {}),
-                    informedByDoctor: parsed,
-                  },
-                })
-              );
-            } catch (e) {
-              dispatch(
-                setCrossReferralInformationDetails({
-                  ...initialValue,
-                })
-              );
-            }
-          }}
+          onChange={handleInformedByChange}
         />
       </div>
     );
   };
   const renderReferringDepartment = (data) => {
-    const options = (departmentRolesData || []).map((item) => ({
-      key: JSON.stringify(item),
-      value: item.department,
-      label: <div key={item.departmentId}>{item.department}</div>,
-    }));
+    const options = withLegacyLabels(getDepartmentOptions(departmentRolesData));
     return (
       <div>
         <label className="otNotes-label">{data?.title}</label>
@@ -330,39 +140,7 @@ const ReferralInformation = (props) => {
           className="autocomplete-custom w-100 popinput inputheight41"
           placeholder={data?.placeholder}
           allowClear
-          onChange={(value, option) => {
-            if (value === undefined || value === null) {
-              setSelectedDepartment(null);
-              dispatch(
-                setCrossReferralInformationDetails({
-                  ...initialValue,
-                  referringDepartment: "",
-                  referringTo: "", // Clear doctor when department is cleared
-                })
-              );
-              return;
-            }
-            try {
-              const parsed = option?.key ? JSON.parse(option.key) : null;
-              setSelectedDepartment(parsed);
-              dispatch(
-                setCrossReferralInformationDetails({
-                  ...initialValue,
-                  referringDepartment: parsed?.department || value,
-                  referringTo: "", // Clear doctor when department changes
-                })
-              );
-            } catch (e) {
-              setSelectedDepartment(null);
-              dispatch(
-                setCrossReferralInformationDetails({
-                  ...initialValue,
-                  referringDepartment: value,
-                  referringTo: "", // Clear doctor when department changes
-                })
-              );
-            }
-          }}
+          onChange={handleReferringDepartmentChange}
         />
       </div>
     );
@@ -381,17 +159,7 @@ const ReferralInformation = (props) => {
               ? dayjs(initialValue.relativesInformed.informedOnTime, timeFormat)
               : null
           }
-          onChange={(time) =>
-            dispatch(
-              setCrossReferralInformationDetails({
-                ...initialValue,
-                relativesInformed: {
-                  ...initialValue?.relativesInformed,
-                  informedOnTime: time ? time.format(timeFormat) : "",
-                },
-              })
-            )
-          }
+          onChange={handleInformedTimeChange}
           suffixIcon={null}
           prefix={<img src={defaultIcons.clockIcon} />}
           allowClear
@@ -423,14 +191,7 @@ const ReferralInformation = (props) => {
         showAutoFill={false}
         containerClass={` ${!isEditable ? "ipd-wrapper-class-readonly" : ""}`}
         opdDate="11 Sep 2025"
-        onChange={(data) =>
-          dispatch(
-            setCrossReferralInformationDetails({
-              ...initialValue,
-              reasonForReferral: data,
-            })
-          )
-        }
+        onChange={handleReasonChange}
         initialValue={
           initialValue?.reasonForReferral
             ? initialValue?.reasonForReferral
@@ -447,9 +208,7 @@ const ReferralInformation = (props) => {
         onSave={() => {
           console.log("save");
         }}
-        onErase={() => {
-          setAutoFillTextToAppend(["clear"]);
-        }}
+        onErase={handleReasonErase}
         onTemplate={() => {
           console.log("template");
         }}
@@ -461,22 +220,8 @@ const ReferralInformation = (props) => {
 
   const renderSurgeryDate = (data) => {
     const dateDisplayFormat = "D MMM YYYY";
-    const normalizeDate = (value) => {
-      if (!value) return "";
-      const formats = [
-        "D MMM YYYY",
-        "Do MMM YYYY",
-        "Do MMMM YYYY",
-        "D MMMM YYYY",
-        "YYYY-MM-DD",
-      ];
-      const parsed = dayjs(value, formats, true);
-      if (parsed.isValid()) return parsed.format(dateDisplayFormat);
-      const fallback = dayjs(value);
-      return fallback.isValid() ? fallback.format(dateDisplayFormat) : "";
-    };
 
-    const normalizedReferralDate = normalizeDate(initialValue?.[data?.id]);
+    const normalizedReferralDate = normalizeReferralDate(initialValue?.[data?.id]);
     const isRelative = data?.id === "informedOnDate";
     return (
       <div>
@@ -496,25 +241,7 @@ const ReferralInformation = (props) => {
               ? dayjs(normalizedReferralDate, dateDisplayFormat)
               : null
           }
-          onChange={(date) =>
-            dispatch(
-              setCrossReferralInformationDetails({
-                ...initialValue,
-                ...(isRelative
-                  ? {
-                      relativesInformed: {
-                        ...initialValue?.relativesInformed,
-                        informedOnDate: date
-                          ? date.format(dateDisplayFormat)
-                          : "",
-                      },
-                    }
-                  : {
-                      [data?.id]: date ? date.format(dateDisplayFormat) : "",
-                    }),
-              })
-            )
-          }
+          onChange={(date) => handleDateChange(data, date)}
           suffixIcon={null}
           prefix={<img src={defaultIcons.calendarPlainIcon} />}
           allowClear
@@ -594,7 +321,7 @@ const ReferralInformation = (props) => {
             .map((field) => {
               if (!field.children) return null;
               return (
-                <>
+                <React.Fragment key={field.id}>
                   <div className="surgery-details-second-row-title">
                     {field.title}
                   </div>
@@ -603,7 +330,7 @@ const ReferralInformation = (props) => {
                       <div key={child.id}>{renderFieldById(child)}</div>
                     ))}
                   </div>
-                </>
+                </React.Fragment>
               );
             })}
         </div>

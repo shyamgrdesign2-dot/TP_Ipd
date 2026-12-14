@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useEffect } from "react";
 import { Modal, Input, Button } from "antd";
-import { defaultIcons } from "../../../../assets/images/icons";
+import popupStyles from "../../presentation/IpdPopup.module.scss";
+import { TPIcon } from "@dhspl-tatvacare/tesseract-ui";
 import "./AddWardModal.scss";
 
 const MAX_WARD_NAME_LENGTH = 40;
@@ -78,13 +79,10 @@ const AddWardModal = ({
       onCancel={handleCancel}
       centered
       closeIcon={
-        <img
-          src={defaultIcons.crossIconBlackBg}
-          alt="Close"
-          className="add-ward-modal-close-icon"
-        />
+        <TPIcon name="close-square" variant="bold" size={24} />
       }
       footer={null}
+      rootClassName={popupStyles.scope}
       className="add-ward-modal"
       width={555}
       destroyOnClose

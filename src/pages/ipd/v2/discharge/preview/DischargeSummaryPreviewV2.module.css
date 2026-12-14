@@ -1,0 +1,61 @@
+/* Discharge Summary workspace tab (v2). No outer box: the cards inside carry their own frame.
+   The shell scroll region already reserves the floating toolbar clearance; the extra bottom
+   padding keeps the last page clear of the glass toolbar (SPEC 17.10). */
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v2-space);
+  width: 100%;
+  min-width: 0;
+  margin: 0 auto;
+  padding: var(--v2-space) var(--v2-space) 96px;
+  box-sizing: border-box;
+}
+
+/* Written view: the handwritten viewer fills the region below the notice. */
+.written {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.writtenNotice {
+  padding: var(--v2-space) var(--v2-space) 0;
+}
+
+.writtenBody {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Typed view: the production preview, unchanged, inside the v2 card. Only the outer gutter is
+   ours; the legacy container keeps its own height and inner scrolling (tracker + PDF pane). */
+.legacy {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  padding: var(--v2-space);
+  box-sizing: border-box;
+}
+
+.legacyNotice {
+  margin-bottom: var(--v2-space);
+}
+
+/* Day-wise Diagnosis Comparison card above the legacy tracker + PDF pages (12px below it, the
+   legacy table's own margin). An empty ScopeRoot (no rows) takes no space. */
+.dayWise {
+  margin-bottom: var(--tesseract-space-3);
+}
+
+.dayWise:empty {
+  display: none;
+}

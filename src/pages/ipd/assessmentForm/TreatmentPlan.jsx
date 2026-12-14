@@ -1,141 +1,32 @@
-import React, { useState, useCallback } from "react";
+import React from "react";
 import { createRemoteComponent } from "../../../shared/remoteComponents";
 import { defaultIcons as assessmentsIcons } from "../../../assets/images/assessmentIcons/index";
-import { useDispatch, useSelector } from "react-redux";
-import { setTreatmentPlanData } from "../../../redux/ipd/assessmentsFormSlice";
 import { isEmptyRichText } from "../../../utils/utils";
-import { useTemplateManagement } from "../../../hooks/useTemplateManagement";
-import { useLocation } from "react-router-dom";
 import { defaultIcons } from "../../../assets/images/icons";
-import { useVoiceAiRecordingComplete } from "../../../hooks/useVoiceAiRecordingComplete";
+import useTreatmentPlanController from "./useTreatmentPlanController";
 
 const CollapsibleWrapper = createRemoteComponent("CollapsibleWrapper");
 const RichTextEditWrapper = createRemoteComponent("RichTextEditWrapper");
 
 const TreatmentPlan = (props) => {
-  const { isEditable = true, sectionData } = props || {};
-  const { treatmentPlanData = {} } = useSelector((state) => state.assessment);
-
-  const dispatch = useDispatch();
-  const { state } = useLocation();
-  const { patientDetails } = state || {};
-
-  const [autoFillTextToAppend, setAutoFillTextToAppend] = useState([]);
-  const [
+  const {
+    isEditable,
+    sectionData,
+    treatmentPlanData,
+    autoFillTextToAppend,
+    setAutoFillTextToAppend,
     autoFillTextToAppendPreventiveActions,
     setAutoFillTextToAppendPreventiveActions,
-  ] = useState([]);
-  const [
     autoFillTextToAppendDesiredOutcome,
     setAutoFillTextToAppendDesiredOutcome,
-  ] = useState([]);
-  const { submitVoiceAiRecording } = useVoiceAiRecordingComplete({
-    patientId: patientDetails?.details?.id,
-    admissionId: patientDetails?.admissionId,
-  });
-
-  const handleOthersChange = (data, key) => {
-    dispatch(setTreatmentPlanData({ ...treatmentPlanData, [key]: data }));
-  };
-
-  const doctorId = patientDetails?.doctor?.id || null;
-
-  const getFieldValue = useCallback(
-    (key) => {
-      const value = treatmentPlanData?.[key];
-      if (isEmptyRichText(value)) {
-        return [
-          {
-            type: "paragraph",
-            children: [{ text: "" }],
-          },
-        ];
-      }
-      return value;
-    },
-    [treatmentPlanData]
-  );
-
-  const usePlanTemplate = (moduleName, key) =>
-    useTemplateManagement({
-      moduleName,
-      templateSite: "ipd",
-      doctorId,
-      isEditable,
-      moduleType: "richText",
-      getCurrentValue: useCallback(
-        () => getFieldValue(key),
-        [getFieldValue, key]
-      ),
-      onValueChange: useCallback(
-        (data) => {
-          dispatch(setTreatmentPlanData({ ...treatmentPlanData, [key]: data }));
-        },
-        [dispatch, treatmentPlanData, key]
-      ),
-    });
-
-  const immediateManagementTemplate = usePlanTemplate(
-    "immediateManagement",
-    "immediateManagement"
-  );
-  const desiredOutcomeTemplate = usePlanTemplate(
-    "monitoringPlan",
-    "desiredOutcome"
-  );
-  const preventiveActionsTemplate = usePlanTemplate(
-    "preventiveActions",
-    "preventiveActions"
-  );
-  const handleAIRecordingCompleteImmediateManagement = useCallback(
-    (payload, callback) =>
-      submitVoiceAiRecording({
-        payload,
-        schemaKey: "ASSESSMENTS.treatmentPlan.immediateManagement",
-        previousOutput: treatmentPlanData?.immediateManagement,
-        onSuccess: (updatedData) => {
-          if (!isEmptyRichText(updatedData)) {
-            handleOthersChange(updatedData, "immediateManagement")
-          }
-        },
-        callback,
-      }),
-    [submitVoiceAiRecording, treatmentPlanData]
-  );
-
-  const handleAIRecordingCompletePreventiveActions = useCallback(
-    (payload, callback) =>
-      submitVoiceAiRecording({
-        payload,
-        schemaKey: "ASSESSMENTS.treatmentPlan.preventiveActions",
-        previousOutput: treatmentPlanData?.preventiveActions,
-        onSuccess: (updatedData) => {
-          if (!isEmptyRichText(updatedData)) {
-            handleOthersChange(updatedData, "preventiveActions")
-
-          }
-        },
-        callback,
-      }),
-    [submitVoiceAiRecording, treatmentPlanData]
-  );
-
-  const handleAIRecordingCompleteDesiredOutcome = useCallback(
-    (payload, callback) =>
-      submitVoiceAiRecording({
-        payload,
-        schemaKey: "ASSESSMENTS.treatmentPlan.desiredOutcome",
-        previousOutput: treatmentPlanData?.desiredOutcome,
-        onSuccess: (updatedData) => {
-          if (!isEmptyRichText(updatedData)) {
-            handleOthersChange(updatedData, "desiredOutcome")
-
-          }
-        },
-        callback,
-      }),
-    [submitVoiceAiRecording, treatmentPlanData]
-  );
+    handleOthersChange,
+    immediateManagementTemplate,
+    desiredOutcomeTemplate,
+    preventiveActionsTemplate,
+    handleAIRecordingCompleteImmediateManagement,
+    handleAIRecordingCompletePreventiveActions,
+    handleAIRecordingCompleteDesiredOutcome,
+  } = useTreatmentPlanController(props);
 
   const renderChildren = () => {
     return sectionData?.children?.map((item) => {

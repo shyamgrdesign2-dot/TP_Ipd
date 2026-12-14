@@ -1,0 +1,25 @@
+/* Filled By: the author as a read-only value on the same baseline as the date / time inputs. */
+.person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tesseract-space-1) var(--tesseract-space-2);
+  min-height: var(--v2-control-h, var(--tesseract-size-40));
+  margin: 0;
+}
+
+.name {
+  font-size: var(--v2-value-size, var(--tesseract-text-body-sm));
+  line-height: var(--v2-value-lh, var(--tesseract-text-body-sm-lh));
+  font-weight: var(--tesseract-weight-medium);
+  color: var(--v2-fg-value, var(--tesseract-slate-800)) !important;
+  overflow-wrap: anywhere;
+}
+
+.role {
+  padding-left: var(--tesseract-space-2);
+  border-left: 1px solid var(--tesseract-slate-200);
+  font-size: var(--v2-meta-size, var(--tesseract-text-caption));
+  line-height: var(--v2-meta-lh, var(--tesseract-text-caption-lh));
+  color: var(--v2-fg-meta, var(--tesseract-slate-600)) !important;
+}

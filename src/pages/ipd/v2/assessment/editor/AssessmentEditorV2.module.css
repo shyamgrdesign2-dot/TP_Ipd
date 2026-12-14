@@ -1,0 +1,22 @@
+/* v2 Admission Assessment editor page. The frame (DS Header, section rail, the one scroll owner,
+   the "Being filled by" strip) is the kit EditorShell; only the form column lives here. */
+
+/* Before the form opens: the empty v2 scope that hosts the drawer and back dialog. */
+.page {
+  min-height: 100%;
+  background: var(--tesseract-bg-page);
+}
+
+.form {
+  width: 100%;
+  /* Full width at every size (owner, 07-Dec-2026: forms must use the available space). */
+  margin-inline: auto;
+}
+
+.footer {
+  min-width: 0;
+}
+
+.footer:empty {
+  display: none;
+}

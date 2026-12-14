@@ -11,6 +11,7 @@ import { isMobile } from "react-device-detect";
 import { EyeInvisibleOutlined } from "@ant-design/icons";
 import { getUtmParams } from "../../../components/userOnboarding/services/userDataService";
 import { detectOperatingSystem } from "../../../utils/utils";
+import { buildCentralAuthRedirectUrl } from "../../../utils/authRedirect";
 
 
 const VerifyPassword = ({ onViewChange, mobileNumber }) => {
@@ -60,9 +61,10 @@ const VerifyPassword = ({ onViewChange, mobileNumber }) => {
             localStorage.removeItem("isLoginFlow");
             localStorage.removeItem("isUserExists");
 
-            const updatedSsoUrl = isMobile
-              ? `${ssoUrl}&device_type=mobile`
-              : `${ssoUrl}&device_type=desktop`;
+            const updatedSsoUrl = buildCentralAuthRedirectUrl(
+              ssoUrl,
+              isMobile ? "mobile" : "desktop"
+            );
 
             window.location.href = updatedSsoUrl;
             return;

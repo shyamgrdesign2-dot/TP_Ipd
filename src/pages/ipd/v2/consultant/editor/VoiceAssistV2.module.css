@@ -1,0 +1,63 @@
+/* AI dock: fixed bottom right, lifted above the sticky Save bar (SPEC.md 5: nothing covers the
+   primary action). Same stacking level as the legacy wrapper (1000). Launcher first, then the
+   Progress Summary pill (legacy floating-bottom-row order). */
+.dock {
+  position: fixed;
+  right: var(--tesseract-space-6);
+  bottom: calc(var(--cn-foot-h, var(--tesseract-space-16)) + var(--tesseract-space-4));
+  z-index: 1000;
+  display: flex;
+  flex-wrap: wrap-reverse;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: var(--tesseract-space-3);
+  width: fit-content;
+  max-width: calc(100vw - var(--tesseract-space-8));
+  pointer-events: auto;
+}
+
+.launcher {
+  display: flex;
+  min-width: 0;
+}
+
+/* Progress Summary: the AI entry point stays violet (owner: AI panels are violet). */
+.summary {
+  border-color: var(--tesseract-violet-200) !important;
+  border-radius: var(--tesseract-radius-full) !important;
+  background: var(--tesseract-violet-50) !important;
+  color: var(--tesseract-violet-700) !important;
+}
+
+@media (hover: hover) {
+  .summary:hover {
+    border-color: var(--tesseract-violet-300) !important;
+    background: var(--tesseract-violet-100) !important;
+  }
+}
+
+.summary:focus-visible {
+  outline: 2px solid var(--tesseract-border-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+  .dock {
+    right: var(--tesseract-space-4);
+  }
+}
+
+@media (max-width: 480px) {
+  .dock {
+    right: var(--tesseract-space-3);
+  }
+}
+
+/* Scrim while a voice / Snap Rx panel is open (legacy agent-alex-voice-overlay). */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: var(--tesseract-slate-900);
+  opacity: 0.45;
+}

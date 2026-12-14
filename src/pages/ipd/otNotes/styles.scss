@@ -142,7 +142,7 @@
   }
 }
 
-.patient-details-container {
+.patient-details-container:has(.ipd-ot-notes-section-container) {
   .add-cta-container {
     margin-top: -10px !important;
   }

@@ -1,0 +1,51 @@
+/* OT note body (v2): Surgery Team members as "Role: Name" facts on one wrapping line, split by a
+   thin vertical divider (the record-card facts rule: label and value the same size and weight,
+   label secondary with a colon, value heading colour). No boxed chips. */
+.team {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--tesseract-space-2) 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.member {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--tesseract-space-1);
+  min-width: 0;
+  max-width: 100%;
+  padding-right: var(--tesseract-space-3);
+  margin-right: var(--tesseract-space-3);
+  border-right: 1px solid var(--tesseract-slate-200);
+}
+
+.member:last-child {
+  padding-right: 0;
+  margin-right: 0;
+  border-right: 0;
+}
+
+.memberLabel,
+.memberName {
+  font-size: var(--tesseract-text-body-sm);
+  line-height: var(--tesseract-text-body-sm-lh, 20px);
+  font-weight: var(--tesseract-weight-regular);
+}
+
+.memberLabel {
+  flex-shrink: 0;
+  color: var(--tesseract-fg-secondary) !important;
+}
+
+.memberLabel::after {
+  content: ":";
+}
+
+.memberName {
+  color: var(--tesseract-fg-heading) !important;
+  overflow-wrap: anywhere;
+}

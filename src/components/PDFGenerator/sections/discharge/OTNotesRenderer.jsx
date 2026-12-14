@@ -17,6 +17,33 @@ import FilledByCard from "../../components/FilledByCard";
 import { isValidMongoId } from "../../../../utils/utils";
 import CustomModuleRenderer from "../../components/CustomModuleRenderer";
 import { Text } from "../../components/MultilingualText";
+import { renderWrittenNotePages } from "../../components/WrittenNotePages";
+import { renderDigitizedDynamicSections } from "../../components/DigitizedDynamicSections";
+
+const isLoadableImageSrc = (src) =>
+  typeof src === "string" && /^(https?:\/\/|data:image\/|blob:)/i.test(src);
+
+/** Typed OT uses string[]; digitize review often stores a plain string. */
+const formatProcedureName = (procedureName) => {
+  if (procedureName == null || procedureName === "") return "";
+  if (Array.isArray(procedureName)) {
+    return procedureName
+      .flat(Infinity)
+      .map((item) =>
+        typeof item === "string"
+          ? item.trim()
+          : item && typeof item === "object"
+            ? String(item.name || item.title || "").trim()
+            : ""
+      )
+      .filter(Boolean)
+      .join(", ");
+  }
+  if (typeof procedureName === "object") {
+    return String(procedureName.name || procedureName.title || "").trim();
+  }
+  return String(procedureName).trim();
+};
 
 const styles = StyleSheet.create({
   sectionContainer: {
@@ -266,6 +293,8 @@ const renderSurgeryDetails = (data, formatSettings) => {
       <View style={styles.contentContainer}>
         {subsections.map((subSection) => {
           if (subSection.id === "procedureName") {
+            const procedureText = formatProcedureName(procedureName);
+            if (!procedureText) return null;
             return (
               <View style={styles.bulletItem}>
                 <Text style={[styles.bullet]}>•</Text>
@@ -273,7 +302,7 @@ const renderSurgeryDetails = (data, formatSettings) => {
                   <Text style={styles.itemLabel}>{subSection.label}:</Text>
                   <Text style={styles.regularText}>
                     {" "}
-                    {procedureName.join(", ")}
+                    {procedureText}
                   </Text>
                 </Text>
               </View>
@@ -364,10 +393,14 @@ const renderSurgeryTeam = (data, formatSettings) => {
         const value = surgeryTeam?.[id];
         const valueText = Array.isArray(value)
           ? value
-              .map((item) => item.name)
+              .map((item) =>
+                typeof item === "string" ? item : item?.name || ""
+              )
               .filter(Boolean)
               .join(", ")
-          : value;
+          : typeof value === "string"
+            ? value
+            : value?.name || value;
         if (!valueText) return null;
         return (
           <View style={styles.bulletItem}>
@@ -391,7 +424,47 @@ export const renderOTNotes = (data, formatSettings) => {
   const sortedSections = getAllVisibleSections(formatSettings || null);
   if (!data || !formatSettings) return [];
 
-  const allSections = data.map((note, noteIndex) => {
+  const allSections = data.flatMap((note, noteIndex) => {
+    const otBag = note?.otNotes || {};
+    if (
+      otBag?.isWritten &&
+      Array.isArray(otBag.writtenPageUrls) &&
+      otBag.writtenPageUrls.some(isLoadableImageSrc)
+    ) {
+      const surgeryFirst = [
+        renderSurgeryDetails(note, formatSettings),
+        renderSurgeryTeam(note, formatSettings),
+      ].filter(Boolean);
+      return [
+        ...surgeryFirst,
+        ...(renderWrittenNotePages({
+          noteId: note._id,
+          noteIndex,
+          filledBy: note.createdByName,
+          filledOn: otBag.date || note.createdAt,
+          pageUrls: otBag.writtenPageUrls,
+        }) || []),
+      ];
+    }
+
+    // Digitized write-form OT: print every filled reviewedData section
+    // (Presco fields are dynamic; typed section ids alone miss most of them).
+    if (otBag?.isDigitized) {
+      const dynamic = renderDigitizedDynamicSections(
+        otBag,
+        `ot-${note._id || noteIndex}`
+      );
+      return [
+        <View key={note._id || noteIndex}>
+          <FilledByCard
+            filledBy={note.createdByName}
+            filledOn={note.createdAt || otBag.date}
+          />
+          {dynamic}
+        </View>,
+      ];
+    }
+
     const sectionRenderers = {
       surgeryDetails: () => renderSurgeryDetails(note, formatSettings),
       surgeryTeam: () => renderSurgeryTeam(note, formatSettings),
@@ -401,7 +474,7 @@ export const renderOTNotes = (data, formatSettings) => {
       postOperativeNotes: () => renderPostOperativeNotes(note, formatSettings),
     };
 
-    // Render sections in order
+    // Typed OT: render sections in format-settings order.
     const sections = sortedSections
       .map((section) => {
         const renderer = sectionRenderers[section.id];
@@ -411,17 +484,18 @@ export const renderOTNotes = (data, formatSettings) => {
         if (renderer) {
           return renderer();
         }
-        return <Text>{""}</Text>;
+        // Skip unknown visible sections — empty Text stubs inflate blank pages.
+        return null;
       })
       .filter(Boolean);
 
-    return (
+    return [
       <View key={note._id || noteIndex}>
         <FilledByCard filledBy={note.createdByName} filledOn={note.createdAt} />
         {/* Content */}
         {sections}
-      </View>
-    );
+      </View>,
+    ];
   });
   return allSections;
 };

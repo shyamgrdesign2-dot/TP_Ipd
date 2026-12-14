@@ -1,0 +1,54 @@
+// Explicit opt-in for IPD-owned portals. Never style global Ant popup classes.
+@media screen {
+  .scope {
+    --tesseract-font-body: "IPD Tesseract Inter", system-ui, sans-serif;
+    --tesseract-font-heading: "IPD Tesseract Mulish", system-ui, sans-serif;
+    font-family: var(--tesseract-font-body) !important;
+
+    :where(div, span, p, label, input, button, a, td, th, textarea, strong, b):not([class^="icon-"], [contenteditable], [contenteditable] *) {
+      font-family: var(--tesseract-font-body) !important;
+      font-size: var(--tesseract-text-body-sm) !important;
+      line-height: var(--tesseract-text-body-sm-lh) !important;
+      font-weight: var(--tesseract-weight-regular) !important;
+    }
+
+    :global(.ant-modal-title), :global(.ant-drawer-title),
+    :global(.filter-drawer-title), :global(.emb-option__title) {
+      font-family: var(--tesseract-font-heading) !important;
+      font-weight: var(--tesseract-weight-medium) !important;
+    }
+
+    :global(.more-actions-menu-item), :global(.ant-select-item-option),
+    :global(.emb-menu__item) {
+      min-height: calc(var(--tesseract-size-42) + var(--tesseract-space-0-5));
+    }
+
+    :global(.ant-btn-primary:not(.ant-btn-dangerous)) {
+      background: var(--tesseract-blue-500);
+      border-color: var(--tesseract-blue-500);
+      box-shadow: none;
+    }
+  }
+}
+
+@media screen {
+  .scope {
+    button[data-variant="solid"][data-theme="primary"]:not([data-surface="dark"]), :global(.ant-btn-primary) {
+      color: var(--tesseract-slate-0) !important;
+      span, [data-tp-icon] { color: inherit !important; }
+    }
+    :global(.filter-actions) :global(.apply-filter) { background: var(--tesseract-blue-500) !important; }
+    :global(.clear-filter) { color: var(--tesseract-fg-error) !important; span { color: inherit !important; } }
+    :global(.filter-select.filter-active) { border-color: transparent !important; }
+  }
+}
+
+@media screen {
+ // Explicit specificity boundary against deeply nested legacy important color rules.
+ .scope.scope.scope.scope {
+   button[data-variant="solid"][data-theme="primary"]:not([data-surface="dark"]) span { color: var(--tesseract-slate-0) !important; }
+   :global(.clear-filter), :global(.clear-filter) span { color: var(--tesseract-error-500) !important; }
+   [data-ipd-filter-chip] { border: 0 !important; box-shadow: none !important; color: var(--tesseract-fg-link) !important; background: var(--tesseract-bg-brand-soft) !important; }
+   :global(.patientProfile), :global(.patientProfile) span { color: var(--tesseract-slate-700) !important; }
+ }
+}

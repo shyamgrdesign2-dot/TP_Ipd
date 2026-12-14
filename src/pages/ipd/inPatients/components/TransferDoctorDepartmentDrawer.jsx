@@ -2,23 +2,41 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Button, Drawer, Select, message } from "antd";
 import { useDispatch, useSelector } from "react-redux";
 import {
-  doctorDepartmentRoles,
-  transferDepartmentDoctor,
+  createCrossConsultation,
+  fetchTransferDepartments,
+  fetchTransferEmployees,
+  fetchTransferSpecialities,
 } from "../../../../redux/ipd/ipdSlice";
 import "./TransferDoctorDepartmentDrawer.scss";
+import { Button as TesseractButton, TPIcon } from "@dhspl-tatvacare/tesseract-ui";
+import { withDr } from "../../presentation/ipdNames";
+import popupStyles from "../../presentation/IpdPopup.module.scss";
+import styles from "./ListDrawer.module.scss";
+
+const getPagedContent = (response) => {
+  if (Array.isArray(response?.content)) return response.content;
+  if (Array.isArray(response?.data?.content)) return response.data.content;
+  if (Array.isArray(response)) return response;
+  return [];
+};
+
+const getEmployees = (response) => {
+  if (Array.isArray(response?.employees)) return response.employees;
+  if (Array.isArray(response?.data?.employees)) return response.data.employees;
+  if (Array.isArray(response)) return response;
+  return [];
+};
 
 const TransferDoctorDepartmentDrawer = ({
   open,
   onClose,
   patientData,
-  onSuccess,
 }) => {
   const dispatch = useDispatch();
-  const { doctorDepartmentRoles: deptRoles, loading } = useSelector(
-    (state) => state.ipd
-  );
+  const { transferMasters = {} } = useSelector((state) => state.ipd);
 
   const [selectedDepartmentId, setSelectedDepartmentId] = useState(null);
+  const [selectedSpecialityCode, setSelectedSpecialityCode] = useState(null);
   const [selectedDoctorId, setSelectedDoctorId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -27,99 +45,126 @@ const TransferDoctorDepartmentDrawer = ({
   const currentDoctorId = patientData?.doctor?.id;
 
   const departments = useMemo(() => {
-    if (Array.isArray(deptRoles?.data)) return deptRoles.data;
-    if (Array.isArray(deptRoles)) return deptRoles;
-    return [];
-  }, [deptRoles]);
+    return getPagedContent(transferMasters?.departments);
+  }, [transferMasters?.departments]);
+
+  const specialities = useMemo(() => {
+    if (!selectedDepartmentId) return [];
+    return getPagedContent(
+      transferMasters?.specialitiesByDepartment?.[selectedDepartmentId]
+    );
+  }, [selectedDepartmentId, transferMasters?.specialitiesByDepartment]);
+
+  const doctorsBySpeciality = useMemo(() => {
+    if (!selectedSpecialityCode) return [];
+    return getEmployees(
+      transferMasters?.employeesBySpeciality?.[selectedSpecialityCode]
+    );
+  }, [selectedSpecialityCode, transferMasters?.employeesBySpeciality]);
+
+  const selectedDepartment = useMemo(() => {
+    return departments.find(
+      (d) => d?.deptId?.toString() === selectedDepartmentId?.toString()
+    );
+  }, [departments, selectedDepartmentId]);
+
+  const selectedSpeciality = useMemo(() => {
+    return specialities.find(
+      (s) => s?.code?.toString() === selectedSpecialityCode?.toString()
+    );
+  }, [specialities, selectedSpecialityCode]);
+
+  const selectedDoctor = useMemo(() => {
+    return doctorsBySpeciality.find(
+      (doc) => doc?.employeeId?.toString() === selectedDoctorId?.toString()
+    );
+  }, [doctorsBySpeciality, selectedDoctorId]);
 
   useEffect(() => {
     if (open && (!departments || departments.length === 0)) {
-      dispatch(doctorDepartmentRoles());
+      dispatch(fetchTransferDepartments());
     }
   }, [open, departments, dispatch]);
 
   useEffect(() => {
+    if (!open || !selectedDepartmentId) return;
+    if (!transferMasters?.specialitiesByDepartment?.[selectedDepartmentId]) {
+      dispatch(fetchTransferSpecialities({ departmentId: selectedDepartmentId }));
+    }
+  }, [
+    open,
+    selectedDepartmentId,
+    transferMasters?.specialitiesByDepartment,
+    dispatch,
+  ]);
+
+  useEffect(() => {
+    if (!open || !selectedSpecialityCode) return;
+    if (!transferMasters?.employeesBySpeciality?.[selectedSpecialityCode]) {
+      dispatch(fetchTransferEmployees({ speciality: selectedSpecialityCode }));
+    }
+  }, [
+    open,
+    selectedSpecialityCode,
+    transferMasters?.employeesBySpeciality,
+    dispatch,
+  ]);
+
+  useEffect(() => {
     if (!open) {
       setSelectedDepartmentId(null);
+      setSelectedSpecialityCode(null);
       setSelectedDoctorId(null);
       setSubmitting(false);
-    } else if (open && departments.length > 0) {
-      // preselect current department/doctor if available in the list
-      const dpIdFromPatient =
-        patientData?.departmentId ||
-        patientData?.department_id ||
-        patientData?.dpId ||
-        patientData?.dp_id;
-      const doctorIdFromPatient =
-        patientData?.doctorId ||
-        patientData?.doctor_id ||
-        patientData?.umId ||
-        patientData?.um_id;
-
-      if (dpIdFromPatient) {
-        setSelectedDepartmentId(dpIdFromPatient);
-        if (doctorIdFromPatient) {
-          setSelectedDoctorId(doctorIdFromPatient);
-        } else {
-          setSelectedDoctorId(null);
-        }
-      }
     }
-  }, [open, departments, patientData]);
-
-  const doctorsByDepartment = useMemo(() => {
-    if (!selectedDepartmentId || !departments) return [];
-    const foundDept = departments.find(
-      (d) => d?.departmentId?.toString() === selectedDepartmentId?.toString()
-    );
-    return foundDept?.doctors || [];
-  }, [selectedDepartmentId, departments]);
+  }, [open]);
 
   const admissionId =
     patientData?.admissionId ||
     patientData?.admission_id ||
     patientData?.admission?.id ||
     patientData?._id;
-  const patientId = patientData?._id || patientData?.id;
 
   const handleSave = async () => {
-    if (!selectedDepartmentId || !selectedDoctorId || !admissionId) return;
+    if (
+      !selectedDepartmentId ||
+      !selectedSpecialityCode ||
+      !selectedDoctorId ||
+      !admissionId
+    ) {
+      return;
+    }
+    if (!selectedDoctor?.empNo || !selectedSpeciality?.id) {
+      message.warning("Selected doctor or speciality details are incomplete");
+      return;
+    }
     setSubmitting(true);
     try {
+      const payload = {
+        admissionId: admissionId?.toString(),
+        referredDoctorEmpNo: selectedDoctor?.empNo,
+        referredDepartmentId: selectedDepartmentId?.toString(),
+        referredSpecialityId: selectedSpeciality?.id?.toString(),
+        referredSpecialityCode: selectedSpecialityCode,
+        referredSpecialityLabel: selectedSpeciality?.speciality,
+        priorityCode: "STAT",
+      };
       const res = await dispatch(
-        transferDepartmentDoctor({
-          dpId: selectedDepartmentId,
-          umId: selectedDoctorId,
-          admissionId,
-        })
+        createCrossConsultation(payload)
       );
 
       if (res?.payload?.status === 400) {
         message.warning(
-          res?.payload?.data?.message || "Unable to transfer doctor/department"
+          res?.payload?.data?.message || "Unable to Cross Consult"
         );
       } else if (res?.error) {
         message.error(
           res?.error?.message ||
             res?.payload?.message ||
-            "Unable to transfer doctor/department"
+            "Unable to Cross Consult"
         );
       } else {
-        message.success("Patient's admitting doctor/department changed successfully");
-        const selectedDepartment = departments.find(
-          (d) =>
-            d?.departmentId?.toString() === selectedDepartmentId?.toString()
-        );
-        const selectedDoctor = doctorsByDepartment.find(
-          (doc) => doc?.doctorId?.toString() === selectedDoctorId?.toString()
-        );
-        onSuccess?.({
-          patientId,
-          departmentId: selectedDepartmentId,
-          departmentName: selectedDepartment?.department,
-          doctorId: selectedDoctorId,
-          doctorName: selectedDoctor?.doctorName,
-        });
+        message.success("Cross consultation request created successfully");
         onClose?.();
       }
     } finally {
@@ -128,22 +173,29 @@ const TransferDoctorDepartmentDrawer = ({
   };
 
   const isSaveDisabled =
-    !selectedDepartmentId || !selectedDoctorId || !admissionId || submitting;
+    !selectedDepartmentId ||
+    !selectedSpecialityCode ||
+    !selectedDoctorId ||
+    !selectedDoctor?.empNo ||
+    !selectedSpeciality?.id ||
+    !admissionId ||
+    submitting;
 
   return (
     <Drawer
       open={open}
-      width={720}
+      width="min(720px, 100vw)"
       onClose={onClose}
       closeIcon={false}
       destroyOnClose
-      className="transfer-doctor-department-drawer"
+      rootClassName={popupStyles.scope}
+      className={`transfer-doctor-department-drawer ${styles.drawer}`}
     >
       <div className="drawer-header">
         <div className="header-left">
-          <i className="icon-right cursor-pointer" onClick={onClose}></i>
-          <span className="header-title">Transfer Doctor/Department</span>
+          <span className="header-title">Cross Consultation</span>
         </div>
+        <div className={styles.actions}>
         <Button
           type="primary"
           onClick={handleSave}
@@ -152,6 +204,9 @@ const TransferDoctorDepartmentDrawer = ({
         >
           Save
         </Button>
+          <TesseractButton variant="ghost" theme="neutral" size="sm" className={styles.close} aria-label="Close" title="Close"
+            icon={<TPIcon name="close-square" variant="bold" size={24} />} onClick={onClose} />
+        </div>
       </div>
 
       <div className="drawer-body">
@@ -162,7 +217,7 @@ const TransferDoctorDepartmentDrawer = ({
           </div>
           <div className="info-block">
             <p className="label">Current Admitted Doctor</p>
-            <div className="value-box">{currentDoctor || "-"}</div>
+            <div className="value-box">{withDr(currentDoctor)}</div>
           </div>
         </div>
 
@@ -171,42 +226,70 @@ const TransferDoctorDepartmentDrawer = ({
         </div>
 
         <div className="field-block">
-          <p className="label">Select Department</p>
+          <p className="label">Select Department <span className={styles.required}>*</span></p>
           <Select
+            aria-label="Select Department"
+            aria-required="true"
             placeholder="Search & Select by Department name"
             showSearch
             optionFilterProp="label"
             value={selectedDepartmentId}
             onChange={(value) => {
               setSelectedDepartmentId(value);
+              setSelectedSpecialityCode(null);
               setSelectedDoctorId(null);
             }}
-            loading={loading}
+            loading={transferMasters?.loadingDepartments}
             className="wide-select"
             options={(departments || []).map((d) => ({
-              value: d?.departmentId,
-              label: d?.department,
+              value: d?.deptId,
+              label: d?.deptName,
             }))}
           />
         </div>
 
         <div className="field-block">
-          <p className="label">Select Doctor</p>
+          <p className="label">Select Speciality <span className={styles.required}>*</span></p>
           <Select
+            aria-label="Select Speciality"
+            aria-required="true"
+            placeholder="Search & Select by Speciality name"
+            showSearch
+            optionFilterProp="label"
+            value={selectedSpecialityCode}
+            onChange={(value) => {
+              setSelectedSpecialityCode(value);
+              setSelectedDoctorId(null);
+            }}
+            loading={transferMasters?.loadingSpecialities}
+            className="wide-select"
+            disabled={!selectedDepartmentId}
+            options={specialities.map((speciality) => ({
+              value: speciality?.code,
+              label: speciality?.speciality,
+            }))}
+          />
+        </div>
+
+        <div className="field-block">
+          <p className="label">Select Doctor <span className={styles.required}>*</span></p>
+          <Select
+            aria-label="Select Doctor"
+            aria-required="true"
             placeholder="Search & Select by Doctor name"
             showSearch
             optionFilterProp="label"
             value={selectedDoctorId}
             onChange={(value) => setSelectedDoctorId(value)}
-            loading={loading}
+            loading={transferMasters?.loadingEmployees}
             className="wide-select"
-            disabled={!selectedDepartmentId}
-            options={doctorsByDepartment.map((doc) => {
-              const docId = doc?.doctorId;
+            disabled={!selectedSpecialityCode}
+            options={doctorsBySpeciality.map((doc) => {
+              const docId = doc?.employeeId;
               const isCurrent =
                 currentDoctorId &&
                 currentDoctorId?.toString() === docId?.toString();
-              const baseLabel = doc?.doctorName;
+              const baseLabel = withDr(doc?.empFullName);
               return {
                 value: docId,
                 label: isCurrent ? `${baseLabel} (Current Doctor)` : baseLabel,

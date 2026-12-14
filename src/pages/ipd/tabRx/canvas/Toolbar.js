@@ -197,6 +197,7 @@ const Toolbar = ({
       <button
         type="button"
         className="tab-rx-toolbar minimized-button"
+        aria-label="Show writing tools"
         style={{ left: position.x, top: position.y }}
         onPointerDown={(e) => {
             setIsDragging(true);
@@ -228,6 +229,9 @@ const Toolbar = ({
         if (!isDragging) handleToolSelect(tool);
       }}
       className={`tool-button ${toolSettings.activeTool === tool ? 'active' : ''}`}
+      title={tool[0].toUpperCase() + tool.slice(1)}
+      aria-label={tool[0].toUpperCase() + tool.slice(1)}
+      aria-pressed={toolSettings.activeTool === tool}
     >
       <img src={Icon} alt={tool} />
     </button>
@@ -281,6 +285,8 @@ const Toolbar = ({
           }}
           disabled={!canUndo}
           className="action-button"
+          title="Undo"
+          aria-label="Undo"
         >
           <img src={LuUndo2} alt="Undo" />
         </button>
@@ -300,6 +306,8 @@ const Toolbar = ({
           }}
           disabled={!canRedo}
           className="action-button"
+          title="Redo"
+          aria-label="Redo"
         >
           <img src={LuRedo2} alt="Redo" />
         </button>
@@ -321,6 +329,7 @@ const Toolbar = ({
           }}
           className="action-button"
           title="Zoom Out"
+          aria-label="Zoom out"
         >
           <img src={LuMinus} alt="Minus" />
         </button>
@@ -344,6 +353,7 @@ const Toolbar = ({
           }}
           className="action-button"
           title="Zoom In"
+          aria-label="Zoom in"
         >
           <img src={LuPlus} alt="Plus" />
         </button>
@@ -408,8 +418,10 @@ const Toolbar = ({
             if (!isDragging) setIsMinimized(true);
           }}
           className="close-button"
+          title="Minimize tools"
+          aria-label="Minimize tools"
         >
-          <img src={CgClose} alt="Close" />
+          <img src={CgClose} alt="Minimize tools" />
         </button>
 
         {/* Dynamic Drawer Settings Panel */}
@@ -432,6 +444,8 @@ const Toolbar = ({
                             className={`color-button ${toolSettings.color === c.hex ? 'active' : ''}`}
                             style={{ backgroundColor: c.hex }}
                             title={c.name}
+                            aria-label={c.name}
+                            aria-pressed={toolSettings.color === c.hex}
                           />
                         ))}
                       </div>
@@ -470,6 +484,7 @@ const Toolbar = ({
                       <span className="slider-label">1px</span>
                       <input 
                         type="range"
+                        aria-label={toolSettings.activeTool === 'eraser' ? 'Eraser size' : 'Ink thickness'}
                         min="1"
                         max="24"
                         step="1"

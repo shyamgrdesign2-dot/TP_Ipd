@@ -1,0 +1,112 @@
+/* EditorSection: section anchor + the frame around legacy remote editors (SPEC.md 3, 6). */
+
+.anchor {
+  min-width: 0;
+  /* The sticky editor header (title row + section nav) sits above a section that is jumped to. */
+  scroll-margin-top: calc(var(--cr-head-h, var(--tesseract-space-16)) + var(--tesseract-space-2));
+}
+
+.anchor:empty {
+  display: block;
+  height: 0;
+}
+
+.remote {
+  min-width: 0;
+}
+
+/* The remote card becomes a plain field: one 1px stroke, radius 10, no shadow, no tint. */
+/* Flat wrapper: the section card is the frame and the editor container the one input box
+   (owner, 07-Dec-2026: no box inside a box). */
+.remote :global(.rich-text-editor-wrapper) {
+  margin: 0 !important;
+  border: 0 !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+  border-radius: var(--tesseract-radius-10) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: hidden;
+}
+
+.remote :global(.rich-text-editor-wrapper):focus-within {
+  border-color: var(--tesseract-border-focus) !important;
+}
+
+/* Said once: the FormSection header carries the icon and title; the remote header keeps its
+   actions (Voice AI, erase) on the right. */
+.remote[data-hide-title] :global(.rich-text-editor-wrapper-header) :global(.left-content) {
+  display: none !important;
+}
+
+.remote :global(.rich-text-editor-wrapper-header) {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--tesseract-space-2);
+  min-height: 0;
+  margin: 0 !important;
+  /* Compact: the tonal icon actions sit right-aligned on the section surface, no band. */
+  padding: 0 0 var(--tesseract-space-1-5) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.remote[data-hide-title] :global(.rich-text-editor-wrapper-header) {
+  justify-content: flex-end;
+}
+
+.remote :global(.rich-text-editor-wrapper-header) :global(.right-content-container) {
+  margin-left: auto;
+  min-width: 0;
+}
+
+/* Sub label (shown title) 12/16 semibold slate-700, a step below the section title. */
+.remote :global(.rich-text-editor-wrapper-header-title) {
+  font-family: var(--tesseract-font-body) !important;
+  font-size: var(--v2-sub-size, var(--tesseract-text-caption)) !important;
+  line-height: var(--v2-sub-lh, var(--tesseract-text-caption-lh)) !important;
+  font-weight: var(--tesseract-weight-medium) !important;
+  color: var(--tesseract-slate-700) !important;
+}
+
+.remote :global(.rich-text-editor-wrapper-header) img {
+  width: var(--tesseract-space-5);
+  height: var(--tesseract-space-5);
+}
+
+/* Clinical text 14/22. */
+.remote [contenteditable="true"],
+.remote [data-slate-placeholder] {
+  font-family: var(--tesseract-font-body) !important;
+  font-size: var(--v2-body-size, var(--tesseract-text-body-sm)) !important;
+  line-height: var(--v2-body-lh, 22px) !important;
+}
+
+.remote [contenteditable="true"] {
+  min-height: var(--tesseract-space-16);
+  color: var(--v2-fg-body, var(--tesseract-slate-800)) !important;
+}
+
+@media (pointer: coarse) {
+  /* 16px text in editors stops iPad Safari from zooming on focus. */
+  .remote [contenteditable="true"] {
+    font-size: var(--tesseract-text-body-base) !important;
+  }
+}
+
+/* VoiceRx pattern (owner, 07-Dec-2026): a single rich-text section (remote title hidden) carries
+   its tool buttons on its own header row, right-aligned. Skipped when the header has a collapse toggle. */
+.anchor {
+  position: relative;
+}
+
+.anchor:not(:has(header button[aria-expanded])) .remote[data-hide-title] :global(.rich-text-editor-wrapper-header) {
+  position: absolute;
+  top: var(--tesseract-space-2);
+  right: var(--tesseract-space-3);
+  z-index: 1;
+  width: auto;
+  padding: 0 !important;
+}

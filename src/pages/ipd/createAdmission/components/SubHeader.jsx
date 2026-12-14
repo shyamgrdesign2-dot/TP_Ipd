@@ -1,4 +1,6 @@
-import { Button } from "antd";
+import IpdPageHeader from "../../presentation/IpdPageHeader";
+import styles from "../../presentation/IpdAdmission.module.scss";
+import { Button } from "@dhspl-tatvacare/tesseract-ui";
 import { useRef, useState } from "react";
 import "../../inPatients/components/SubHeader.scss";
 import { defaultIcons } from "../../../../assets/images/icons";
@@ -16,6 +18,7 @@ const SubHeader = ({
   helperMessage = "",
   onDisabledClick,
   isEditMode = false,
+  hideBack = false,
 }) => {
   const [isClickLocked, setIsClickLocked] = useState(false);
   const clickLockRef = useRef(false);
@@ -43,23 +46,19 @@ const SubHeader = ({
   };
 
   return (
-    <div className="sub-header">
-      <div className="sub-header-content d-flex gap-1">
-        <i
-          className="icon-right"
-          onClick={() => navigate(backButtonPath)}
-          style={{
-            display: "block",
-            color: "white",
-            fontSize: "2rem",
-          }}
-        />
-        {headerTitle}
-      </div>
+    <IpdPageHeader
+      title={headerTitle}
+      onBack={!hideBack ? () => navigate(backButtonPath) : undefined}
+    >
       {showConfirmAdmissionButton && (
         <div className="sub-header-actions">
+          {helperMessage && <span id="admission-disabled-reason" className={styles.reason}>{helperMessage}</span>}
           <Button
-            type="primary"
+            aria-describedby={helperMessage ? "admission-disabled-reason" : undefined}
+            variant="solid"
+            theme="primary"
+            surface="dark"
+            size="md"
             //   icon={<img src={defaultIcons.plusIcon} alt="+" />}
             onClick={handleConfirmClick}
             className={`add-admission-button ${
@@ -72,12 +71,9 @@ const SubHeader = ({
           >
             {isEditMode ? "Edit Admission" : "Confirm Admission"}
           </Button>
-          {/* {helperMessage && (
-            <div className="sub-header-helper">{helperMessage}</div>
-          )} */}
         </div>
       )}
-    </div>
+    </IpdPageHeader>
   );
 };
 

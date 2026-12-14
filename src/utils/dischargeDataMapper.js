@@ -87,6 +87,39 @@ const isEmptyObstetricHistory = (obstetricHistory) => {
   return isEmptyCurrentPregnancy && isEmptyPregnancyHistory;
 };
 
+/**
+ * WS-O (#82/#83) — the GET /discharged-summary payload carries the APPROVED live document at the
+ * top level plus, when a revision is in progress, the in-progress edition under
+ * `revisionDraft.dischargedSummary`. The latest edition is what the doctor works on, so when a
+ * not-yet-approved revision (Draft or Pending) exists we surface it as the active document while
+ * keeping the workflow envelope (status/print flags/locked/revisionDraft) intact for gating.
+ * Returns the payload unchanged when there is no active revision draft.
+ */
+export const pickActiveDischargeDocument = (payload) => {
+  const draft = payload?.revisionDraft;
+  const draftStatus = draft?.status;
+  const draftContent = draft?.dischargedSummary;
+  if (
+    draftContent &&
+    Object.keys(draftContent).length &&
+    (draftStatus === "Draft" || draftStatus === "Pending")
+  ) {
+    return {
+      ...draftContent,
+      // Reflect the draft edition's own status; keep the print/discharge flags from the envelope.
+      status: draftStatus,
+      workflow: payload?.workflow,
+      printEnabled: payload?.printEnabled,
+      finalPrintReady: payload?.finalPrintReady,
+      finallyDischarged: payload?.finallyDischarged,
+      billingCleared: payload?.billingCleared,
+      locked: payload?.locked,
+      revisionDraft: payload?.revisionDraft,
+    };
+  }
+  return payload;
+};
+
 export const addDischargeDataToStore = (dischargeSummaryData, dispatch) => {
   if (!dischargeSummaryData || !dispatch) {
     console.warn(

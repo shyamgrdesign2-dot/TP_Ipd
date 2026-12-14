@@ -1,0 +1,35 @@
+/* Discharge summary version viewer (v2): the PDF pages in one plain frame inside the drawer. */
+.body {
+  min-width: 0;
+  padding: var(--v2-space) var(--tesseract-space-3);
+}
+
+.frame {
+  min-width: 0;
+  overflow: hidden;
+  background: var(--tesseract-bg-surface);
+  border: 1px solid var(--tesseract-border-neutral);
+  border-radius: var(--tesseract-radius-12);
+}
+
+.frame canvas {
+  max-width: 100% !important;
+  height: auto !important;
+}
+
+.page {
+  display: flex;
+  justify-content: center;
+}
+
+.page + .page {
+  border-top: 1px solid var(--tesseract-border-soft);
+}
+
+.state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 320px;
+  color: var(--v2-fg-meta) !important;
+}

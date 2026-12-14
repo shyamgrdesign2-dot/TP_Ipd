@@ -1,3 +1,6 @@
+import IpdEmptyState from "../../../../ipd/presentation/IpdEmptyState";
+import IpdSortIcon from "../../../../ipd/presentation/IpdSortIcon";
+import { Button as TpButton, TPIcon } from "@dhspl-tatvacare/tesseract-ui";
 import { Drawer, Dropdown, Table, message, Tooltip } from "antd";
 import { useState, useCallback } from "react";
 import PreviewBill from "../../../PreviewBill";
@@ -32,14 +35,16 @@ import config from "../../../../../config";
 import { useLocalStorage } from "../../../../../utils/localStorage";
 import { EVENTS } from "../../../../../utils/events";
 import { sendMessageToParent } from "../../../../../utils/utils";
+import { isReceptionistDashboard } from "../../../../../utils/receptionistDashboard";
 import { EditBillDeployedDate } from "../../../utils/constants";
 
 const BillTable = ({
-  isLoading = false,
+  ipdFilterPresentation = false,
   createBillDrawer,
   setCreateBillDrawer,
   data,
   isPatientScreen,
+  isLoading = false,
   handleMessageForm3c,
   onSortChange,
   getPatientBills,
@@ -76,6 +81,11 @@ const BillTable = ({
   const [patientWalletBalance, setPatientWalletBalance] = useState(0);
   const urlParams = new URLSearchParams(window.location.search);
   const isReceptionist = urlParams.has("receptionist");
+  const { advancedSettings } = useSelector((state) => state.billing);
+  // Receptionists can edit bills only when the setting isn't explicitly turned off
+  const isEditBlockedForReceptionist =
+    (isReceptionist || isReceptionistDashboard()) &&
+    advancedSettings?.editBillAccessControlForReceptionist === false;
 
   const handleDrawerPreviewBill = (e, isPreviewScreen = false) => {
     setPreviewBillDrawer(!previewBillDrawer);
@@ -368,11 +378,13 @@ const BillTable = ({
 
         return (
           <div
-            className="d-flex align-items-center justify-content-center gap-2"
-            style={{ marginLeft: "-60px" }}
+            className={`d-flex align-items-center justify-content-center gap-2${ipdFilterPresentation ? " ipd-bill-row-actions" : ""}`}
+            style={{ marginLeft: ipdFilterPresentation ? 0 : "-60px" }}
           >
             <button
               className="btn p-0 ms-3"
+              aria-label={ipdFilterPresentation ? "Print bill" : undefined}
+              title={ipdFilterPresentation ? "Print bill" : undefined}
               onClick={async () => {
                 let token = getBillToken();
                 if (!token) {
@@ -400,9 +412,9 @@ const BillTable = ({
                 }
               }}
             >
-              <i className="icon-Print"></i>
+              {ipdFilterPresentation ? <TPIcon name="printer" size={18} /> : <i className="icon-Print"></i>}
             </button>
-           { source !== "ipdBillingHistory" && 
+           { source !== "ipdBillingHistory" && !isEditBlockedForReceptionist &&
             <Tooltip
               title={
                 isEditDisabled
@@ -419,6 +431,7 @@ const BillTable = ({
               <span>
                 <button
                   className="btn p-0"
+                  aria-label={ipdFilterPresentation ? "Edit bill" : undefined}
                   disabled={isEditDisabled}
                   onClick={() => {
                     if (!isEditDisabled) {
@@ -431,7 +444,7 @@ const BillTable = ({
                     border: "none",
                   }}
                 >
-                  <i className="icon-Edit"></i>
+                  {ipdFilterPresentation ? <TPIcon name="edit-2" size={18} /> : <i className="icon-Edit"></i>}
                 </button>
               </span>
             </Tooltip>
@@ -448,7 +461,7 @@ const BillTable = ({
                 }
               }}
             >
-              <i className="icon-More iconrotate270"></i>
+              {ipdFilterPresentation ? <TpButton type="button" variant="ghost" theme="neutral" size="sm" square aria-label="More bill actions" icon={<TPIcon name="3-dots-more" variant="bold" corner="straight" size={18} style={{ transform: "rotate(90deg)" }} />} /> : <i className="icon-More iconrotate270"></i>}
             </Dropdown>
           </div>
         );
@@ -553,14 +566,21 @@ const BillTable = ({
     <>
       <Table
         ref={tableRef}
+        loading={isLoading}
         className="billing-table px-0"
+        locale={{ emptyText: isLoading ? " " : ipdFilterPresentation ? <IpdEmptyState icon="receipt-text" title="No bills found" /> : undefined }}
         style={{ position: "relative", overflow: "hidden" }}
-        columns={columns}
+        columns={ipdFilterPresentation ? columns.map((column) => ({
+          ...column,
+          width: column.key === "srno" ? 48 : column.key === "date" ? 176 : column.key === "patient_details" ? 200 : column.key === "action" ? (source === "ipdBillingHistory" ? 120 : 160) : 104,
+          ellipsis: false,
+          ...(column.key === "action" ? { fixed: "right" } : {}),
+          ...(column.sorter ? { sortIcon: (props) => <IpdSortIcon {...props} /> } : {}),
+        })) : columns}
         width="100%"
         dataSource={data}
-        loading={isLoading}
         pagination={false}
-        scroll={{ y: 500 }}
+        scroll={{ y: 500, ...(ipdFilterPresentation ? { x: 984 } : {}) }}
         onChange={handleTableChange} // Send sorting data to parent
         onScroll={handleTableScroll}
       />

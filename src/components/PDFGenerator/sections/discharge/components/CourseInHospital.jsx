@@ -11,7 +11,6 @@ import { getAllVisibleSections } from "../../../utils/pdfUtils";
 import RichTextPrintRenderer from "./richTextPrintRenderer";
 import { CHRONOLOGY_LAST_PARAGRAPH } from "../../../../../utils/locale";
 import { Text } from "../../../components/MultilingualText";
-import { isZydus } from "../../../../../utils/utils";
 
 const styles = StyleSheet.create({
   // Main container
@@ -199,7 +198,7 @@ const CourseInHospital = ({ data, title, formatSettings }) => {
   }
 
   return (
-    <View style={styles.sectionContainer} break={isZydus()}>
+    <View style={styles.sectionContainer} break>
       <SectionTitle title={title} />
       <View style={styles.mainContainer}>
         {sortedSubsections.map((subsection) => {

@@ -1,0 +1,70 @@
+/* OverflowMenu: kebab trigger + portal popover. */
+/* The kebab glyph (kit/Glyphs KebabGlyph) carries its own vertical rotation. */
+
+.trigger[data-open] {
+  background: var(--tesseract-slate-200);
+}
+
+.menu {
+  position: fixed;
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  min-width: 180px;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: var(--tesseract-space-1);
+  border: 1px solid var(--tesseract-border-neutral);
+  border-radius: var(--tesseract-radius-10);
+  background: var(--tesseract-bg-surface);
+  box-shadow: var(--tesseract-shadow-lg);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--tesseract-space-2);
+  width: 100%;
+  min-height: var(--tesseract-size-36);
+  padding: var(--tesseract-space-2) var(--tesseract-space-3);
+  border: 0;
+  border-radius: var(--tesseract-radius-10);
+  background: transparent;
+  color: var(--tesseract-fg-primary);
+  font: inherit;
+  font-size: var(--tesseract-text-body-sm);
+  line-height: var(--tesseract-text-body-sm-lh);
+  text-align: left;
+  cursor: pointer;
+}
+
+.itemLabel {
+  min-width: 0;
+  color: inherit !important;
+  overflow-wrap: anywhere;
+}
+
+.item[data-danger] {
+  color: var(--tesseract-fg-error);
+}
+
+.item:disabled {
+  color: var(--tesseract-fg-disabled);
+  cursor: not-allowed;
+}
+
+.item:focus-visible {
+  outline: 2px solid var(--tesseract-border-focus);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .item:not(:disabled):hover {
+    background: var(--tesseract-bg-surface-hover);
+  }
+}
+
+@media (pointer: coarse) {
+  .item {
+    min-height: var(--tesseract-size-42);
+  }
+}

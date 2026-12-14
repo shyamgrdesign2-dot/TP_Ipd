@@ -142,7 +142,7 @@ const LabInvestigationTable = ({
               ]}
             >
               <Text style={[styles.cellTextSmall]}>
-                {investigation.note || investigation.remarks || "-"}
+                {investigation.notes || "-"}
               </Text>
             </View>
           </View>

@@ -21,8 +21,13 @@ import {
 import { addObstetricDetails } from "../redux/obstetricSlice";
 import { setProvisionalDiagnosis } from "../redux/ipd/dischargeSummarySlice";
 import { useSelector } from "react-redux";
-import { convertCurrentMedicationToPrescription } from "../utils/utils";
+import { mapCurrentMedicationToPrescription } from "../utils/utils";
 import { sanitizeProvisionalDiagnosis } from "../utils/diagnosisUtils";
+import {
+  coerceVoiceTextToRichText,
+  normalizeAssessmentAdditionalNotes,
+  normalizeAssessmentTreatmentPlan,
+} from "../pages/ipd/components/voiceNotes/ipdVoiceNotesUtils";
 
 const isEmptyObstetricHistory = (obstetricHistory) => {
   if (!obstetricHistory || typeof obstetricHistory !== "object") return true;
@@ -153,32 +158,9 @@ export const useAssessmentDataStore = () => {
             data?.basicInfo?.historyOfPresentIllness || []
           )
         );
-        const updatedMedications = data?.basicInfo?.currentMedications?.filter(
-          (med) => {
-            const groundingData =
-              med?.grounding?.[0]?.structuralMedicationData || {
-                ...med?.grounding?.[0],
-              };
-            if (!groundingData || (typeof groundingData === "object" && Object.keys(groundingData).length === 0)) {
-              return false;
-            }
-            return true;
-          }
-        )?.map(med => {
-          const groundingData =
-              med?.grounding?.[0]?.structuralMedicationData || {
-                ...med?.grounding?.[0],
-              };
-          const allDetails = {
-            ...groundingData,
-            unitPerDose: med?.unitPerDose,
-            schedule: med?.schedule,
-            frequency: med?.frequency,
-            duration: med?.duration,
-            notes: med?.notes,
-          };
-          return convertCurrentMedicationToPrescription([allDetails])?.[0];
-        });
+        const updatedMedications = mapCurrentMedicationToPrescription(
+          data?.basicInfo?.currentMedications || []
+        );
         dispatch(
           setMedicationData(
             fromAIPipeline
@@ -220,7 +202,10 @@ export const useAssessmentDataStore = () => {
 
         // Functional Assessment dispatches
         const functionalAssessmentWithoutReferredDoc = {
-          ...data?.functionalAssessment,
+          ...(data?.functionalAssessment || {}),
+          others: coerceVoiceTextToRichText(
+            data?.functionalAssessment?.others
+          ),
         };
         delete functionalAssessmentWithoutReferredDoc.referredToPhysiotherapyForReview;
         dispatch(
@@ -230,8 +215,16 @@ export const useAssessmentDataStore = () => {
         );
 
         // Treatment Plan and Additional Notes dispatches
-        dispatch(setTreatmentPlanData(data?.treatmentPlan || {}));
-        dispatch(setAdditionalNotesData(data?.additionalNotes || {}));
+        dispatch(
+          setTreatmentPlanData(
+            normalizeAssessmentTreatmentPlan(data?.treatmentPlan)
+          )
+        );
+        dispatch(
+          setAdditionalNotesData(
+            normalizeAssessmentAdditionalNotes(data?.additionalNotes)
+          )
+        );
 
         // Referred Doc for Review dispatch
         dispatch(

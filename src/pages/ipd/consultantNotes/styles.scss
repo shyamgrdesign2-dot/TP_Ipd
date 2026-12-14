@@ -351,8 +351,9 @@ $muted: #6f6b88;
 .consultant-notes-timeline {
     box-sizing: border-box;
     position: relative;
-    margin-bottom: 90px;
-    padding-bottom: 90px;
+    // Clear the fixed Print / Preview / Settings / Download bar (~110px tall).
+    margin-bottom: 120px;
+    padding-bottom: 120px;
 
     // Override ReusableStepper styles that affect children
     // Prevent ReusableStepper's medical-progress__cards-container styles from affecting children
@@ -364,6 +365,17 @@ $muted: #6f6b88;
 
     .medical-progress__cards-container > .ant-row {
         display: block !important;
+    }
+
+    &.consultant-notes-timeline {
+        .medical-progress.medical-progress,
+        .medical-progress__step-content.medical-progress__step-content,
+        .medical-progress__cards-container.medical-progress__cards-container {
+            height: auto !important;
+            max-height: none !important;
+            overflow: visible !important;
+            overflow-y: visible !important;
+        }
     }
 
     // Custom scrollbar
@@ -631,8 +643,8 @@ $muted: #6f6b88;
 @media (max-width: 768px) {
     .consultant-notes-timeline {
         padding: 16px;
-        margin-bottom: 90px;
-        padding-bottom: 90px;
+        margin-bottom: 120px;
+        padding-bottom: 120px;
 
         .consultant-note-card {
             .consultant-note-header {
@@ -746,7 +758,8 @@ $muted: #6f6b88;
 }
 
 
-.with-aux {
+// Legacy agent-alex width helper — do not apply to LayoutWithMenu aux rail (`.patient-details-content.with-aux`).
+.ipd-assessments-form-container.with-aux {
     width: calc(100% - 404px);
     transition: width 0.3s ease;
 }

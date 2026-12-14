@@ -1,0 +1,21 @@
+/* Read-only Cross Referral page (legacy `!isEditable` branch). */
+.readOnly {
+  min-height: 100%;
+  background: var(--tesseract-slate-50);
+}
+
+.readOnlyBody {
+  padding: var(--v2-space, var(--tesseract-space-3)) var(--tesseract-space-3) calc(var(--tesseract-space-16) + var(--tesseract-space-8));
+}
+
+.form {
+  width: 100%;
+  max-width: none; /* full width at every size (owner, 07-Dec-2026) */
+  margin-inline: auto;
+}
+
+@media (max-width: 480px) {
+  .readOnlyBody {
+    padding-inline: var(--tesseract-space-3);
+  }
+}

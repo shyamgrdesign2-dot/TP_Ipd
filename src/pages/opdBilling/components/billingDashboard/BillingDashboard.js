@@ -43,7 +43,7 @@ import SubHeader from "../../../ipd/inPatients/components/SubHeader";
 import { isReceptionistDashboard } from "../../../../utils/receptionistDashboard";
 import { defaultIcons } from "../../../../assets/images/icons";
 
-function BillingDashboard({ patientData, fromPath, isIpd = false }) {
+function BillingDashboard({ patientData, fromPath, isIpd = false, ipdFilterPresentation = false }) {
   const { planDetails } = useSelector((state) => state.subscription);
   const { service_mappings } = planDetails || {};
   const EMR_planDetails = service_mappings?.find(
@@ -466,6 +466,7 @@ function BillingDashboard({ patientData, fromPath, isIpd = false }) {
             </>
           )}
           <TableBillingDashboard
+            ipdFilterPresentation={ipdFilterPresentation}
             ref={billingTableRef}
             onTabChange={setSelectedTab}
             patientData={patientData}

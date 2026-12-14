@@ -17,10 +17,15 @@ import Vitals from "../../components/Vitals";
 import FilledByCard from "../../components/FilledByCard";
 import SlateToPdf from "../../components/SlateToPdf";
 import { renderGeneralExamination } from "../discharge/components/PhysicalExamination";
-import { isEmptyRichText } from "../../../../utils/utils";
-import { isValidMongoId } from "../../../../utils/utils";
+import { isValidMongoId, isEmptyRichText } from "../../../../utils/utils";
 import CustomModuleRenderer from "../../components/CustomModuleRenderer";
 import { Text } from "../../components/MultilingualText";
+import { renderWrittenNotePages } from "../../components/WrittenNotePages";
+import { renderDigitizedDynamicSections } from "../../components/DigitizedDynamicSections";
+
+/** Same rule as prod pdfUtils.isLoadableImageSrc — kept local for ipd-dev. */
+const isLoadableImageSrc = (src) =>
+  typeof src === "string" && /^(https?:\/\/|data:image\/|blob:)/i.test(src);
 
 const styles = StyleSheet.create({
   sectionContainer: {
@@ -179,6 +184,57 @@ const renderRichText = (data, title) => {
   );
 };
 
+// Time-of-day print order: Morning → Afternoon → Evening → Night
+const TIME_PERIOD_RANK = { morning: 0, afternoon: 1, evening: 2, night: 3 };
+
+const getNoteDateKey = (note) => {
+  const raw = note?.progressNotes?.date || note?.date;
+  if (!raw) return "";
+  const parsed = new Date(raw);
+  if (!Number.isNaN(parsed.getTime())) {
+    return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(
+      2,
+      "0"
+    )}-${String(parsed.getDate()).padStart(2, "0")}`;
+  }
+  return typeof raw === "string" ? raw.split("T")[0] : "";
+};
+
+const getNotePeriodRank = (note) => {
+  const period = note?.progressNotes?.period || note?.period;
+  const rank = TIME_PERIOD_RANK[String(period || "").trim().toLowerCase()];
+  return rank !== undefined ? rank : Object.keys(TIME_PERIOD_RANK).length;
+};
+
+// Minutes since midnight of the note's selected time (00:01 AM → 11:59 PM)
+const getNoteTimeOfDay = (note) => {
+  const raw = note?.progressNotes?.time || note?.time;
+  if (!raw) return Number.MAX_SAFE_INTEGER;
+  const parsed = new Date(raw);
+  if (Number.isNaN(parsed.getTime())) return Number.MAX_SAFE_INTEGER;
+  return parsed.getHours() * 60 + parsed.getMinutes();
+};
+
+/**
+ * Sort notes chronologically: by date ascending (oldest day first), then by
+ * the selected time of day within each date (period Morning → Afternoon →
+ * Evening → Night, then selected time). Notes without a date go last.
+ */
+const sortNotesByTimePeriod = (notes) => {
+  return [...notes].sort((a, b) => {
+    const dateA = getNoteDateKey(a);
+    const dateB = getNoteDateKey(b);
+    if (dateA !== dateB) {
+      if (!dateA) return 1;
+      if (!dateB) return -1;
+      return dateA < dateB ? -1 : 1;
+    }
+    const periodDiff = getNotePeriodRank(a) - getNotePeriodRank(b);
+    if (periodDiff !== 0) return periodDiff;
+    return getNoteTimeOfDay(a) - getNoteTimeOfDay(b);
+  });
+};
+
 /**
  * Main Progress Notes Renderer
  * @param {Object} data - Progress notes data
@@ -189,16 +245,53 @@ export const renderProgressNotes = (data, formatSettings) => {
   if (!data || !formatSettings || !data?.progressNotes) return [];
 
   // Check if data is an array (multiple consultant notes) or single object
-  const progressNotesArray = Array.isArray(data?.progressNotes)
-    ? data?.progressNotes
-    : [data?.progressNotes];
+  const progressNotesArray = sortNotesByTimePeriod(
+    Array.isArray(data?.progressNotes)
+      ? data?.progressNotes
+      : [data?.progressNotes]
+  );
 
   // Get sorted sections
   const sortedSections = getAllVisibleSections(formatSettings);
 
-  // Render all consultant notes on the same page
-  const allSections = progressNotesArray.map((note, noteIndex) => {
+  // Render all notes; written scans use flatMap so each page is its own block.
+  const allSections = progressNotesArray.flatMap((note, noteIndex) => {
     const progressNotesData = note?.progressNotes || note;
+
+    // Written: Filled By + capped page images (avoids orphan blank PDF pages).
+    if (
+      progressNotesData?.isWritten &&
+      Array.isArray(progressNotesData.writtenPageUrls) &&
+      progressNotesData.writtenPageUrls.some(isLoadableImageSrc)
+    ) {
+      return (
+        renderWrittenNotePages({
+          noteId: note._id,
+          noteIndex,
+          filledBy: note.createdByName,
+          filledOn: progressNotesData.date,
+          pageUrls: progressNotesData.writtenPageUrls,
+        }) || []
+      );
+    }
+
+    // Digitized write form: print every filled reviewed field. Typed notes
+    // stay on the format-settings sections below.
+    if (progressNotesData?.isDigitized) {
+      const dynamic = renderDigitizedDynamicSections(
+        progressNotesData,
+        `pn-${note._id || noteIndex}`
+      );
+      return [
+        <View key={note._id || noteIndex}>
+          <FilledByCard
+            filledBy={note.createdByName}
+            filledOn={note.createdAt || progressNotesData.date}
+          />
+          {dynamic}
+        </View>,
+      ];
+    }
 
     // Map section keys to render functions (using new array format IDs)
     const sectionRenderers = {
@@ -238,17 +331,18 @@ export const renderProgressNotes = (data, formatSettings) => {
         if (renderer) {
           return renderer();
         }
-        return <Text>{""}</Text>;
+        // Skip unknown visible sections — empty Text stubs inflate blank pages.
+        return null;
       })
       .filter(Boolean);
 
-    return (
+    return [
       <View key={note._id || noteIndex}>
         <FilledByCard filledBy={note.createdByName} filledOn={note?.progressNotes?.date} />
         {/* Content */}
         {noteSections}
-      </View>
-    );
+      </View>,
+    ];
   });
 
   return allSections;

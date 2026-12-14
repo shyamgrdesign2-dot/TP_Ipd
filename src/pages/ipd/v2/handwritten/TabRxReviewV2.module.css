@@ -1,0 +1,422 @@
+/* TabRxReviewV2: full-window review page. Header on white with one hairline; the two panes sit
+   on the page canvas with a thin handle between them; no shadows. */
+
+.page {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  background: var(--tesseract-slate-50);
+}
+
+/* SPEC 18.8: 52px header row, title 16/24. */
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tesseract-space-2) var(--tesseract-space-3);
+  min-height: calc(var(--tesseract-size-40) + var(--tesseract-space-3));
+  box-sizing: border-box;
+  padding: var(--tesseract-space-1) var(--tesseract-space-3);
+  border-bottom: 1px solid var(--tesseract-slate-200);
+  background: var(--tesseract-bg-surface);
+}
+
+.titles {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  min-width: 0;
+}
+
+h1.title {
+  margin: 0;
+  font-family: var(--tesseract-font-heading);
+  font-size: var(--v2-record-size, var(--tesseract-text-h5));
+  line-height: var(--v2-record-lh, var(--tesseract-text-h5-lh));
+  font-weight: var(--tesseract-weight-semibold);
+  color: var(--v2-fg-title, var(--tesseract-fg-heading));
+  overflow-wrap: anywhere;
+}
+
+p.subtitle {
+  margin: 0;
+  font-size: var(--v2-meta-size, var(--tesseract-text-caption));
+  line-height: var(--v2-meta-lh, var(--tesseract-text-caption-lh));
+  color: var(--v2-fg-meta, var(--tesseract-slate-600)) !important;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: var(--tesseract-space-2);
+  margin-left: auto;
+}
+
+.tipWrap {
+  display: inline-flex;
+}
+
+.split {
+  container: hw-split / inline-size;
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.left,
+.right {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.left {
+  width: var(--hw-left, 48%);
+  gap: var(--tesseract-space-2);
+  padding: var(--v2-space, var(--tesseract-space-3));
+}
+
+.right {
+  flex: 1 1 auto;
+  border-left: 1px solid var(--tesseract-slate-200);
+  background: var(--tesseract-bg-surface);
+}
+
+.viewer {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Reading the pages: a quiet blue sweep over the written pane. */
+.left[data-scanning] .viewer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--tesseract-radius-12);
+  background: linear-gradient(180deg, transparent 0%, var(--tesseract-blue-50) 50%, transparent 100%);
+  background-size: 100% 200%;
+  opacity: 0.6;
+  pointer-events: none;
+  animation: hw-scan 2s linear infinite;
+}
+
+@keyframes hw-scan {
+  from {
+    background-position: 0 100%;
+  }
+  to {
+    background-position: 0 -100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .left[data-scanning] .viewer::after {
+    animation: none;
+  }
+}
+
+.author {
+  flex: 0 0 auto;
+}
+
+.handle {
+  position: relative;
+  flex: 0 0 var(--tesseract-size-12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: calc(var(--tesseract-size-12) / -2);
+  margin-right: calc(var(--tesseract-size-12) / -2);
+  z-index: 1;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.handle:focus-visible {
+  outline: 2px solid var(--tesseract-border-focus);
+  outline-offset: 2px;
+}
+
+.grip {
+  width: var(--tesseract-size-4);
+  height: var(--tesseract-size-40);
+  border-radius: var(--tesseract-radius-full);
+  background: var(--tesseract-slate-300);
+}
+
+@media (hover: hover) {
+  .handle:hover .grip {
+    background: var(--tesseract-blue-500);
+  }
+}
+
+.paneHead {
+  display: flex;
+  align-items: center;
+  gap: var(--tesseract-space-2);
+  min-height: var(--v2-tap, var(--tesseract-size-36));
+  padding: var(--tesseract-space-2) var(--v2-space, var(--tesseract-space-3));
+  border-bottom: 1px solid var(--tesseract-slate-200);
+  background: var(--tesseract-slate-50);
+}
+
+span.paneIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tesseract-size-28);
+  height: var(--tesseract-size-28);
+  border-radius: var(--tesseract-radius-10);
+  background: var(--tesseract-violet-50);
+  color: var(--tesseract-violet-600) !important;
+}
+
+/* Pane title one step below the 16/24 page title (section level, 14/20). */
+h2.paneTitle {
+  margin: 0;
+  font-family: var(--tesseract-font-heading);
+  font-size: var(--v2-section-size, var(--tesseract-text-h6));
+  line-height: var(--v2-section-lh, var(--tesseract-text-h6-lh));
+  font-weight: var(--tesseract-weight-semibold);
+  color: var(--v2-fg-title, var(--tesseract-fg-heading));
+}
+
+.form {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--v2-space, var(--tesseract-space-3)) var(--tesseract-space-3) var(--tesseract-space-12);
+}
+
+.statePanel {
+  display: flex;
+  min-height: 360px;
+  align-items: center;
+  justify-content: center;
+}
+
+.stateActions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--tesseract-space-2);
+}
+
+.progress {
+  display: flex;
+  min-height: 420px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--tesseract-space-4);
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tesseract-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li.step {
+  display: flex;
+  align-items: center;
+  gap: var(--tesseract-space-2);
+  font-size: var(--v2-value-size, var(--tesseract-text-body-sm));
+  line-height: var(--v2-value-lh, var(--tesseract-text-body-sm-lh));
+  color: var(--tesseract-slate-500);
+}
+
+li.step[data-state="active"] {
+  color: var(--tesseract-violet-700);
+  font-weight: var(--tesseract-weight-medium);
+}
+
+li.step[data-state="done"] {
+  color: var(--tesseract-slate-700);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Narrow (phones, small windows): panes stack, written on top; the handle hides. */
+@media (max-width: 720px) {
+  .split {
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .left {
+    width: 100%;
+    height: 56vh;
+    flex: 0 0 auto;
+  }
+
+  .handle {
+    display: none;
+  }
+
+  .right {
+    border-left: 0;
+    border-top: 1px solid var(--tesseract-slate-200);
+    flex: 0 0 auto;
+    min-height: 60vh;
+  }
+}
+
+/* Owner, 09-Dec-2026: written pane is a grey canvas with the page edge to edge (no padding
+   around it); the author line is a subtle violet strip at the bottom. */
+.left {
+  gap: 0;
+  padding: 0;
+  background: var(--tesseract-slate-100);
+}
+
+.left .viewer {
+  border-radius: 0;
+}
+
+.author {
+  padding: var(--tesseract-space-2) var(--tesseract-space-3);
+  background: var(--tesseract-violet-50);
+  border-top: 1px solid var(--tesseract-violet-100);
+}
+
+/* The scan sweep over the page uses the AI gradient tone, like legacy. */
+.left[data-scanning] .viewer::after {
+  border-radius: 0;
+  background: linear-gradient(180deg, transparent 0%, var(--tesseract-violet-100) 50%, transparent 100%);
+  background-size: 100% 200%;
+}
+
+/* Legacy loader (GenRxLoaders, unchanged) fills the whole right pane while digitizing. */
+.form[data-loading] {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+.loading {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.loading > * {
+  flex: 1 1 auto;
+}
+
+.loading :global([class*="backgroundContainer"]) {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  height: 100% !important;
+}
+
+/* Owner, 09-Dec-2026: pane header reads as a clean title bar (white, one hairline, AI-tone icon
+   chip); the loader keeps no gradient outer stroke. */
+.paneHead {
+  min-height: var(--tesseract-size-44, 44px);
+  padding-inline: var(--tesseract-space-4);
+  background: var(--tesseract-bg-surface);
+  border-bottom-color: var(--tesseract-slate-100);
+}
+
+span.paneIcon {
+  color: var(--tesseract-violet-600);
+  background: var(--tesseract-violet-50);
+}
+
+.paneTitle {
+  font-weight: var(--tesseract-weight-semibold);
+}
+
+.loading :global([class*="backgroundContainer"])::before {
+  display: none !important;
+}
+
+/* Legacy review grip, in tokens: 26x46 white pill, hairline, soft shadow, muted dots. */
+span.grip {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tesseract-size-24);
+  height: var(--tesseract-size-42);
+  border-radius: var(--tesseract-radius-full);
+  background: var(--tesseract-bg-surface);
+  border: 1px solid var(--tesseract-slate-200);
+  box-shadow: var(--tesseract-shadow-md);
+  color: var(--tesseract-slate-400) !important;
+  transition: color 120ms ease;
+}
+
+.handle:hover span.grip {
+  color: var(--tesseract-slate-700) !important;
+}
+
+.handle:focus-visible span.grip {
+  border-color: var(--tesseract-blue-600);
+}
+
+/* Owner, 09-Dec-2026 (later): the grip floats over the seam between the panes; the handle takes
+   no layout width. */
+.handle {
+  flex: 0 0 0;
+  width: 0;
+  margin-inline: 0;
+  z-index: 3;
+  overflow: visible;
+}
+
+.handle span.grip {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* Back arrow sits in its own zone with a divider, like the other v2 headers. */
+.backZone {
+  display: inline-flex;
+  align-items: center;
+  align-self: stretch;
+  padding-inline-end: var(--tesseract-space-3);
+  border-inline-end: 1px solid var(--tesseract-slate-200);
+  margin-block: calc(var(--tesseract-space-1) * -1);
+}
+
+/* Pane title: bulk magic pen, no chip; icon and text carry the AI gradient. */
+span.paneIcon {
+  width: auto;
+  height: auto;
+  background: none !important;
+}
+
+span.paneIcon [data-tp-icon] {
+  background-image: var(--tesseract-gradient-ai-hero);
+}
+
+.paneTitle {
+  background-image: var(--tesseract-gradient-ai-hero);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent;
+}

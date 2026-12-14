@@ -1,0 +1,132 @@
+/* Summary Progress tracker (v2). One card; sections are hairline-separated accordion rows, never
+   boxes. Tokens only. Classed span/p carry colour with !important (legacy global rule, SPEC 17). */
+
+/* Owner 07-Dec-2026: card radius 16 (squircle), 12px sides for the header, description and
+   every accordion row, compact rows, nothing touching the card edge. */
+section.card[class] {
+  --sc-radius: var(--tesseract-radius-16);
+  --sc-pad: var(--tesseract-space-3);
+  min-width: 0;
+  corner-shape: squircle;
+  overflow: hidden;
+}
+
+section.card[class] > header {
+  padding-inline: var(--tesseract-space-3);
+}
+
+.description {
+  margin: 0;
+  font-size: var(--v2-meta-size);
+  line-height: var(--v2-meta-lh);
+  color: var(--v2-fg-meta) !important;
+}
+
+.accordion {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.item {
+  border-bottom: 1px solid var(--tesseract-slate-100);
+}
+
+.item:last-child {
+  border-bottom: 0;
+}
+
+.trigger.trigger {
+  gap: var(--tesseract-space-2);
+  min-height: var(--v2-tap);
+  padding: var(--tesseract-space-2) var(--tesseract-space-3);
+  color: var(--v2-fg-title);
+}
+
+.trigger:focus-visible {
+  outline: 2px solid var(--tesseract-border-focus);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .trigger:hover {
+    background: var(--tesseract-slate-50);
+  }
+}
+
+.triggerInner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--tesseract-space-2);
+  min-width: 0;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--v2-chip-section);
+  height: var(--v2-chip-section);
+  border-radius: var(--tesseract-radius-8);
+  background: var(--tesseract-violet-50);
+  color: var(--tesseract-violet-600) !important;
+}
+
+.triggerText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--tesseract-space-1);
+  min-width: 0;
+}
+
+.sectionTitle {
+  font-size: var(--v2-section-size);
+  line-height: var(--v2-section-lh);
+  font-weight: var(--tesseract-weight-semibold);
+  color: var(--v2-fg-title) !important;
+  overflow-wrap: anywhere;
+}
+
+.content.content {
+  padding: 0 var(--tesseract-space-3) var(--tesseract-space-2);
+}
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0 0 0 calc(var(--v2-chip-section) + var(--tesseract-space-2));
+  list-style: none;
+}
+
+.field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tesseract-space-1) var(--tesseract-space-2);
+  padding: var(--tesseract-space-2) 0;
+  border-top: 1px dashed var(--tesseract-slate-200);
+}
+
+.field:first-child {
+  border-top: 0;
+}
+
+.fieldText {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tesseract-space-1) var(--tesseract-space-2);
+  min-width: 0;
+}
+
+.fieldTitle {
+  font-size: var(--v2-value-size);
+  line-height: var(--v2-value-lh);
+  color: var(--v2-fg-value) !important;
+  overflow-wrap: anywhere;
+}

@@ -11,7 +11,9 @@ import {
   AISENSY_SCRIPT_CONTAINER,
   AISENSY_SCRIPT_ID,
   AISENSY_SCRIPT_SRC,
+  PERSISTANT_STORAGE_KEY_GENX_TOKEN,
 } from "../utils/constants";
+import { jwtDecode } from "jwt-decode";
 import { browserName, deviceDetect, isBrowser } from "react-device-detect";
 import html2pdf from "html2pdf.js";
 import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
@@ -137,9 +139,54 @@ export const convertCurrentMedicationToPrescription = (medications = []) => {
       tmm_dosage_unit_name: `${dosageValue} ${unit.tmu_title}`,
       tmm_days_duration_type: durationDisplay,
       unique_id: medication?.unique_id || uuidv4(),
-      reference_id: medication?.reference_id,
     };
   });
+};
+
+export const mapCurrentMedicationToPrescription = (
+  medications = [],
+  { requireGrounding = false } = {}
+) => {
+  if (!Array.isArray(medications)) return [];
+
+  return medications
+    .map((medication) => {
+      const groundingData =
+        medication?.grounding?.[0]?.structuralMedicationData ||
+        medication?.grounding?.[0];
+      const hasGrounding =
+        groundingData &&
+        typeof groundingData === "object" &&
+        Object.keys(groundingData).length > 0;
+
+      if (requireGrounding && !hasGrounding) return null;
+
+      const medicationDetails = {
+        ...medication,
+        ...(hasGrounding ? groundingData : {}),
+        name:
+          medication?.name ||
+          medication?.groundedMedicineName ||
+          groundingData?.tmm_medicine_name ||
+          groundingData?.name,
+        unitPerDose: medication?.unitPerDose,
+        schedule: medication?.schedule,
+        frequency: medication?.frequency,
+        duration: medication?.duration,
+        notes: medication?.notes,
+      };
+
+      if (
+        !String(
+          medicationDetails.name || medicationDetails.tmm_medicine_name || ""
+        ).trim()
+      ) {
+        return null;
+      }
+
+      return convertCurrentMedicationToPrescription([medicationDetails])?.[0];
+    })
+    .filter(Boolean);
 };
 
 /**
@@ -1730,6 +1777,7 @@ export const convertMedicationFormat = (medications) => {
     ? medications
     : [medications];
 
+  console.log("INTEL ==> medication", medicationArray);
   return medicationArray?.map((medication) => {
     // Extract frequency and schedule from the medication object
     let frequency = "";
@@ -1757,7 +1805,6 @@ export const convertMedicationFormat = (medications) => {
       schedule: schedule.join(", ") || "As needed",
       duration: medication?.tmm_duration_type || "as needed",
       notes: medication?.tmm_remarks || "",
-      reference_id: medication?.reference_id,
     };
   });
 };
@@ -2186,6 +2233,58 @@ export const isZydus = () => {
   return String(zydusBusinessId) === String(hospitalBusinessId);
 };
 
+export const isMaheIpd = () => {
+  const hospitalBusinessId = getTokenData()?.hospital_business_id;
+  const maheBusinessId = env?.mahe_business_id;
+  return !!maheBusinessId && String(maheBusinessId) === String(hospitalBusinessId);
+};
+
+export const isGenxIntegratedIpdHospital = () => isZydus() || isMaheIpd();
+
+// Parent link on Add New Patient (tbl_patient_relation via Pm-Abha). Ids are
+// 16 digits, so compare as strings.
+export const isParentLinkEnabled = () => {
+  const hospitalBusinessId = String(getTokenData()?.hospital_business_id ?? "");
+  return !!hospitalBusinessId && (env?.PARENT_LINK_BUSINESS_IDS || []).map(String).includes(hospitalBusinessId);
+};
+
+export const IPD_DOCTOR_VISIBILITY_RULE = {
+  ZYDUS: "ZYDUS",
+  MAHE: "MAHE",
+};
+
+export const getIpdDoctorVisibilityRules = () => ({
+  [IPD_DOCTOR_VISIBILITY_RULE.ZYDUS]: isZydus(),
+  [IPD_DOCTOR_VISIBILITY_RULE.MAHE]: isMaheIpd(),
+});
+
+export const shouldShowOnlyCurrentDoctorInIpd = () =>
+  Object.values(getIpdDoctorVisibilityRules()).some(Boolean);
+
+export const getGenxAccessTokenData = () => {
+  const storedToken = localStorage.getItem(PERSISTANT_STORAGE_KEY_GENX_TOKEN);
+  if (!storedToken) return null;
+
+  try {
+    const token = JSON.parse(storedToken);
+    return token ? jwtDecode(token) : null;
+  } catch (jsonError) {
+    try {
+      return jwtDecode(storedToken);
+    } catch (decodeError) {
+      console.error("Failed to decode GenX access token:", decodeError);
+      return null;
+    }
+  }
+};
+
+export const getIpdShowOnlyDoctorIds = () => {
+  const genxTokenData = getGenxAccessTokenData();
+  return shouldShowOnlyCurrentDoctorInIpd() && genxTokenData?.userId
+    ? [String(genxTokenData.userId)]
+    : [];
+};
+
 export const isVoiceRxFree = () => {
   return (
     (isZydus() && new Date(env?.zydus_voice_rx_expiry_date) > new Date()) ||
@@ -2344,7 +2443,6 @@ export const getPatientInformation = (patientDetails) => {
     contactNumber: details?.contact || "",
     gender: details?.gender || "",
     admissionId: patientDetails?.admissionId || "",
-    displayAdmissionId: patientDetails?.displayAdmissionId || "",
     admissionDate: patientDetails?.admittedOn || "",
     wardBedNo:
       patientDetails?.ward?.title && patientDetails?.room?.title
@@ -2356,16 +2454,13 @@ export const getPatientInformation = (patientDetails) => {
     dischargeType: patientDetails?.dischargeType || "",
     dischargedAt: patientDetails?.dischargedAt || "",
     doctorName: patientDetails?.doctor?.name || "",
-    mrnNo: patientDetails?.mrno || "",
+    mrnNo: patientDetails?.mrno || details?.mrno || details?.uhid || "",
     admissionNo: patientDetails?.admissionNo || "",
     payer: metadata?.payer || "",
     payerType: metadata?.payerType || "",
     abhaId: details?.abha_address || metadata?.abhaId || "",
     abhaRegistrationNumber: details?.abha_number || metadata?.abhaRegistrationNumber || "",
     pmjayId: details?.pmjay_id || metadata?.pmjayId || "",
-    allPatientDetails: {details: {...details}, metadata: {...metadata}, patientDetails: {...patientDetails}},
-    timeOfDischarge: patientDetails?.timeOfDischarge || "",
-    dateOfDischarge: patientDetails?.dateOfDischarge || "",
   };
 };
 

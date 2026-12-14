@@ -6,7 +6,7 @@ import practiceManagement from "../../../assets/images/website-images/PracticeMa
 import ddxBanner from "../../../assets/images/website-images/DdxBanner.jpg";
 import emrBanner from "../../../assets/images/website-images/EMRBanner.jpg";
 import tatvaAiBanner from "../../../assets/images/website-images/TatvaAiBanner.png";
-import fastBackward from "../../../assets/images/onboard-page-icons/fast-backward.gif";
+import fastBackward from "../../../assets/images/onboard-page-icons/fast-backward.webp";
 import { getUtmParams } from "../../../components/userOnboarding/services/userDataService";
 import { detectOperatingSystem } from "../../../utils/utils";
 

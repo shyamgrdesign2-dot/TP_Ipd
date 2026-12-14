@@ -1,0 +1,129 @@
+.ipd-neo-captures-wrap {
+  margin: -40px 24px 24px;
+  padding: 24px;
+  background: #fff;
+  position: relative;
+  z-index: 1;
+  width: calc(100% - 48px);
+  box-sizing: border-box;
+}
+
+.neo-captures-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #fff !important;
+
+  &__title {
+    color: #fff !important;
+    font-feature-settings: "liga" off, "clig" off;
+    font-family: Poppins, sans-serif;
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 32px;
+  }
+
+  &__subtitle {
+    margin: 0;
+    color: #fff !important;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 18px;
+  }
+}
+
+.neo-captures-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 20px;
+
+  &__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+  }
+}
+
+.neo-captures-search {
+  flex: 1 1 240px;
+  min-width: 0;
+  max-width: none;
+  border-radius: 10px;
+
+  .ant-input {
+    font-family: "Poppins", sans-serif;
+  }
+}
+
+.neo-captures-range {
+  flex: 0 1 280px;
+  min-width: 220px;
+
+  .ant-picker-input > input {
+    font-family: "Poppins", sans-serif;
+    font-size: 13px;
+  }
+}
+
+.neo-captures-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.neo-captures-chip {
+  position: relative;
+  padding: 6px 16px;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  font-size: 13px;
+  font-weight: 600;
+  color: #475569;
+  cursor: pointer;
+  font-family: "Poppins", sans-serif;
+  transition: all 0.2s ease;
+
+  &--active {
+    color: #fff;
+    border-color: #4b4ad5;
+    background: #4b4ad5;
+  }
+
+  &:hover:not(&--active) {
+    border-color: #c7d2fe;
+    color: #4b4ad5;
+  }
+}
+
+.neo-captures-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+
+  &__loading {
+    display: flex;
+    justify-content: center;
+    padding: 48px 0;
+
+    &--more {
+      padding: 16px 0 8px;
+    }
+  }
+
+  &__sentinel {
+    height: 1px;
+    width: 100%;
+  }
+
+  &__empty {
+    text-align: center;
+    color: #64748b;
+    font-size: 14px;
+    padding: 48px 0;
+    font-family: "Poppins", sans-serif;
+  }
+}

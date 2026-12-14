@@ -1,0 +1,66 @@
+/* One compact look for the three drawers opened from a patient row. */
+@media screen {
+  .drawer.drawer.drawer {
+    :global(.drawer-header), :global(.admission-details-header) {
+      position: sticky; top: 0; z-index: 2; min-height: 52px; padding: 8px 16px;
+      background: var(--tesseract-slate-0); border-bottom: 1px solid var(--tesseract-border-soft);
+    }
+    :global(.header-title) {
+      font: 700 18px/24px var(--tesseract-font-heading) !important; color: var(--tesseract-slate-900) !important;
+    }
+    .actions { display: flex; align-items: center; gap: 8px; }
+    .close { color: var(--tesseract-slate-700) !important; }
+    .close [data-tp-icon] { color: inherit !important; }
+    :global(.ant-btn-primary) { height: 36px; min-width: 80px; border-radius: 8px; }
+    :global(.ant-btn-primary):disabled {
+      background: var(--tesseract-slate-100); border-color: var(--tesseract-slate-100);
+      color: var(--tesseract-slate-500) !important; span { color: inherit !important; }
+    }
+    :global(.header-action-btn) { width: 36px; height: 36px; }
+    :global(.header-action-btn) i { color: var(--tesseract-blue-600) !important; margin: 0 !important; }
+
+    :global(.drawer-body) { padding: 16px; gap: 12px; }
+    :global(.label) {
+      font-size: 13px !important; line-height: 18px !important; font-weight: 500 !important;
+      color: var(--tesseract-slate-600) !important;
+    }
+    .required { color: var(--tesseract-error-600) !important; }
+    :global(.value-box) {
+      padding: 8px 12px; border-radius: 8px; border-color: var(--tesseract-border-soft);
+      background: var(--tesseract-slate-50); font-size: 14px !important; font-weight: 400 !important;
+      color: var(--tesseract-slate-800) !important;
+      overflow-wrap: anywhere;
+    }
+    :global(.transfer-separator), :global(.transfer-separator) span { color: var(--tesseract-slate-600) !important; }
+    :global(.field-block) :global(.ant-select-selector) { height: 36px; padding: 2px 12px; border-radius: 8px; }
+    :global(.field-block) :global(.ant-select) { height: 36px; }
+    :global(.beds-header) { margin-top: 4px; }
+    :global(.bed-tags) { gap: 8px; flex-wrap: wrap; }
+    :global(.tag) { margin: 0; font-size: 12px !important; line-height: 18px !important; }
+    :global(.tag.available) { color: var(--tesseract-success-700) !important; background: var(--tesseract-success-50); }
+    :global(.tag.occupied) { color: var(--tesseract-warning-700) !important; background: var(--tesseract-warning-50); }
+    :global(.tag.blocked) { color: var(--tesseract-error-700) !important; background: var(--tesseract-error-50); }
+    :global(.bed-grid) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 8px; padding: 0; background: none; border-radius: 0; }
+    :global(.bed-card) {
+      min-height: 44px; padding: 8px 12px; border-radius: 8px; border-color: var(--tesseract-border-soft);
+      // Muted by colour, not opacity, so the bed name stays readable.
+      &:global(.occupied), &:global(.blocked), &:global(.current) { opacity: 1; background: var(--tesseract-slate-50); }
+    }
+    :global(.bed-card.selected) { border-color: var(--tesseract-blue-500); background: var(--tesseract-blue-50); box-shadow: none; }
+    :global(.bed-name) { color: var(--tesseract-slate-800) !important; font-weight: 500 !important; }
+    :global(.bed-subtext) { font-size: 12px !important; line-height: 16px !important; color: var(--tesseract-slate-600) !important; }
+
+    @media (pointer: coarse) {
+      :global(.ant-btn-primary), :global(.header-action-btn), .close { min-height: 44px; min-width: 44px; }
+      :global(.field-block) :global(.ant-select), :global(.field-block) :global(.ant-select-selector) { height: 44px; }
+      :global(.field-block) :global(.ant-select-selector) { padding-block: 6px; }
+    }
+    @media (max-width: 640px) {
+      :global(.drawer-header), :global(.admission-details-header) { padding-inline: 12px; gap: 8px; }
+      :global(.drawer-body) { padding-inline: 12px; }
+      :global(.header-title) { font-size: 16px !important; }
+      :global(.admission-details-content) { padding: 8px; }
+      :global(.admission-details-content) :global(.react-pdf__Document) { padding: 0; }
+    }
+  }
+}

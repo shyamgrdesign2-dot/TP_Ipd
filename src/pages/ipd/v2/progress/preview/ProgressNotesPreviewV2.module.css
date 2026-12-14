@@ -1,0 +1,173 @@
+/* Progress Notes preview (v2). Tokens only; container-driven card grid; no shadows. */
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v2-space);
+  width: 100%;
+  margin: 0 auto;
+  /* Bottom clearance: the floating glass toolbar sits over the last card otherwise. No timeline
+     rail (owner, 07-Dec-2026: removed; the day headers carry the dates). */
+  padding: var(--tesseract-space-1) var(--tesseract-space-1) 96px;
+  min-width: 0;
+}
+
+.filterRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tesseract-space-2);
+}
+
+.filter {
+  width: 100%;
+  max-width: 320px;
+}
+
+/* Day groups: two space steps apart, newest first. */
+.days {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--v2-space) * 2);
+  min-width: 0;
+  container: v2-progress-days / inline-size;
+}
+
+.dayActions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tesseract-space-2);
+}
+
+/* A day's cards: one horizontal CardRail (owner, 07-Dec-2026): 2 cards visible on iPad
+   landscape, 3 on wide screens, more scroll sideways with edge fades and previous / next buttons.
+   Every card in the row is the same height (--v2-record-h, the handwritten card height); long typed notes
+   scroll inside their card, so the author footer stays pinned at each card's bottom. */
+.cards {
+  min-width: 0;
+}
+
+.cards .bridge {
+  display: flex;
+  flex-direction: column;
+}
+
+.cards .bridge > * {
+  flex: 1 1 auto;
+}
+
+.cards :global(section[data-kit="preview-card"]:not([data-flush])) {
+  display: flex;
+  flex-direction: column;
+  height: var(--v2-rail-h, var(--v2-record-h, 520px));
+}
+
+.cards :global(section[data-kit="preview-card"]:not([data-flush])) > div[id] {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: auto; /* scroll chains to the day row and the page (owner, 07-Dec-2026) */
+}
+
+/* Handwritten / digital entries: the legacy card renders its own frame; keep it inside the grid. */
+.bridge {
+  min-width: 0;
+}
+
+/* General Examination row with notes: the answer, then its notes. */
+/* "Pallor: Absent", then its note on the next line (owner, 07-Dec-2026). */
+.examNote {
+  color: var(--tesseract-fg-secondary) !important;
+}
+
+/* ---- Day cluster and period cards (owner, 07-Dec-2026) ------------------------------------
+   Same layout as before (day group, then its morning / afternoon / evening / night cards), now
+   the Assessment section skin: each day is one violet cluster (wash from the top-left and the
+   bottom-right, thin violet stroke fading on the sides, 16px radius); its period cards are white,
+   compact, with a light stroke and no grey header band. */
+.days > [data-kit="day-group"] {
+  padding: var(--tesseract-space-2-5) var(--tesseract-space-3) var(--tesseract-space-3);
+  border-radius: var(--v2-cluster-radius, var(--tesseract-radius-20));
+  corner-shape: squircle;
+  /* Owner, 07-Dec-2026: one quiet layer. The day is a very subtle violet surface (owner chose violet over
+     neutral), no stroke,
+     fading out to the left and right, no outline; the note cards inside carry the only frame. */
+  border: 0;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--tesseract-violet-100) 30%, transparent) 0%,
+    color-mix(in srgb, var(--tesseract-violet-100) 55%, transparent) 18%,
+    color-mix(in srgb, var(--tesseract-violet-100) 55%, transparent) 82%,
+    color-mix(in srgb, var(--tesseract-violet-100) 30%, transparent) 100%
+  );
+}
+
+.days {
+  gap: var(--tesseract-space-3);
+}
+
+.cards :global(section[data-kit="preview-card"]) {
+  --sc-header-bg: transparent;
+  --sc-border: color-mix(in srgb, var(--tesseract-slate-200) 80%, transparent);
+  --sc-radius: var(--v2-card-radius, var(--tesseract-radius-16));
+  background: var(--tesseract-bg-surface);
+}
+
+.cards :global(section[data-kit="preview-card"]) > header {
+  padding-block: var(--tesseract-space-1-5) var(--tesseract-space-1);
+}
+
+.cards :global(section[data-kit="preview-card"]) > header > div:first-child {
+  min-height: var(--tesseract-size-32);
+  gap: var(--tesseract-space-1-5);
+}
+
+.cards :global(section[data-kit="preview-card"]) > header > div:first-child > span > [data-tp-icon] {
+  color: var(--tesseract-violet-500) !important;
+}
+
+.cards :global(section[data-kit="preview-card"]) > header h3 {
+  font-family: var(--tesseract-font-body);
+  font-size: var(--tesseract-text-body-sm);
+  line-height: var(--tesseract-text-body-sm-lh, 20px);
+  font-weight: var(--tesseract-weight-semibold);
+  color: var(--tesseract-fg-heading);
+}
+
+.cards :global(section[data-kit="preview-card"]) > header + div,
+.cards :global(section[data-kit="preview-card"]) > div[id] {
+  padding-top: 0;
+}
+
+/* Period card header: a mild violet wash from the left (owner, 07-Dec-2026). */
+.cards :global(section[data-kit="preview-card"]) > header {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tesseract-violet-50) 90%, transparent) 0%, transparent 70%);
+  border-radius: var(--v2-card-radius, var(--tesseract-radius-16)) var(--v2-card-radius, var(--tesseract-radius-16)) 0 0;
+}
+
+/* Day cluster header (owner, 07-Dec-2026): a real header for the cluster card: taller row, a
+   larger date chip, and space (no stroke) before the cards. */
+.days > [data-kit="day-group"] > div:first-child {
+  padding-bottom: var(--tesseract-space-1);
+}
+
+.days > [data-kit="day-group"] > div:first-child > div {
+  min-height: var(--tesseract-size-40);
+  gap: var(--tesseract-space-2-5);
+}
+
+.days > [data-kit="day-group"] > div:first-child [aria-hidden="true"]:first-child {
+  width: var(--tesseract-size-32);
+  height: var(--tesseract-size-32);
+}
+
+/* Bleeds to the cluster edge only when the day has more cards than fit; one or two cards keep
+   the right padding (owner, 07-Dec-2026). */
+/* The day's card row runs to the cluster's right edge and scrolls under it, so further cards
+   read as continuing inside the cluster (no right padding on the row). */
+.days > [data-kit="day-group"] .cards:not([data-count="1"], [data-count="2"]) {
+  margin-right: calc(var(--tesseract-space-3) * -1);
+}
+
+.days > [data-kit="day-group"] .cards > [role="list"] {
+  border-radius: 0 var(--v2-card-radius, var(--tesseract-radius-16)) var(--v2-card-radius, var(--tesseract-radius-16)) 0;
+}

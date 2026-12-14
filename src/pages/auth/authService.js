@@ -1,5 +1,6 @@
 import axios from 'axios';
 import config from '../../config';
+import { PERSISTANT_STORAGE_KEY_GENX_TOKEN } from '../../utils/constants';
 
 const baseUrl = config.central_auth_api_url;
 const userMgmtUrl = config.user_management_api_url;
@@ -11,6 +12,12 @@ export const loginWithPassword = async (phoneNumber, password) => {
       password,
       isIPD: true // TODO: INTEL - REVERT WHEN MERGED IPD-PROD TO PROD
     });
+    if (response.data?.genxAccessToken) {
+      localStorage.setItem(
+        PERSISTANT_STORAGE_KEY_GENX_TOKEN,
+        JSON.stringify(response.data.genxAccessToken)
+      );
+    }
     return response.data;
   } catch (error) {
     throw error.response ? error.response.data : error;
@@ -35,6 +42,12 @@ export const verifyAccessToken = async (phoneNumber, accessToken) => {
       access_token: accessToken,
       isIPD: true // TODO: INTEL - REVERT WHEN MERGED IPD-PROD TO PROD
     });
+    if (response.data?.genxAccessToken) {
+      localStorage.setItem(
+        PERSISTANT_STORAGE_KEY_GENX_TOKEN,
+        JSON.stringify(response.data.genxAccessToken)
+      );
+    }
     return response.data;
   } catch (error) {
     throw error.response ? error.response.data : error;
@@ -120,4 +133,3 @@ export const checkAccountStatus = async (phoneNumber, doctorUniqueId) => {
     throw error.response ? error.response.data : error;
   }
 };
-

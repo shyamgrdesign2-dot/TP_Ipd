@@ -1,0 +1,168 @@
+/* Tesseract DataTable visual contract over the existing Ant sorting/loading
+ * engine. Keep comparator order, row identities and callbacks unchanged. */
+@media screen {
+  .table.table:global(.inpatients-table-container) :global(.ant-table-wrapper) :global(.ant-table) {
+    font-family: var(--tesseract-font-body) !important;
+    color: var(--tesseract-slate-800);
+    :global(.ant-table-container) { border: 0; border-radius: var(--tesseract-radius-10); }
+    table { border-collapse: separate; border-spacing: 0 !important; }
+    :global(.ipd-column-heading) { display: inline-flex; align-items: center; gap: var(--tesseract-space-1); white-space: nowrap; }
+    :global(.ipd-table-more) { width: var(--tesseract-size-36); min-width: var(--tesseract-size-36); height: var(--tesseract-size-36); padding: 0 !important; color: var(--tesseract-fg-secondary); }
+    :global(.ipd-table-more) [data-tp-icon] { color: inherit !important; }
+    :global(.ant-table-thead) > tr > th {
+      height: auto !important;
+      padding: 6px 10px !important;
+      background: var(--tesseract-slate-100) !important;
+      border: 0 !important;
+      font-size: var(--tesseract-text-body-xs) !important;
+      line-height: var(--tesseract-text-body-xs-lh) !important;
+      font-weight: var(--tesseract-weight-semibold) !important;
+      color: var(--tesseract-fg-secondary) !important;
+      span { font-size: inherit !important; font-weight: inherit !important; color: inherit; }
+      :global(.ant-table-column-title) { font-weight: 600 !important; }
+      :global(.ant-table-column-sorters) { justify-content: flex-start; gap: 4px; }
+      &:global(.ant-table-column-sort) [data-tp-icon] { color: var(--tesseract-blue-600) !important; }
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      &::before { display: none !important; }
+      &:first-child { border-radius: var(--tesseract-radius-10) 0 0 var(--tesseract-radius-10); }
+      &:last-child { border-radius: 0 var(--tesseract-radius-10) var(--tesseract-radius-10) 0; }
+    }
+    :global(.ant-table-tbody) > tr > td {
+      padding: 8px 10px !important;
+      height: auto !important;
+      background: var(--tesseract-bg-surface);
+      border-bottom: 1px solid var(--tesseract-slate-100) !important;
+      vertical-align: middle;
+      font-size: var(--tesseract-text-body-sm) !important;
+      line-height: var(--tesseract-text-body-sm-lh) !important;
+      color: var(--tesseract-fg-primary) !important;
+      :where(div, span, small) {
+        font-family: var(--tesseract-font-body) !important;
+        font-weight: var(--tesseract-weight-regular) !important;
+      }
+      small {
+        color: var(--tesseract-fg-tertiary) !important;
+        font-size: var(--tesseract-text-body-xs) !important;
+        line-height: var(--tesseract-text-body-xs-lh) !important;
+      }
+    }
+    :global(.ipd-patient-cell) [class*="_primary_"] {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2 !important;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+    :global(.ipd-patient-cell) :global(.text-primary) {
+      display: inline !important; margin: 0; white-space: normal; overflow: visible;
+      font-weight: 500 !important;
+    }
+    :global(.ipd-patient-cell) :global(.ipd-patient-demographics) {
+      font-size: 12px !important; color: var(--tesseract-slate-600) !important; white-space: nowrap;
+    }
+    :global(.contact-cell) { flex-wrap: wrap; }
+    :global(.admitted-on-cell) small { margin-top: 0 !important; }
+
+    .skeleton { display: block !important; }
+
+    // Widths add up to the 1366 card with all ten Discharged columns showing.
+    th, td { box-sizing: border-box; }
+    :global(.col-sno) { width: 36px !important; min-width: 36px !important; padding-inline: 8px !important; }
+    :global(.col-patient-details) { width: 152px !important; min-width: 150px !important; }
+    :global(.col-contact) { width: 104px !important; min-width: 104px !important; }
+    :global(.col-patient-id) { width: 142px !important; min-width: 142px !important; }
+    :global(.col-ward-bed), :global(.col-admitting-doctor) { width: 130px !important; min-width: 130px !important; }
+    :global(.col-admitted-on), :global(.col-discharged-on) { width: 116px !important; min-width: 116px !important; }
+    :global(.col-action):not(:global(.col-action-compact)) { width: 148px !important; min-width: 148px !important; }
+    @media (max-width: 1440px) {
+      &:has(:global(.col-discharged-on)) :global(.ant-table-thead) > tr > th,
+      &:has(:global(.col-discharged-on)) :global(.ipd-column-heading),
+      &:has(:global(.col-discharged-on)) :global(.ant-table-column-title) { white-space: normal !important; }
+    }
+    :global(th.col-action) { text-align: right; }
+    :global(.ipd-row-actions) { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+    :global(.ipd-table-view) {
+      min-height: var(--tesseract-size-36);
+      height: var(--tesseract-size-36);
+      padding: 0 12px !important;
+      min-width: 0;
+      justify-content: center;
+      > span { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+      [data-tp-icon] { width: 16px; height: 16px; }
+      border: 0;
+      border-radius: var(--tesseract-radius-8);
+      background: var(--tesseract-bg-brand-soft);
+      color: var(--tesseract-fg-link) !important;
+      white-space: nowrap;
+      font-size: var(--tesseract-text-body-sm);
+      span { color: inherit !important; }
+      &:hover { background: var(--tesseract-blue-100); }
+    }
+    @media (hover: hover) {
+      :global(.ant-table-tbody) > tr:hover > td {
+        background: color-mix(in srgb, var(--tesseract-slate-50) 70%, var(--tesseract-slate-0)) !important;
+      }
+    }
+    @media (pointer: coarse) {
+      :global(.ipd-table-view) { min-height: 44px; }
+      :global(.ipd-table-more) { width: 44px; min-width: 44px; height: 44px; }
+    }
+    // Phones: the pinned column holds icons only, so the patient name stays visible.
+    @media (max-width: 640px) {
+      :global(.col-action):not(:global(.col-action-compact)) { width: 84px !important; min-width: 84px !important; padding-inline: 4px !important; }
+      :global(.ipd-row-actions) { gap: 4px; }
+      :global(.ipd-table-view) { width: 36px; min-width: 36px; padding: 0 !important; font-size: 0 !important; }
+      :global(.ipd-table-view) span { font-size: 0 !important; gap: 0; }
+      :global(.ipd-table-more) { width: 32px; min-width: 32px; }
+      @media (pointer: coarse) {
+        :global(.col-action):not(:global(.col-action-compact)) { width: 100px !important; min-width: 100px !important; }
+        :global(.ipd-table-view), :global(.ipd-table-more) { width: 44px; min-width: 44px; }
+      }
+    }
+  }
+}
+
+/* Keep the list chrome fixed while rows and the existing load-more sentinel
+ * share one scrollport. The sentinel must remain inside this viewport. */
+@media screen {
+  :global([data-ipd-shell-content]):has(.table) {
+    display: flex; flex-direction: column; min-height: 0; overflow: hidden !important;
+    > :global(.sub-header) { flex-shrink: 0; }
+    > :global(.appointment-wrap) {
+      display: flex; flex-direction: column; flex: 1; min-height: 0 !important; overflow: hidden;
+    }
+    :global(.inpatients-main) {
+      display: flex; flex-direction: column; flex: 1; min-height: 0 !important; overflow: hidden;
+      > :global(.filters) { flex-shrink: 0; }
+      > div:has(> .table) {
+        flex: 1; min-height: 0; overflow: auto; position: relative;
+        scrollbar-gutter: stable; overscroll-behavior: contain;
+        // Room to scroll the last row clear of the floating chat button.
+        &:has(:global(.ant-table-row)) { padding-bottom: 120px; }
+      }
+    }
+    .table :global(.ant-table-content) { overflow: visible !important; }
+    .table :global(.ant-table-thead) > tr > th { position: sticky; top: 0; z-index: 3; }
+  }
+}
+@media screen {
+  :global([data-ipd-shell-content]):has(.table) .table:global(.inpatients-table-container) :global(.ant-table-wrapper) :global(.ant-table) {
+    :global(.ant-table-content), :global(.ant-table-container) { overflow: visible !important; }
+  }
+}
+
+@media screen {
+  .more { display: grid; gap: 12px; padding: 12px 10px; }
+  .menu.menu.menu {
+    min-width: 208px; padding: 4px; border-radius: var(--tesseract-radius-8); box-shadow: none;
+    :global(.more-actions-menu-item) {
+      min-height: 36px; padding: 0 12px; border-radius: var(--tesseract-radius-6);
+      &:hover { background: var(--tesseract-slate-100); }
+      @media (pointer: coarse) { min-height: 44px; }
+    }
+    :global(.more-actions-menu-text) { font-size: 14px !important; line-height: 20px !important; color: var(--tesseract-slate-800) !important; }
+    .danger :global(.more-actions-menu-text) { color: var(--tesseract-error-600) !important; }
+  }
+}

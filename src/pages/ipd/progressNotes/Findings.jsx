@@ -1,125 +1,35 @@
-import React, { useState, useMemo, useEffect, useCallback } from "react";
+import React from "react";
 import { createRemoteComponent } from "../../../shared/remoteComponents";
 import { defaultIcons } from "../../../assets/images/indices";
-import { useDispatch, useSelector } from "react-redux";
-import { setFindings } from "../../../redux/ipd/progressNotesSlice";
 import { isEmptyRichText } from "../../../utils/utils";
-import { useTemplateManagement } from "../../../hooks/useTemplateManagement";
 import { defaultIcons as defaultAssetIcons } from "../../../assets/images/icons";
-import { useLocation } from "react-router-dom";
-import { useVoiceAiRecordingComplete } from "../../../hooks/useVoiceAiRecordingComplete";
+import useFindingsController from "./useFindingsController";
 
 const RichTextEditWrapper = createRemoteComponent("RichTextEditWrapper");
 
-const EMPTY_RICH_TEXT_VALUE = [
-  {
-    type: "paragraph",
-    children: [{ text: "" }],
-  },
-];
-
 const Findings = (props) => {
+  // Behaviour (templates, autofill, Voice AI, erase) lives in useFindingsController.
   const {
-    isEditable = true,
-    shouldAutofill = false,
+    isEditable,
     sectionData,
-  } = props || {};
-  const { state } = useLocation();
-  const { patientDetails } = state || {};
-  const { findings, progressNotes } = useSelector(
-    (state) => state.progressNotes
-  );
-  const doctorId = patientDetails?.doctor?.id || null;
-  const dispatch = useDispatch();
-  const [autoFillTextToAppend, setAutoFillTextToAppend] = useState([]);
-  const { submitVoiceAiRecording } = useVoiceAiRecordingComplete({
-    patientId: patientDetails?.details?.id || patientDetails?.details?.id,
-    admissionId: patientDetails?.admissionId || patientDetails?.admissionId,
-  });
-
-  const prevProgressNote = useMemo(() => {
-    return progressNotes[progressNotes?.length - 1];
-  }, [progressNotes]);
-  const prevFindings = useMemo(() => {
-    return prevProgressNote?.progressNotes?.findings;
-  }, [prevProgressNote]);
-  const hasfindingsInLastProgressNote = useMemo(() => {
-    return (
-      (!Array.isArray(prevFindings) &&
-        typeof prevFindings === "string" &&
-        !!prevFindings) ||
-      (Array.isArray(prevFindings) && !!prevFindings?.[0]?.children?.[0]?.text)
-      // (Array.isArray(prevFindings) &&
-      // prevFindings.some((item) =>
-      //     item?.children?.some((child) =>
-      //       child?.children?.some((grandChild) => !!grandChild?.text)
-      //     )
-      //   ))
-    );
-  }, [findings, prevFindings]);
-
-  // Get current value callback
-  const getCurrentValue = useCallback(() => {
-    if (isEmptyRichText(findings)) {
-      return EMPTY_RICH_TEXT_VALUE;
-    }
-    return Array.isArray(findings) && findings.length
-      ? findings
-      : EMPTY_RICH_TEXT_VALUE;
-  }, [findings]);
-
-  // Use template management hook
-  const {
-    templates: normalizedTemplates,
+    patientDetails,
+    findings,
+    autoFillTextToAppend,
+    setAutoFillTextToAppend,
+    prevProgressNote,
+    hasfindingsInLastProgressNote,
+    normalizedTemplates,
     templatesLoading,
     handleTemplateSelected,
     handleAddTemplate,
     handleUpdateTemplate,
     handleDeleteTemplate,
     refreshTemplates,
-  } = useTemplateManagement({
-    moduleName: "progressFindings",
-    templateSite: "ipd",
-    doctorId,
-    isEditable,
-    moduleType: "richText",
-    getCurrentValue,
-    onValueChange: useCallback(
-      (data) => {
-        dispatch(setFindings(data));
-      },
-      [dispatch]
-    ),
-  });
-
-  const handleAutofill = (e) => {
-    if (e?.[0] === "undo") {
-      setAutoFillTextToAppend(e);
-      return;
-    }
-
-    setAutoFillTextToAppend(prevFindings);
-  };
-
-  useEffect(() => {
-    if (shouldAutofill) {
-      handleAutofill();
-    }
-  }, [shouldAutofill]);
-
-  const handleAIRecordingComplete = useCallback(
-    (payload, callback) =>
-      submitVoiceAiRecording({
-        payload,
-        schemaKey: "PROGRESS_NOTES.findings",
-        previousOutput: findings,
-        onSuccess: (updatedData) => {
-          dispatch(setFindings(updatedData));
-        },
-        callback,
-      }),
-    [dispatch, findings, submitVoiceAiRecording]
-  );
+    handleAutofill,
+    handleAIRecordingComplete,
+    handleChange,
+    handleErase,
+  } = useFindingsController(props);
 
   return (
     <RichTextEditWrapper
@@ -159,18 +69,11 @@ const Findings = (props) => {
               },
             ]
       }
-      onChange={(newValue) => {
-        dispatch(setFindings(newValue));
-      }}
+      onChange={handleChange}
       placeholder={"Enter findings if any"}
       showTempButtons={true}
       onSave={() => {}}
-      onErase={() => {
-        // Clear Redux state
-        dispatch(setFindings(EMPTY_RICH_TEXT_VALUE));
-        // Clear local UI state
-        setAutoFillTextToAppend(["clear"]);
-      }}
+      onErase={handleErase}
       onTemplate={refreshTemplates}
       onTemplateSelected={handleTemplateSelected}
       addTemplate={handleAddTemplate}

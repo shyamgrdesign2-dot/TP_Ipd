@@ -1,6 +1,7 @@
 .ot-notes-timeline-container {
-  margin-bottom: 90px;
-  padding-bottom: 90px;
+  // Clear the fixed Print / Preview / Settings / Download bar (~110px tall).
+  margin-bottom: 120px;
+  padding-bottom: 120px;
   &.no-margin-bottom {
     margin-bottom: 0 !important;
   }

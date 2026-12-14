@@ -1,0 +1,23 @@
+.dictationText {
+  margin: 0;
+  padding: 8px 6px;
+  white-space: pre-wrap;
+  font-family: Georgia, "Times New Roman", "Iowan Old Style", serif;
+  font-size: 14px;
+  font-style: italic;
+  line-height: 1.75;
+  color: var(--tp-slate-600, #545460);
+}
+
+.quoteMark {
+  font-style: italic;
+}
+
+.audioMeta {
+  color: var(--tp-slate-500, #717179);
+  font-weight: 500;
+}
+
+.audioDuration {
+  font-variant-numeric: tabular-nums;
+}

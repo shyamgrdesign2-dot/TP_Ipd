@@ -14,6 +14,13 @@ const CREEP_RATE = 1;
 const CREEP_MS = 1000; 
 const CREEP_CAP = 95;  
 
+const DEFAULT_STEP_TEXTS = [
+  "Your input is being processed in the backend...",
+  "Converting your input data...",
+  "Structuring your input data...",
+  "Finalizing your structured prescription...",
+];
+
 const GenRXLoaders = ({
   isProcessing,
   showAbsHeaderInsideLoader = false,
@@ -21,15 +28,12 @@ const GenRXLoaders = ({
   showStepText = true,
   showProgress = true,
   containerStyle,
-  // Optional per-step captions (4 entries); defaults to the prescription copy.
   stepTexts,
 }) => {
-  const texts = stepTexts || [
-    "Your input is being processed in the backend...",
-    "Converting your input data...",
-    "Structuring your input data...",
-    "Finalizing your structured prescription...",
-  ];
+  const texts =
+    Array.isArray(stepTexts) && stepTexts.length >= 4
+      ? stepTexts
+      : DEFAULT_STEP_TEXTS;
   const STEP_PROGRESS = !isSnapRx ? [0, 30, 45, 60] : [15, 15, 30, 60];
   const [currentStep, setCurrentStep] = useState(0);
   const [progress, setProgress] = useState(0);
@@ -125,9 +129,7 @@ const GenRXLoaders = ({
               style={{ width: 168, height: 140 }}
             />
             {showStepText && (
-              <div className={styles.genRxLoadingText}>
-                {texts[0]}
-              </div>
+              <div className={styles.genRxLoadingText}>{texts[0]}</div>
             )}
           </div>
         )}
@@ -140,9 +142,7 @@ const GenRXLoaders = ({
               style={{ width: 168, height: 140 }}
             />
             {showStepText && (
-              <div className={styles.genRxLoadingText}>
-                {texts[1]}
-              </div>
+              <div className={styles.genRxLoadingText}>{texts[1]}</div>
             )}
           </div>
         )}
@@ -155,9 +155,7 @@ const GenRXLoaders = ({
               style={{ width: 168, height: 140 }}
             />
             {showStepText && (
-              <div className={styles.genRxLoadingText}>
-                {texts[2]}
-              </div>
+              <div className={styles.genRxLoadingText}>{texts[2]}</div>
             )}
           </div>
         )}
@@ -170,9 +168,7 @@ const GenRXLoaders = ({
               style={{ width: 168, height: 140 }}
             />
             {showStepText && (
-              <div className={styles.genRxLoadingText}>
-                {texts[3]}
-              </div>
+              <div className={styles.genRxLoadingText}>{texts[3]}</div>
             )}
           </div>
         )}

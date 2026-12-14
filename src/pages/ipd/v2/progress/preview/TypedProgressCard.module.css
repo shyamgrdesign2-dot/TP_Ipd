@@ -1,0 +1,20 @@
+/* Typed Progress card header (owner, 07-Dec-2026): the time as a tag beside the period title, ; the source tag is kit/SourceTag. */
+.periodTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tesseract-space-1-5);
+  white-space: nowrap;
+}
+
+.timeTag {
+  display: inline-flex;
+  align-items: center;
+  height: var(--tesseract-size-20);
+  padding-inline: var(--tesseract-space-1-5);
+  border-radius: var(--tesseract-radius-10);
+  background: var(--tesseract-slate-100);
+  font-size: var(--tesseract-text-caption);
+  line-height: var(--tesseract-text-caption-lh);
+  font-weight: var(--tesseract-weight-regular);
+  color: var(--tesseract-slate-700) !important;
+}

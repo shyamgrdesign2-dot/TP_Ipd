@@ -1,0 +1,121 @@
+@media screen {
+  .hero:global(.sub-header)[class] {
+    // overflow:clip does not establish a BFC; contain the row's 6px top margin.
+    display: flow-root;
+    padding: 0 !important;
+    height: auto !important;
+    min-height: 120px;
+    overflow: clip !important;
+    border-radius: 0 0 var(--tesseract-radius-24) var(--tesseract-radius-24);
+
+    > :last-child {
+      // HMS V3: 6px drop + 14px padding = the 42px CTA line starts at 20px.
+      // The adjacent card starts at 84px (120px hero minus 36px overlap).
+      margin-block-start: var(--tesseract-space-1-5);
+      min-height: calc(var(--tesseract-size-42) + 2 * var(--tesseract-space-3-5));
+      // 58px below the CTA also retains 22px clearance above the overlapping
+      // card when the same actions wrap onto another line on a narrow screen.
+      padding: var(--tesseract-space-3-5) var(--tesseract-space-4-5) calc(var(--tesseract-space-12) + var(--tesseract-space-2-5)) !important;
+      flex-wrap: wrap;
+      align-items: center !important;
+      > :first-child {
+        min-height: var(--tesseract-size-42);
+        align-items: center !important;
+        flex: 1 1 14rem !important;
+      }
+      h1 {
+        font-family: var(--tesseract-font-heading) !important;
+        // HeroBanner titleSize="sm" is 18px, distinct from a plain page h4.
+        font-size: var(--tesseract-text-body-lg) !important;
+        font-weight: var(--tesseract-weight-bold) !important;
+        line-height: 1.15 !important;
+        white-space: normal !important;
+      }
+    }
+    .titleRow { display: inline-flex; align-items: center; gap: var(--tesseract-space-1); color: inherit !important; }
+    .info.info[class] {
+      width: 28px; min-width: 28px; height: 28px; padding: 0;
+      color: var(--tesseract-fg-inverse) !important;
+      &:hover { background: color-mix(in srgb, var(--tesseract-fg-inverse) 14%, transparent) !important; }
+      @media (pointer: coarse) { width: 44px; height: 44px; margin-block: -8px; }
+    }
+    .actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: var(--tesseract-space-2);
+      max-width: 100%;
+      > div { display: flex; align-items: center; flex-wrap: wrap; gap: var(--tesseract-space-2) !important; }
+      button {
+        min-height: var(--tesseract-size-42);
+        font-family: var(--tesseract-font-body) !important;
+        font-size: var(--tesseract-text-body-sm) !important;
+        font-weight: var(--tesseract-weight-semibold) !important;
+        span { font-weight: inherit !important; color: inherit !important; }
+      }
+      :global(.ant-btn-default), button[data-variant="outline"] {
+        background: color-mix(in srgb, var(--tesseract-fg-inverse) 10%, transparent) !important;
+        border: 1px solid color-mix(in srgb, var(--tesseract-fg-inverse) 55%, transparent) !important;
+        color: var(--tesseract-fg-inverse) !important;
+        &:hover:not(:disabled) { background: color-mix(in srgb, var(--tesseract-fg-inverse) 18%, transparent) !important; }
+        img { filter: brightness(0) invert(1); }
+      }
+      :global(.ant-btn-text), button[data-variant="ghost"] {
+        background: transparent !important;
+        border-color: transparent !important;
+        color: var(--tesseract-fg-inverse) !important;
+        &:hover:not(:disabled) { background: color-mix(in srgb, var(--tesseract-fg-inverse) 12%, transparent) !important; }
+      }
+      :global(.ant-btn-primary) img { filter: brightness(0); }
+    }
+    @media (max-width: 820px) {
+      > :last-child { row-gap: var(--tesseract-space-2); }
+      .actions { justify-content: flex-start; }
+    }
+    @media (max-width: 540px) {
+      > :last-child { padding-inline: var(--tesseract-space-3) !important; }
+    }
+  }
+}
+
+/* One CTA size on every hero banner (owner, 09-Dec-2026): buttons, split buttons and the date
+   filter all take the DS small CTA, 36px tall with small padding, and the Tesseract button
+   radius, so they line up. Touch screens keep the 44px tap height for all of them alike. */
+.actions :is(button[data-size], [data-split-part]) {
+  height: var(--tesseract-size-36) !important;
+  min-height: var(--tesseract-size-36) !important;
+  border-radius: var(--tesseract-btn-radius, var(--tesseract-radius-10)) !important;
+}
+
+.actions button[data-size]:not([data-split-part]):not([aria-haspopup="dialog"]) {
+  padding: 0 var(--tesseract-space-3-5) !important;
+}
+
+/* Split button: the group carries the outer radius, the halves square off at the seam. */
+.actions :global([class*="splitGroup"]) {
+  border-radius: var(--tesseract-btn-radius, var(--tesseract-radius-10)) !important;
+}
+
+.actions [data-split-part="primary"] {
+  padding: 0 var(--tesseract-space-3-5) !important;
+  border-start-end-radius: 0 !important;
+  border-end-end-radius: 0 !important;
+}
+
+.actions [data-split-part="trigger"] {
+  width: var(--tesseract-size-36) !important;
+  border-start-start-radius: 0 !important;
+  border-end-start-radius: 0 !important;
+}
+
+.actions button[aria-haspopup="dialog"] {
+  border-radius: var(--tesseract-btn-radius, var(--tesseract-radius-10)) !important;
+}
+
+@media (pointer: coarse) {
+  .actions :is(button[data-size], [data-split-part]) {
+    height: 44px !important;
+    min-height: 44px !important;
+  }
+}

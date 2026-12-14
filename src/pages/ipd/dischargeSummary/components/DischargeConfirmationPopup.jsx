@@ -1,7 +1,16 @@
-import React from "react";
+import React, { Suspense, lazy } from "react";
 import { Button } from "antd";
+import { useLocation } from "react-router-dom";
 import CommonModal from "../../../../common/CommonModal";
 import { defaultIcons } from "../../../../assets/images/icons/index.js";
+import { useIpdUiV2 } from "../../v2/kit";
+import { isDischargeV2Workspace } from "../../v2/discharge/preview/dischargeV2Scope";
+import { getDischargeConfirmationCopy } from "./dischargeConfirmationPopupHelpers";
+
+// Plain lazy + an empty fallback: the closed dialog must not flash a skeleton in the workspace.
+const DischargeConfirmationPopupV2 = lazy(() =>
+  import("../../v2/discharge/preview/DischargeConfirmationPopupV2")
+);
 
 /**
  * DischargeConfirmationPopup Component
@@ -15,31 +24,16 @@ import { defaultIcons } from "../../../../assets/images/icons/index.js";
  * @param {Function} props.onConfirm - Callback when "Yes, Discharge Patient" is clicked
  * @returns {JSX.Element}
  */
-const DischargeConfirmationPopup = ({
+const DischargeConfirmationPopupLegacy = ({
   isModalOpen,
   onCancel,
   onConfirm,
   apiToCall,
   isConfirmLoading = false,
 }) => {
-  const confirmTitle =
-    apiToCall === "markPatientAsDischarged"
-      ? "Confirm Discharge"
-      : apiToCall === "markIntimationDischarge"
-      ? "Confirm Intimate Discharge"
-      : "Confirm Send for Discharge Approval";
-
-  const confirmButtonLabel =
-    apiToCall === "markPatientAsDischarged"
-      ? "Yes, Discharge Patient"
-      : apiToCall === "markIntimationDischarge"
-      ? "Yes, Mark Intimate Discharge"
-      : "Yes, Send for Discharge Approval";
-
-  const warningBody =
-    apiToCall === "markIntimationDischarge"
-      ? "Once intimate discharge is marked, please ensure all information is correct before proceeding."
-      : "Once discharged, you will not be able to add or edit any details. Please ensure all information is complete and approved before proceeding.";
+  // Copy per apiToCall lives in the shared helper (moved verbatim).
+  const { confirmTitle, confirmButtonLabel, warningBody } =
+    getDischargeConfirmationCopy(apiToCall);
 
   return (
     <CommonModal
@@ -90,6 +84,24 @@ const DischargeConfirmationPopup = ({
       }
     />
   );
+};
+
+/**
+ * Legacy popup by default. The v2 dialog only when the IPD UI v2 flag is on AND the popup is
+ * opened from the patient workspace (the InPatients list also renders it and is out of the v2
+ * scope). Same props, same copy helper.
+ */
+const DischargeConfirmationPopup = (props) => {
+  const isIpdUiV2 = useIpdUiV2();
+  const { pathname } = useLocation();
+  if (isIpdUiV2 && isDischargeV2Workspace(pathname)) {
+    return (
+      <Suspense fallback={null}>
+        <DischargeConfirmationPopupV2 {...props} />
+      </Suspense>
+    );
+  }
+  return <DischargeConfirmationPopupLegacy {...props} />;
 };
 
 export default DischargeConfirmationPopup;

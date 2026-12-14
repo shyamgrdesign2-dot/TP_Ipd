@@ -1,0 +1,77 @@
+/* Read-only discharge summary (v2): tracker + PDF document. Container based layout; one plain
+   frame around the pages; no shadows. Tokens only. */
+
+.container {
+  container: v2-discharge-doc / inline-size;
+  min-width: 0;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--v2-space);
+  align-items: start;
+  min-width: 0;
+}
+
+@container v2-discharge-doc (min-width: 880px) {
+  .layout {
+    grid-template-columns: 296px minmax(0, 1fr);
+  }
+
+  /* Sticky beside the (much taller) PDF pages, like the legacy side panel. It scrolls inside
+     itself so an opened section is never pushed below the fold while the pages scroll. The
+     offset keeps it clear of the workspace header above and the floating toolbar below. */
+  .tracker {
+    position: sticky;
+    top: 0;
+    max-height: calc(100dvh - 192px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+.tracker {
+  min-width: 0;
+}
+
+.document {
+  min-width: 0;
+  overflow: hidden;
+  background: var(--tesseract-bg-surface);
+  border: 1px solid var(--tesseract-border-neutral);
+  border-radius: var(--tesseract-radius-12);
+}
+
+.pdfPages {
+  position: relative;
+  width: 100%;
+  min-height: 320px;
+  overflow-x: auto;
+}
+
+/* The page canvas never pushes the page sideways: it scales down to the frame. */
+.pdfPages canvas {
+  max-width: 100% !important;
+  height: auto !important;
+}
+
+.pdfPage,
+.pdfPageReady {
+  display: flex;
+  justify-content: center;
+}
+
+.pdfPage + .pdfPage,
+.pdfPageReady + .pdfPageReady {
+  border-top: 1px solid var(--tesseract-border-soft);
+}
+
+.pdfState {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 320px;
+  padding: var(--v2-space);
+  color: var(--v2-fg-meta) !important;
+}

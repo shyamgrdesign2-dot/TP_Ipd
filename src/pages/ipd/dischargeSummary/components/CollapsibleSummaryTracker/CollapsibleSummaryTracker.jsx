@@ -1,7 +1,8 @@
-import React, { useMemo } from "react";
+import React from "react";
 import PropTypes from "prop-types";
 import "./styles.scss";
 import defaultIcons from "../../../../../assets/images/indices";
+import { useCollapsibleSummaryTrackerController } from "./useSummaryTrackerController";
 
 export const assessmentIcons = {
   caretDown:
@@ -26,18 +27,12 @@ export default function CollapsibleSummaryTracker({
   openId,
   setOpenId,
 }) {
-  const isOpen = openId === section.id;
-
-  const stats = useMemo(() => {
-    const total = section?.children?.length ?? 0;
-    const filled =
-      section?.children?.filter((i) => i.isDataFilled)?.length ?? 0;
-    return { total, filled };
-  }, [section.children]);
-
-  const handleToggle = () => {
-    setOpenId(isOpen ? null : section.id);
-  };
+  // Behaviour (open state, filled / total counts, toggle) lives in the shared controller.
+  const { isOpen, stats, handleToggle } = useCollapsibleSummaryTrackerController({
+    section,
+    openId,
+    setOpenId,
+  });
 
   return (
     <section

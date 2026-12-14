@@ -2,54 +2,32 @@ import React from "react";
 import "./styles.scss";
 import { defaultIcons as newIcons } from "../../../assets/images/indices";
 import { defaultIcons } from "../../../assets/images/icons/index.js";
-import {
-  setCurrentCrossReferralId,
-  setSingleCrossReferralData,
-} from "../../../redux/ipd/crossReferralSlice";
-import { useLocation, useNavigate } from "react-router-dom";
-import { useDispatch } from "react-redux";
 import { createRemoteComponent } from "../../../shared/remoteComponents.js";
 import { isEmptyRichText } from "../../../utils/utils.js";
 import MemberChip from "../components/MemberChip";
+import useReferralInformationViewController from "./useReferralInformationViewController";
 
 const RichTextEditor = createRemoteComponent("RichTextEditor");
 
 const ReferralInformationView = (props) => {
+  // Behaviour (props defaults, router state, edit handler) lives in
+  // useReferralInformationViewController, shared with the v2 view. Presentation stays here.
   const {
-    data,
-    uniqueId: _id,
-    isCollapsible = true,
-    isEditable = false,
+    _id,
+    isCollapsible,
+    isEditable,
     isCurrentDoctorReferee,
-    isCancelled = false,
-    handleCancelIconClick = () => {},
-  } = props || {};
-  const navigate = useNavigate();
-  const dispatch = useDispatch();
-  const { state } = useLocation();
-  const { patient_data, patientDetails, fromTab } = state || {};
-  const {
-    relativesInformed = {},
+    isCancelled,
+    handleCancelIconClick,
     referringTo,
     referringDepartment,
     reasonForReferral,
-  } = data || {};
-
-  const { informedByDoctor, informedTo, informedOnDate, informedOnTime } =
-    relativesInformed;
-  const handleEditCrossReferral = (id) => {
-    dispatch(setCurrentCrossReferralId(id));
-    dispatch(setSingleCrossReferralData({ _id: id }));
-    navigate("/ipd/patient-details/cross-referral", {
-      state: {
-        patient_data,
-        patientDetails,
-        isEditable: true,
-        fromTab,
-        activeCrossReferralId: id,
-      },
-    });
-  };
+    informedByDoctor,
+    informedTo,
+    informedOnDate,
+    informedOnTime,
+    handleEditCrossReferral,
+  } = useReferralInformationViewController(props);
   if (
     !informedByDoctor?.name &&
     !referringTo?.name &&

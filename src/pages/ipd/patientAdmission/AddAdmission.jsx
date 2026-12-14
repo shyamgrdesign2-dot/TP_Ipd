@@ -1,24 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import {
-  Card,
-  Input,
-  Select,
-  List,
-  Typography,
-  Space,
-  Skeleton,
-  Empty,
-} from "antd";
-import { PhoneOutlined } from "@ant-design/icons";
+import { Input, Skeleton } from "antd";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import dayjs from "dayjs";
 import { clearPatientsSearch } from "../../../redux/ipd/ipdSlice";
-import "./styles.scss";
 import { searchPatients } from "../../../redux/appointmentsSlice";
-import { defaultIcons } from "../../../assets/images/icons";
-
-const { Title, Text, Link } = Typography;
+import IpdEmptyState from "../presentation/IpdEmptyState";
+import IpdPageHeader from "../presentation/IpdPageHeader";
+import { patientDemographics } from "../presentation/IpdPatientIdentity";
+import styles from "../presentation/IpdAdmission.module.scss";
 
 function calcAgeFromDOB(dobISO) {
   if (!dobISO) return null;
@@ -98,20 +88,9 @@ export default function AddAdmission() {
     navigate("/ipd/patient-admission", { state: { patientDetails } });
   };
 
-  const renderSubtitle = (p) => {
-    const phone = p?.mobilenumber || p?.phone || p?.contact || "";
-    const gender = p?.gender;
-    const ageObj = typeof p?.age === "number" ? false : calcAgeFromDOB(p?.dob);
-    const ageTxt = ageObj ? `${ageObj.years}y,${ageObj.months}m` : `${p?.age}y`;
-    return (
-      <Space size="middle" className="aadm-item-sub">
-        {phone && <span className="aadm-sub-phone">{phone}</span>}
-        {phone && ageTxt && <span className="aadm-dot">•</span>}
-        {ageTxt && <span className="aadm-sub-age">{ageTxt}</span>}
-        {gender && ageTxt && <span className="aadm-dot">•</span>}
-        {gender && <span className="aadm-sub-age">{gender}</span>}
-      </Space>
-    );
+  const demographics = (p) => {
+    const age = typeof p?.age === "number" ? null : calcAgeFromDOB(p?.dob);
+    return patientDemographics(p?.gender, age ? `${age.years}Y ${age.months}M` : p?.age);
   };
 
   const handleBackClick = () => {
@@ -119,84 +98,42 @@ export default function AddAdmission() {
   };
 
   return (
-    <div className="add-admission-page">
-      <div onClick={handleBackClick} className="add-admission-back-btn-abs">
-        <img src={defaultIcons.leftArrowIcon} alt="<" />
-      </div>
-      <Title level={2} className="aadm-heading">
-        Add Admission
-      </Title>
-
-      <Card className="aadm-search-card" bordered>
-        <div className="aadm-input-row">
-          {/* <Select
-            className="aadm-cc"
-            value={countryCode}
-            onChange={setCountryCode}
-            options={COUNTRY_CODES.map((c) => ({ value: c, label: c }))}
-            showSearch
-            popupMatchSelectWidth={false}
-          /> */}
-          <Input
-            className="aadm-mobile"
-            placeholder="Enter Patient's Name / Mobile Number"
-            value={mobile}
-            onChange={onMobileChange}
-            allowClear
-            inputMode="numeric"
-          />
-        </div>
-      </Card>
-
-      <div className="aadm-list-title">Existing Patients</div>
-
-      <Card className="aadm-list-card" bordered>
+    <div className={styles.page}>
+      <IpdPageHeader title="Add Admission" onBack={handleBackClick} />
+      <div className={styles.zydus}>
+        <Input
+          placeholder="Enter Patient's Name / Mobile Number"
+          value={mobile}
+          onChange={onMobileChange}
+          allowClear
+          inputMode="numeric"
+        />
+        <p className={styles.listTitle}>Existing Patients</p>
         {loading ? (
-          <div>
-            <Skeleton active title paragraph={{ rows: 1 }} />
-            <Skeleton active title paragraph={{ rows: 1 }} />
-          </div>
+          <Skeleton active title paragraph={{ rows: 3 }} />
         ) : list && list.length > 0 ? (
-          <List
-            itemLayout="vertical"
-            dataSource={list}
-            split={false}
-            renderItem={(item) => (
-              <List.Item
-                className="aadm-item"
+          <div>
+            {list.map((item) => (
+              <button
+                type="button"
+                key={item?.patientId || item?._id || item?.mrno}
+                className={styles.result}
                 onClick={() => onSelectPatient(item)}
               >
-                <div className="aadm-item-row">
-                  <div className="aadm-item-main">
-                    <Link
-                      className="aadm-name"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        onSelectPatient(item);
-                      }}
-                    >
-                      {item?.prefix || ""} {item?.patientname || "-"}
-                    </Link>
-                    <div className="aadm-sub">{renderSubtitle(item)}</div>
-                  </div>
-                  <div className="aadm-item-phone">
-                    <PhoneOutlined className="aadm-phone-icon" />
-                    <Text>
-                      {item?.mobilenumber ||
-                        item?.contact ||
-                        item?.phone ||
-                        "-"}
-                    </Text>
-                  </div>
-                </div>
-              </List.Item>
-            )}
-          />
+                <span className={styles.name}>
+                  {item?.prefix || ""} {item?.patientname || "-"}{" "}
+                  <span>{demographics(item) && `(${demographics(item)})`}</span>
+                </span>
+                <span>
+                  Mobile {item?.mobilenumber || item?.contact || item?.phone || "-"}
+                </span>
+              </button>
+            ))}
+          </div>
         ) : (
-          // <>woaw</>
-          <Empty description="No patients found" />
+          <IpdEmptyState icon="user-search" title="No patients found" />
         )}
-      </Card>
+      </div>
     </div>
   );
 }

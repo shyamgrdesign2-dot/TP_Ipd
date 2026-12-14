@@ -262,7 +262,7 @@ const ReferralInformation = ({
   formatSettings,
   status,
 }) => {
-  //   if (!data?.referralInformation) return null;
+  if (!data || typeof data !== "object") return null;
 
   const referralInfo = data;
 

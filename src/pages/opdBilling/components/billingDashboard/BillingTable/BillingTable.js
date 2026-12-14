@@ -1,3 +1,6 @@
+import IpdActiveFilterBar from "../../../../ipd/presentation/IpdActiveFilterBar";
+import IpdSearchInput from "../../../../ipd/inPatients/components/SearchInput";
+import { Button as TButton, TPLibraryIcon } from "@dhspl-tatvacare/tesseract-ui";
 import React, { useState, useCallback, useRef, useEffect } from "react";
 import {
   Select,
@@ -23,8 +26,10 @@ import {
 import BillTable from "./BillTable.js";
 import ItemizedBillChart from "../ItemizedBillChart/ItemizedBillChart.js";
 import { listDoctor } from "../../../../../redux/bulkMessagesSlice.js";
-import { useBillingDoctorIds } from "../../../hooks/useBillingDoctorIds";
-import { isReceptionistDashboard } from "../../../../../utils/receptionistDashboard";
+import {
+  getReceptionistDashboardDoctors,
+  isReceptionistDashboard,
+} from "../../../../../utils/receptionistDashboard";
 import { useDispatch } from "react-redux";
 import { useSelector } from "react-redux";
 import { getDecodedToken } from "../../../../../utils/localStorage.js";
@@ -77,6 +82,7 @@ const dateFormat = "YYYY-MM-DD";
 const showDateFormat = "DD MMM YYYY";
 
 export default function BillingTable({
+  ipdFilterPresentation = false,
   patientData,
   handleTotalAdvanceUpdate,
   handleRefundComplete,
@@ -113,6 +119,9 @@ export default function BillingTable({
   const [selectedSummaryType, setSelectedSummaryType] =
     useState("patient-level");
   const [downloadData, setDownloadData] = useState([]);
+  // The table previously rendered antd's "No data" empty state while the first
+  // fetch was still in flight, which reads as "there are no bills".
+  const [isTableLoading, setIsTableLoading] = useState(true);
   const [itemizedBillData, setItemizedBillData] = useState(null);
   const printableRef = useRef(null);
   const [tabLoader, setTabLoader] = useState(false);
@@ -130,23 +139,44 @@ export default function BillingTable({
   // Drawer states
   const [openDownloadModal, setOpenDownloadModal] = useState(false);
 
-  const urlParams = new URLSearchParams(window.location.search);
-  const isReceptionist = urlParams.has("receptionist");
+  // Latched, not read off the URL: IPD navigates with NavLink, which drops the
+  // query string, so a URL-derived flag silently flips back off mid-session.
+  const isReceptionist = isReceptionistDashboard();
 
-  const { doctorList } = useSelector((state) => state.bulkMessages);
-  const {
-    doctorIds,
-    doctorList: resolvedDoctorList,
-    settled: doctorIdsSettled,
-  } = useBillingDoctorIds();
-  const finalDoctorList = resolvedDoctorList;
-  const [isTableLoading, setIsTableLoading] = useState(true);
+  // Kea's OPD billing iframe names the doctors on the entry URL; its IPD iframe
+  // does not. Where it stays silent the doctor list the API returns for this
+  // token is the correct scope — a receptionist must never fall back to
+  // [userId], because their own um_id owns no bills and every query for them
+  // would come back empty.
+  const doctorsListFromKea = getReceptionistDashboardDoctors();
+  const hasKeaDoctorList = doctorsListFromKea.length > 0;
+  const { doctorList, doctorListSettled } = useSelector(
+    (state) => state.bulkMessages
+  );
+  const finalDoctorList = hasKeaDoctorList ? doctorsListFromKea : doctorList;
+  const apiDoctorIds = doctorList.map((doctor) => doctor.um_id);
+  const doctorIds = hasKeaDoctorList
+    ? doctorsListFromKea.map((doctor) => doctor.um_id)
+    : apiDoctorIds.length > 0
+    ? apiDoctorIds
+    : isReceptionist || !userId
+    ? []
+    : [userId];
+  const needsApiDoctorList = isReceptionist && !hasKeaDoctorList;
+  // For an admin doctorIds is a placeholder until listDoctor() below resolves,
+  // so firing now would only produce a request that the real list immediately
+  // supersedes. doctorListSettled also flips on failure, so this cannot hang.
+  const isWaitingForDoctorList =
+    ((isAdmin && !isReceptionist) || needsApiDoctorList) &&
+    doctorList.length === 0 &&
+    !doctorListSettled;
   const dispatch = useDispatch();
   const { profile } = useSelector((state) => state.doctors);
 
   useEffect(() => {
-    // /api/v1/doctor is 404 for a receptionist token
-    if (isAdmin && !isReceptionistDashboard()) {
+    // TableBillingDashboard already asks for the receptionist's list, so this
+    // only covers the doctor-facing screens.
+    if (isAdmin && !isReceptionist) {
       dispatch(listDoctor());
     }
   }, []);
@@ -559,8 +589,57 @@ export default function BillingTable({
     setForm3cTriggered((prev) => !prev); // Toggle state to trigger useEffect
   };
 
+  // Every summary card asks the API for a different set of statuses, and the
+  // list is paginated 25 rows at a time, so one card's page cannot be derived
+  // from another's. Remember what each card has already loaded instead: going
+  // back to a card is then instant and costs no request. Anything that changes
+  // the underlying query throws the whole cache away.
+  const cardCacheSignature = JSON.stringify({
+    billType,
+    startDate: dateRange.startDate,
+    endDate: dateRange.endDate,
+    searchQuery,
+    sortConfig,
+    doctorIds: selectedDoctors.length > 0 ? selectedDoctors : doctorIds,
+    patientId: patientData?.patient_unique_id ?? null,
+    ipdAdmissionId: ipdAdmissionId ?? null,
+    form3cTriggered,
+  });
+  const cardCacheRef = useRef({ signature: null, byCard: new Map() });
+  // Read by in-flight requests when they come back, to compare what the filters
+  // are *now* against what they were when the request went out.
+  const cardCacheSignatureRef = useRef(cardCacheSignature);
+  cardCacheSignatureRef.current = cardCacheSignature;
+  // Card clicks can outrun their responses; only the newest one may write.
+  const latestRequestIdRef = useRef(0);
+
+  const readCardCache = (cardId) =>
+    cardCacheRef.current.signature === cardCacheSignature
+      ? cardCacheRef.current.byCard.get(cardId)
+      : undefined;
+
+  // Creating, refunding or clearing a bill can move it between cards, so every
+  // cached card is stale, not just the one on screen.
+  const invalidateCardCache = () => {
+    cardCacheRef.current = { signature: null, byCard: new Map() };
+  };
+
+  // `signature` is the one captured when the request went out: a response that
+  // lands after the filters moved on describes a query nobody is asking for any
+  // more, and must not be filed under the new signature.
+  const writeCardCache = (signature, cardId, entry) => {
+    if (signature !== cardCacheSignatureRef.current) return;
+    if (cardCacheRef.current.signature !== signature) {
+      cardCacheRef.current = { signature, byCard: new Map() };
+    }
+    cardCacheRef.current.byCard.set(cardId, entry);
+  };
+
   const loadData = async (resetData = true) => {
     if (!hasMore && !resetData) return;
+    const requestId = ++latestRequestIdRef.current;
+    const requestedCard = selectedCard;
+    const requestedSignature = cardCacheSignature;
     setIsTableLoading(true);
     const params = {
       status:
@@ -584,17 +663,27 @@ export default function BillingTable({
 
     try {
       const response = await fetchBillingDashboard(params, billType);
-      setPage(resetData ? 2 : page + 1);
-      setHasMore(response.bills.length >= 25);
-      setData((prev) =>
-        resetData
-          ? response
-          : { ...response, bills: [...(prev?.bills || []), ...response.bills] }
-      );
+      const nextPage = resetData ? 2 : page + 1;
+      const nextHasMore = response.bills.length >= 25;
+      const bills = resetData
+        ? response.bills
+        : [...(data?.bills || []), ...response.bills];
+      const nextData = { ...response, bills };
+
+      writeCardCache(requestedSignature, requestedCard, {
+        data: nextData,
+        page: nextPage,
+        hasMore: nextHasMore,
+      });
+      if (requestId !== latestRequestIdRef.current) return;
+
+      setPage(nextPage);
+      setHasMore(nextHasMore);
+      setData(nextData);
     } catch (error) {
       console.error("Error loading dashboard data:", error);
     } finally {
-      setIsTableLoading(false);
+      if (requestId === latestRequestIdRef.current) setIsTableLoading(false);
     }
   };
 
@@ -632,6 +721,10 @@ export default function BillingTable({
 
   const patientBillingData = async (resetData = true) => {
     if (!hasMore && !resetData) return;
+    const requestId = ++latestRequestIdRef.current;
+    const requestedCard = selectedCard;
+    const requestedSignature = cardCacheSignature;
+    setIsTableLoading(true);
 
     const params = {
       ...(!ipdAdmissionId && {
@@ -660,47 +753,80 @@ export default function BillingTable({
     };
     try {
       const response = await fetchBillsByPatient(params, billType);
-      const bills = ipdAdmissionId
+      const pageBills = ipdAdmissionId
         ? response.bills.filter((bill) => bill.admissionId !== ipdAdmissionId)
         : response.bills;
+      const nextPage = resetData ? 2 : page + 1;
+      const nextHasMore = response.bills.length >= 25;
+      const bills = resetData
+        ? pageBills
+        : [...(data?.bills || []), ...pageBills];
+      const nextData = { ...response, bills };
 
-      setPage(resetData ? 2 : page + 1);
-      setHasMore(response.bills.length >= 25);
-      setData((prev) =>
-        resetData
-          ? { ...response, bills }
-          : { ...response, bills: [...(prev?.bills || []), ...bills] }
-      );
+      writeCardCache(requestedSignature, requestedCard, {
+        data: nextData,
+        page: nextPage,
+        hasMore: nextHasMore,
+      });
+      if (requestId !== latestRequestIdRef.current) return;
+
+      setPage(nextPage);
+      setHasMore(nextHasMore);
+      setData(nextData);
     } catch (error) {
       console.error("Error loading dashboard data:", error);
     } finally {
-      // setLoading(false);
+      if (requestId === latestRequestIdRef.current) setIsTableLoading(false);
     }
   };
 
+  // Handed to the rows so a refund or a cleared due reloads from the API
+  // instead of restoring the cache it has just invalidated.
+  const refreshBills = () => {
+    invalidateCardCache();
+    setPage(1);
+    setHasMore(true);
+    (patientData ? patientBillingData : loadData)(true);
+  };
+
+  const wasCreateBillDrawerOpen = useRef(createBillDrawer);
+
   useEffect(() => {
-    if (!doctorIdsSettled) return;
-    if (!createBillDrawer) {
-      resetTableScroll();
-      if (finalDoctorList?.length > 0 || userId) {
-        // Reset data and pagination when billType changes
-        setPage(1);
-        setHasMore(true);
-        const fetchData = patientData ? patientBillingData : loadData;
-        fetchData(true); // Always reset data when fetching
-      }
+    const createBillDrawerJustClosed =
+      wasCreateBillDrawerOpen.current && !createBillDrawer;
+    wasCreateBillDrawerOpen.current = createBillDrawer;
+    if (createBillDrawerJustClosed) invalidateCardCache();
+
+    if (createBillDrawer) return;
+    if (isWaitingForDoctorList) return;
+    // The API rejects a request with no doctorIds outright (400), so there is
+    // nothing to ask for until the scope resolves.
+    if (doctorIds.length === 0) return;
+
+    resetTableScroll();
+
+    // Switching back to a card that is already loaded: show it straight away
+    // rather than clearing the table, spinning, and asking for the same rows.
+    const cached = readCardCache(selectedCard);
+    if (cached) {
+      latestRequestIdRef.current += 1; // discard anything still in flight
+      setPage(cached.page);
+      setHasMore(cached.hasMore);
+      setData(cached.data);
+      setIsTableLoading(false);
+      return;
     }
+
+    // Reset data and pagination when billType changes
+    setPage(1);
+    setHasMore(true);
+    const fetchData = patientData ? patientBillingData : loadData;
+    fetchData(true); // Always reset data when fetching
   }, [
     selectedCard,
-    dateRange,
-    searchQuery,
-    selectedDoctors,
-    form3cTriggered,
-    sortConfig,
-    doctorIdsSettled,
-    doctorList,
+    cardCacheSignature, // dateRange, search, doctors, sorting, billType, form3c
     createBillDrawer,
-    billType, // Add billType to dependencies - triggers refetch when switching between OPD/IPD,
+    isWaitingForDoctorList,
   ]);
 
   const handleRefundSuccess = () => {
@@ -769,6 +895,14 @@ export default function BillingTable({
       <div className="billing-table-wrapper">
         <Row className="justify-content-between align-items-center my-2 px-4">
           <div>
+            {ipdFilterPresentation ? (
+              <IpdSearchInput
+                value={searchQuery}
+                placeholder={patientData ? "Search by bill number" : "Search by patient name / phone no / bill no"}
+                onChange={onSearch}
+                onClear={() => onSearch("")}
+              />
+            ) : (
             <Input
               value={searchQuery}
               placeholder={
@@ -785,6 +919,7 @@ export default function BillingTable({
               }
               onChange={(e) => onSearch(e.target.value)}
             />
+            )}
           </div>
           <div className="d-flex flex-row gap-2">
             {!ipdAdmissionId && (
@@ -841,7 +976,9 @@ export default function BillingTable({
                     >
                       <Option value="placeholder">
                         <div className="select-value-content">
-                          {selectedDoctors.length > 0 ? (
+                          {ipdFilterPresentation ? (
+                            <span>{selectedDoctors.length === 0 || finalDoctorList.every((doctor) => selectedDoctors.includes(doctor.um_id)) ? "All doctors" : `${selectedDoctors.length} doctors`}</span>
+                          ) : selectedDoctors.length > 0 ? (
                             <div className="selected-doctors-wrapper">
                               <div className="selected-doctors-tags">
                                 {selectedDoctors.map((doctorId) => {
@@ -893,7 +1030,7 @@ export default function BillingTable({
                         </>
                       )}
                     </span>
-                    <i className="mx-2 fs-18 icon-calendar"></i>
+                    {ipdFilterPresentation ? <TPLibraryIcon name="chevron-down" size={16} /> : <i className="mx-2 fs-18 icon-calendar"></i>}
                   </div>
                   <RangePicker
                     disabledDate={(current) => disabledDate(current)}
@@ -959,16 +1096,47 @@ export default function BillingTable({
                 trigger={["click"]}
                 placement="bottomRight" // Positions the dropdown below the button
               >
+                {ipdFilterPresentation ? (
+                  <TButton
+                    variant="tonal"
+                    theme="neutral"
+                    size="sm"
+                    aria-label="Download"
+                    data-ipd-download=""
+                    icon={<TPLibraryIcon name="document-download" variant="linear" size={18} />}
+                  />
+                ) : (
                 <div className="d-flex justify-content-between align-items-center billing-download">
                   <i
                     className="icon-download"
                     style={{ cursor: "pointer", color: "#4B4AD5" }}
                   ></i>
                 </div>
+                )}
               </Dropdown>
             </div>
           </div>
         </Row>
+        {ipdFilterPresentation && (
+          <IpdActiveFilterBar
+            items={[
+              ...(searchQuery.trim() ? [{ id: "search", label: "Search", value: searchQuery, onRemove: () => onSearch("") }] : []),
+              ...(!ipdAdmissionId && (isAdmin || isReceptionist) && finalDoctorList?.length > 1 && selectedDoctors.length > 0 && !finalDoctorList.every((doctor) => selectedDoctors.includes(doctor.um_id))
+                ? selectedDoctors.map((doctorId) => ({ id: `doctor-${doctorId}`, label: "Doctor", value: finalDoctorList.find((doctor) => doctor.um_id === doctorId)?.um_name || String(doctorId), onRemove: () => handleDoctorSelection(doctorId, false) })) : []),
+              ...(!ipdAdmissionId && dateStatus !== 1 ? [{ id: "date", label: "Date", value: `${moment(dateRange.startDate).format(showDateFormat)} to ${moment(dateRange.endDate).format(showDateFormat)}`, onRemove: () => { setDateStatus(1); setDateRange({ startDate: moment().format(dateFormat), endDate: moment().format(dateFormat) }); } }] : []),
+              ...(selectedCard !== 1 ? [{ id: "status", label: "Status", value: cardsStaticData.find((card) => card.id === selectedCard)?.title || String(selectedCard), onRemove: () => setSelectedCard(1) }] : []),
+            ]}
+            onClearAll={() => {
+              onSearch("");
+              setSelectedCard(1);
+              if (!ipdAdmissionId) {
+                setDateStatus(1);
+                setDateRange({ startDate: moment().format(dateFormat), endDate: moment().format(dateFormat) });
+                if ((isAdmin || isReceptionist) && finalDoctorList?.length > 1) handleSelectAll();
+              }
+            }}
+          />
+        )}
         <Row className="justify-content-between align-items-center px-4">
           {!ipdAdmissionId && (
             <div className="card-container">
@@ -1027,7 +1195,7 @@ export default function BillingTable({
           )}
 
           <BillTable
-            isLoading={isTableLoading || !doctorIdsSettled}
+            ipdFilterPresentation={ipdFilterPresentation}
             billData={billData}
             setBillData={setBillData}
             selectedCard = {selectedCard}
@@ -1046,9 +1214,10 @@ export default function BillingTable({
               ) || []
             }
             isPatientScreen={patientData ? true : false}
+            isLoading={isTableLoading}
             handleMessageForm3c={handleMessageForm3c}
             onSortChange={handleSortChange}
-            getPatientBills={patientData ? patientBillingData : loadData}
+            getPatientBills={refreshBills}
             loadData={loadData}
             hasMore={hasMore}
             tableRef={tableRef}

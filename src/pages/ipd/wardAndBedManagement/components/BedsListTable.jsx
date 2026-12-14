@@ -1,7 +1,7 @@
 import React, { useMemo, useState, useCallback } from "react";
 import { Table, message } from "antd";
 import { useDispatch } from "react-redux";
-import emptyFileIcon from "../../../../assets/images/empty-file.svg";
+import IpdEmptyState from "../../presentation/IpdEmptyState";
 import DeleteBedModal from "./DeleteBedModal";
 import BedEditCell from "./BedEditCell";
 import BedActionsDropdown from "./BedActionsDropdown";
@@ -16,6 +16,9 @@ import { BED_STATUS, STATUS_CONFIG, STATUS_FILTERS } from "../constants";
 import { defaultIcons as dIcons } from "../../../../assets/images/dischargeSummaryIcons";
 import closeIcon from "../../../../assets/images/icons/close-red.svg";
 import "./BedsListTable.scss";
+import IpdActiveFilterBar from "../../presentation/IpdActiveFilterBar";
+import { TPIcon } from "@dhspl-tatvacare/tesseract-ui";
+import tableStyles from "../../presentation/IpdAuxiliaryTables.module.scss";
 import { showSuccessToast } from "../../../../utils/utils";
 
 const BedsListTable = ({
@@ -28,13 +31,17 @@ const BedsListTable = ({
   pagination,
   onLoadMore,
   onStatusFilterChange,
+  statusFilter = [],
   isReadOnly = false,
 }) => {
   const dispatch = useDispatch();
   const [selectedBed, setSelectedBed] = useState(null);
   const [editingBedId, setEditingBedId] = useState(null);
   const [editingBedName, setEditingBedName] = useState("");
-  const [hasStatusFilter, setHasStatusFilter] = useState(false);
+  const hasStatusFilter = statusFilter.length > 0;
+  const changeStatusFilter = (values) => {
+    onStatusFilterChange?.(values.length ? values : null);
+  };
   const [modalState, setModalState] = useState({
     isDeleteOpen: false,
     isBlockOpen: false,
@@ -233,7 +240,9 @@ const BedsListTable = ({
             </span>
           );
         },
+        filterIcon: (filtered) => <TPIcon name="filter" size={16} color={filtered ? "var(--tesseract-fg-link)" : "var(--tesseract-fg-tertiary)"} />,
         filters: STATUS_FILTERS,
+        filteredValue: statusFilter,
         filterMultiple: true,
       },
       ...(!isReadOnly
@@ -241,7 +250,8 @@ const BedsListTable = ({
             {
               title: "ACTION",
               key: "action",
-              width: 80,
+              width: 108,
+              fixed: "right",
               className: "col-action",
               render: (_, record) => {
                 const bedId = record.id || record._id;
@@ -300,6 +310,7 @@ const BedsListTable = ({
       handleSaveEditBed,
       handleCancelEdit,
       isReadOnly,
+      statusFilter,
     ]
   );
 
@@ -324,8 +335,17 @@ const BedsListTable = ({
   });
 
   return (
-    <div className="beds-list-table-container">
+    <div className={`beds-list-table-container ${tableStyles.scope}`}>
       <h3 className="beds-list-title">Beds in {wardName || "Selected Ward"}</h3>
+      <IpdActiveFilterBar
+        items={statusFilter.map((status) => ({
+          id: status,
+          label: "Status",
+          value: STATUS_CONFIG[status]?.label || status,
+          onRemove: () => changeStatusFilter(statusFilter.filter((value) => value !== status)),
+        }))}
+        onClearAll={() => changeStatusFilter([])}
+      />
       <Table
         columns={columns.map((col, index) => {
           // Add ref to last row for infinite scroll
@@ -346,33 +366,29 @@ const BedsListTable = ({
         dataSource={tableData}
         loading={loading}
         pagination={false}
+        scroll={{ x: 360 }}
         className="beds-list-table"
         rowClassName="bed-table-row"
         onChange={(pagination, filters, sorter) => {
           // Handle status filter change - trigger API call
           if (filters && filters.status && filters.status.length > 0) {
             // Multiple filters selected - pass array to parent
-            setHasStatusFilter(true);
-            onStatusFilterChange?.(filters.status);
+            changeStatusFilter(filters.status);
           } else if (
             filters &&
             (!filters.status || filters.status.length === 0)
           ) {
             // Filter was cleared
-            setHasStatusFilter(false);
-            onStatusFilterChange?.(null);
+            changeStatusFilter([]);
           }
         }}
         locale={{
           emptyText: (
-            <div className="beds-empty-state">
-              <img src={emptyFileIcon} alt="No beds" className="empty-icon" />
-              <p className="empty-message">
-                {hasStatusFilter
-                  ? "No beds found"
-                  : "You haven't added any beds yet!"}
-              </p>
-            </div>
+            <IpdEmptyState icon="hospital-bed">
+              {hasStatusFilter
+                ? "No beds found"
+                : "You haven't added any beds yet!"}
+            </IpdEmptyState>
           ),
         }}
       />

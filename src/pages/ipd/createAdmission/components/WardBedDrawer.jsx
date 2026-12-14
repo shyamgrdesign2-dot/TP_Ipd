@@ -1,6 +1,8 @@
 import React, { useState, useMemo } from "react";
-import { Drawer, Input, Radio, Button } from "antd";
-import "./WardBedDrawer.scss";
+import { Input, Radio } from "antd";
+import { Button, Drawer, DrawerContent, TPIcon } from "@dhspl-tatvacare/tesseract-ui";
+import popupStyles from "../../presentation/IpdPopup.module.scss";
+import styles from "../../presentation/IpdAdmission.module.scss";
 
 const WardBedDrawer = ({
   open,
@@ -64,167 +66,110 @@ const WardBedDrawer = ({
   const isConfirmDisabled = !tempSelectedWardId || !tempSelectedRoomId;
 
   return (
-    <Drawer
-      placement="right"
-      onClose={onClose}
-      open={open}
-      width={700}
-      className="ward-bed-drawer"
-      closeIcon={false}
-    >
-      <div className="ward-bed-drawer-content">
-        <div className="drawer-header">
-          <div className="header-left">
-            <i className="icon-right" onClick={onClose} />
-            <span className="header-title">Select Ward & Bed</span>
-          </div>
-          <Button
-            type="primary"
-            onClick={handleConfirm}
-            disabled={isConfirmDisabled}
-            className="confirm-button"
-          >
+    <Drawer open={open} onOpenChange={(next) => !next && onClose()}>
+      <DrawerContent
+        side="right"
+        width="min(100vw, 700px)"
+        title="Select Ward & Bed"
+        className={`${popupStyles.scope} ${styles.drawer}`}
+        action={
+          <Button variant="solid" theme="primary" size="sm" className={styles.confirm} onClick={handleConfirm} disabled={isConfirmDisabled}>
             Confirm
           </Button>
-        </div>
-
-        <div className="drawer-body">
-          {!tempSelectedWardId ? (
-            // Ward Selection View
-            <div className="ward-selection-view">
-              <div className="section-label">Select Ward</div>
-              <Input
-                placeholder="Search by Ward Name"
-                prefix={<i className="icon-search" />}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="ward-search-input"
-              />
-              <div className="ward-list">
-                {filteredWards.length === 0 ? (
-                  <div className="empty-state">No wards found</div>
-                ) : (
-                  filteredWards.map((ward) => {
-                    const availableBeds = ward.rooms?.filter(
-                      (room) =>
-                        !room.isDeleted && room.available && !room.isBlocked
-                    ).length;
-                    const isAvailable = availableBeds > 0;
-                    const isSelected = tempSelectedWardId === ward._id;
-                    const itemClasses = [
-                      "ward-item",
-                      isSelected ? "selected" : "",
-                      !isAvailable ? "disabled" : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" ");
-
-                    return (
-                      <div
-                        key={ward._id}
-                        className={itemClasses}
-                        aria-disabled={!isAvailable}
-                        tabIndex={isAvailable ? 0 : -1}
-                        onClick={() => {
-                          if (!isAvailable) return;
-                          handleWardSelect(ward._id);
-                        }}
-                        onKeyDown={(e) => {
-                          if (!isAvailable) return;
-                          if (e.key === "Enter" || e.key === " ") {
-                            e.preventDefault();
-                            handleWardSelect(ward._id);
-                          }
-                        }}
-                      >
-                        <div className="ward-name">{ward.name}</div>
-                        <div className="ward-beds-info">
-                          <span
-                            className={
-                              isAvailable ? "available" : "unavailable"
-                            }
-                          >
-                            {`(${availableBeds} beds Available)`}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            </div>
-          ) : (
-            // Bed Selection View
-            <div className="bed-selection-view">
-              <div className="section-label">Select Ward</div>
-              <div
-                className="selected-ward-display"
-                onClick={() => {
-                  setTempSelectedWardId(null);
-                  setTempSelectedRoomId(null);
-                }}
-              >
-                {selectedWard?.name}
-                <i className="icon-right" />
-              </div>
-
-              <div className="bed-stats-container">
-                <div className="section-label bed-section-label">
-                  Select a Bed in {selectedWard?.name}
-                </div>
-
-                <div className="bed-stats">
-                  <span className="stat-item available-stat">
-                    Available ({bedStats.available})
-                  </span>
-                  <span className="stat-item occupied-stat">
-                    Occupied ({bedStats.occupied})
-                  </span>
-                  <span className="stat-item blocked-stat">
-                    Blocked ({bedStats.blocked})
-                  </span>
-                </div>
-              </div>
-
-              <div className="bed-grid">
-                {rooms.map((room) => {
-                  const isAvailable = room.available && !room.isBlocked;
-                  const isBlocked = room.isBlocked;
-                  const isOccupied = !room.available && !room.isBlocked;
-                  const isSelected = tempSelectedRoomId === room._id;
+        }
+      >
+        {!tempSelectedWardId ? (
+          <div className={styles.section}>
+            <p className={styles.drawerLabel}>Select Ward</p>
+            <Input
+              placeholder="Search by Ward Name"
+              prefix={<TPIcon name="search-normal" size={18} />}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className={styles.search}
+            />
+            <div className={styles.wards}>
+              {filteredWards.length === 0 ? (
+                <div className={styles.none}>No wards found</div>
+              ) : (
+                filteredWards.map((ward) => {
+                  const availableBeds = ward.rooms?.filter(
+                    (room) =>
+                      !room.isDeleted && room.available && !room.isBlocked
+                  ).length;
+                  const isAvailable = availableBeds > 0;
 
                   return (
-                    <div
-                      key={room._id}
-                      className={`bed-item ${!isAvailable ? "occupied" : ""} ${
-                        isSelected ? "selected" : ""
-                      }`}
-                      onClick={() => isAvailable && handleBedSelect(room._id)}
+                    <button
+                      type="button"
+                      key={ward._id}
+                      className={styles.choice}
+                      aria-disabled={!isAvailable}
+                      tabIndex={isAvailable ? 0 : -1}
+                      onClick={() => isAvailable && handleWardSelect(ward._id)}
                     >
-                      <Radio
-                        checked={isSelected}
-                        disabled={!isAvailable}
-                        onChange={() =>
-                          isAvailable && handleBedSelect(room._id)
-                        }
-                      />
-                      <span className="bed-name">
-                        {room.name}
-                        {(isBlocked || isOccupied) && (
-                          <span className="occupied-label">
-                            {" "}
-                            ({isOccupied ? "Occupied" : "Blocked"})
-                          </span>
-                        )}
+                      <span className={styles.choiceName}>{ward.name}</span>
+                      <span className={`${styles.choiceMeta} ${isAvailable ? styles.free : ""}`}>
+                        {`(${availableBeds} beds Available)`}
                       </span>
-                    </div>
+                    </button>
                   );
-                })}
+                })
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className={styles.section}>
+            <p className={styles.drawerLabel}>Select Ward</p>
+            <button
+              type="button"
+              className={styles.choice}
+              onClick={() => {
+                setTempSelectedWardId(null);
+                setTempSelectedRoomId(null);
+              }}
+            >
+              <span className={styles.choiceName}>{selectedWard?.name}</span>
+              <TPIcon name="arrow-down4" size={16} />
+            </button>
+            <div className={styles.bedHead}>
+              <p className={styles.drawerLabel}>Select a Bed in {selectedWard?.name}</p>
+              <div className={styles.stats}>
+                <span className={`${styles.stat} ${styles.available}`}>Available ({bedStats.available})</span>
+                <span className={`${styles.stat} ${styles.occupied}`}>Occupied ({bedStats.occupied})</span>
+                <span className={`${styles.stat} ${styles.blocked}`}>Blocked ({bedStats.blocked})</span>
               </div>
             </div>
-          )}
-        </div>
-      </div>
+            <div className={styles.beds}>
+              {rooms.map((room) => {
+                const isAvailable = room.available && !room.isBlocked;
+                const isSelected = tempSelectedRoomId === room._id;
+
+                return (
+                  <div
+                    key={room._id}
+                    className={`${styles.choice} ${styles.bed}`}
+                    aria-disabled={!isAvailable}
+                    data-selected={isSelected}
+                    onClick={() => isAvailable && handleBedSelect(room._id)}
+                  >
+                    <Radio
+                      aria-label={room.name}
+                      checked={isSelected}
+                      disabled={!isAvailable}
+                      onChange={() => isAvailable && handleBedSelect(room._id)}
+                    />
+                    <span className={styles.choiceName}>{room.name}</span>
+                    {!isAvailable && (
+                      <span className={styles.choiceMeta}>({room.isBlocked ? "Blocked" : "Occupied"})</span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </DrawerContent>
     </Drawer>
   );
 };

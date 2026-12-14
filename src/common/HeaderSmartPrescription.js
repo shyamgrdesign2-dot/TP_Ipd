@@ -66,6 +66,7 @@ import { upsertDoctorSettingFlag } from "../redux/doctorsSlice";
 import { setDefaultCustomSyncPadTemplate } from "../pages/smartSync/services/uploadService";
 import { assignCarePlan, updateCarePlanName, getCarePlanAssignments } from "../pages/smartSync/services/carePlanService";
 import { setPillupSwitch } from "../redux/prescriptionSlice";
+import { finishLatestNeoVoiceConsultationForPatient } from "../api/services/ApiNeoSapienVoice";
 
 function HeaderPrescription({
   prescription,
@@ -528,6 +529,9 @@ function HeaderPrescription({
         : await dispatch(editCaseManager(sendData));
 
     if (action.meta.requestStatus === "fulfilled") {
+      void finishLatestNeoVoiceConsultationForPatient(
+        patient_data?.patient_unique_id
+      );
       // After we have a confirmed consultation, ensure care plan is synced with the generated tcm_id
       try {
         const decodedToken = getDecodedToken();

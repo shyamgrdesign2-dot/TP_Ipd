@@ -1,6 +1,16 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import ApiPrintSettings from "../../api/services/ipd/ApiPrintSettings";
 import { IPD } from "../../utils/locale";
+// import { IPD } from "../../utils/locale";
+
+// 5 new discharge summary patient info fields - API may not return these yet; add on frontend with enabled: false
+const DISCHARGE_SUMMARY_NEW_PATIENT_INFO_FIELDS = [
+  { id: "payer", field: "payer", title: "Payer", enabled: false },
+  { id: "payerType", field: "payerType", title: "Payer Type", enabled: false },
+  { id: "abhaId", field: "abhaId", title: "ABHA ID", enabled: false },
+  { id: "abhaRegistrationNumber", field: "abhaRegistrationNumber", title: "ABHA Registration Number", enabled: false },
+  { id: "pmjayId", field: "pmjayId", title: "PMJAY ID", enabled: false },
+];
 
 const enrichDischargeSummaryWithNewPatientInfoFields = (payload) => {
   if (!payload) return payload;
@@ -8,7 +18,7 @@ const enrichDischargeSummaryWithNewPatientInfoFields = (payload) => {
   if (!displayPatientInfo) return payload;
   const fields = Array.isArray(displayPatientInfo.fields) ? displayPatientInfo.fields : [];
   const existingIds = new Set(fields.map((f) => f.id));
-  const missingFields = IPD.DISCHARGE_SUMMARY_NEW_PATIENT_INFO_FIELDS.filter(
+  const missingFields = DISCHARGE_SUMMARY_NEW_PATIENT_INFO_FIELDS.filter(
     (f) => !existingIds.has(f.id)
   );
   if (missingFields.length === 0) return payload;
@@ -56,12 +66,9 @@ export const getPrintSettings = createAsyncThunk(
     try {
       const {
         ipd: { patientDetails },
-        doctors: { userId, profile },
       } = getState();
-      const doctorId =
-        patientDetails?.doctor?.id || userId || profile?.doctor_unique_id;
       const result = await ApiPrintSettings.getPrintSettings({
-        doctorId,
+        doctorId: patientDetails?.doctor?.id,
       });
 
       if (result?._id) {

@@ -1,0 +1,4 @@
+/* Grid cell around a LegacySelectField (one FieldGrid column). */
+.cell {
+  min-width: 0;
+}

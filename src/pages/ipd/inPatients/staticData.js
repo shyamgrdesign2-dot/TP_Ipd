@@ -502,36 +502,209 @@ export const staticDoctors = [
   },
 ];
 
+const isPresent = (value) =>
+  value !== null && value !== undefined && String(value).trim() !== "";
+
+const firstPresent = (...values) =>
+  values.find((value) => isPresent(value)) || "";
+
+const normalizeAge = (age) => {
+  if (age === null || age === undefined || age === "") return "";
+  const numericAge = Number(age);
+  if (!Number.isFinite(numericAge) || numericAge <= 0) return "";
+  return age;
+};
+
+const getPatientDisplayName = ({
+  name,
+  uhid,
+  mrno,
+  admissionNo,
+  patientId,
+} = {}) =>
+  firstPresent(name, uhid, mrno, admissionNo, patientId, "N/A");
+
 // Format patient data for the table
 export const formatPatientsForTable = (patients) => {
   return patients?.map((patient) => {
+    const details = patient?.details || {};
+    const dischargeDetails = patient?.dischargeDetails || {};
+    const patientName = getPatientDisplayName({
+      name: details?.name,
+      uhid: details?.uhid,
+      mrno: patient?.mrno,
+      admissionNo: patient?.admissionNo,
+      patientId: details?.id,
+    });
+    const patientData = {
+      ...patient,
+      details: {
+        ...details,
+        name: patientName,
+        gender: firstPresent(details?.gender),
+        age: normalizeAge(details?.age),
+        contact: firstPresent(details?.contact),
+      },
+    };
+
     return ({
       id: patient._id,
       isDischarged: patient.isDischarged,
       isIntimateDischarged: patient.isIntimateDischarged,
       dischargedAt: patient.dischargedAt,
-      patientId: patient.details.id,
-      patientName: patient.details.name,
-      gender: patient.details.gender,
-      age: patient.details.age,
-      contactNumber: patient.details.contact,
-      ward: patient.ward.title,
-      room: patient.room.title,
-      bedNumber: patient.room.title,
-      doctorName: patient.doctor.name,
-      doctorId: patient.doctor.id,
+      patientId: details?.id,
+      patientName,
+      gender: firstPresent(details?.gender),
+      age: normalizeAge(details?.age),
+      contactNumber: firstPresent(details?.contact),
+      ward: patient.ward?.title,
+      room: patient.room?.title,
+      bedNumber: patient.room?.title,
+      doctorName: patient.doctor?.name,
+      doctorId: patient.doctor?.id,
       mrno: patient.mrno,
       admissionNo: patient.admissionNo,
       admissionId: patient.admissionId,
-      displayAdmissionId: patient.displayAdmissionId,
       dischargeNo: patient.dischargeNo,
       dateOfDischarge: patient.dateOfDischarge,
       timeOfDischarge: patient.timeOfDischarge,
-      dischargeType: patient.dischargeType,
-      dischargeRemarks: patient.dischargeRemarks,
+      dischargeType:
+        patient.dischargeType ||
+        patient.dischargeSummaryType ||
+        dischargeDetails.dischargeType ||
+        dischargeDetails.dischargeSummaryType,
+      dischargeSummaryType:
+        patient.dischargeSummaryType ||
+        patient.dischargeType ||
+        dischargeDetails.dischargeSummaryType ||
+        dischargeDetails.dischargeType,
+      dischargeReason:
+        patient.dischargeReason || dischargeDetails.dischargeReason,
+      dischargePriority:
+        patient.dischargePriority || dischargeDetails.dischargePriority,
+      plannedDischargeAt:
+        patient.plannedDischargeAt || dischargeDetails.plannedDischargeAt,
+      dischargeRemarks:
+        patient.dischargeRemarks ||
+        patient.remarks ||
+        dischargeDetails.dischargeRemarks ||
+        dischargeDetails.remarks,
+      remarks:
+        patient.remarks ||
+        patient.dischargeRemarks ||
+        dischargeDetails.remarks ||
+        dischargeDetails.dischargeRemarks,
+      postDischargeServices:
+        patient.postDischargeServices ||
+        dischargeDetails.postDischargeServices,
+      opdFollowupPlan:
+        patient.opdFollowupPlan || dischargeDetails.opdFollowupPlan,
+      readmissionRiskId:
+        patient.readmissionRiskId ||
+        patient.readmissionRisk?.id ||
+        dischargeDetails.readmissionRiskId ||
+        dischargeDetails.readmissionRisk?.id,
       admittedOn: patient.admittedOn,
       referral: patient.referral,
-      patientData: patient,
+      filterDoctorId: patient.doctor?.id,
+      filterDoctorName: patient.doctor?.name,
+      patientData,
     });
+  });
+};
+
+export const normalizeCrossConsultationForPatientDetails = (consultation) => {
+  const patient = consultation?.patient || {};
+  const uhid = firstPresent(consultation?.uhid, patient?.uhid);
+  const patientId = firstPresent(consultation?.patientId, patient?.id);
+  const patientName = getPatientDisplayName({
+    name: patient?.name,
+    uhid,
+    admissionNo: consultation?.admissionNo,
+    patientId,
+  });
+
+  return {
+    _id: consultation?.orderId,
+    id: consultation?.orderId,
+    orderId: consultation?.orderId,
+    orderNumber: consultation?.orderNumber,
+    serviceOrderId: consultation?.serviceOrderId,
+    serviceOrderNumber: consultation?.serviceOrderNumber,
+    patientId,
+    uhid,
+    mrno: uhid,
+    visitId: consultation?.visitId,
+    encounterId: consultation?.encounterId,
+    admissionId: consultation?.admissionId,
+    admissionNo: consultation?.admissionNo,
+    details: {
+      id: patientId,
+      name: patientName,
+      gender: firstPresent(patient?.gender),
+      age: normalizeAge(patient?.age),
+      contact: firstPresent(patient?.contact, patient?.mobileNo, patient?.mobile),
+      uhid,
+    },
+    ward: consultation?.ward || {},
+    room: consultation?.room || {},
+    doctor: consultation?.admittingDoctor || {},
+    referredDoctor: consultation?.referredDoctor || {},
+    referral: true,
+    isCrossReferralPatient: true,
+    crossReferral: consultation,
+    serviceName: consultation?.serviceName,
+    serviceType: consultation?.serviceType,
+    priority: consultation?.priority,
+    orderStatus: consultation?.orderStatus,
+    status: consultation?.status,
+    clinicalQuestion: consultation?.clinicalQuestion,
+    patientRemarks: consultation?.patientRemarks,
+    responseNote: consultation?.responseNote,
+    scheduleMode: consultation?.scheduleMode,
+    expectedVisitAt: consultation?.expectedVisitAt,
+    scheduledLabel: consultation?.scheduledLabel,
+    orderDate: consultation?.orderDate,
+    admittedOn: consultation?.orderDate,
+  };
+};
+
+export const formatCrossConsultationsForTable = (consultations = []) => {
+  return consultations.map((consultation) => {
+    const patientData = normalizeCrossConsultationForPatientDetails(consultation);
+    const patient = consultation?.patient || {};
+    const referredDoctor = consultation?.referredDoctor || {};
+    const admittingDoctor = consultation?.admittingDoctor || {};
+    const uhid = firstPresent(consultation?.uhid, patient?.uhid);
+    const patientId = firstPresent(consultation?.patientId, patient?.id);
+    return {
+      id:
+        consultation?.orderId ||
+        `cross-${consultation?.admissionId || ""}-${consultation?.patientId || ""}`,
+      orderNumber: consultation?.orderNumber || "",
+      isCrossReferralPatient: true,
+      patientId,
+      patientName: patientData?.details?.name,
+      gender: firstPresent(patient?.gender),
+      age: normalizeAge(patient?.age),
+      contactNumber: firstPresent(patient?.contact, patient?.mobileNo, patient?.mobile),
+      ward: consultation?.ward?.title || "",
+      room: consultation?.room?.title || "",
+      bedNumber: consultation?.room?.title || "",
+      doctorName: admittingDoctor?.name || "N/A",
+      doctorId: admittingDoctor?.id,
+      referredDoctorName: referredDoctor?.name || "",
+      referredDoctorId: referredDoctor?.id,
+      referredDepartment:
+        referredDoctor?.department || referredDoctor?.speciality || "",
+      filterDoctorId: admittingDoctor?.id || referredDoctor?.id,
+      filterDoctorName: admittingDoctor?.name || referredDoctor?.name,
+      mrno: uhid,
+      admissionNo: consultation?.admissionNo || "",
+      admissionId: consultation?.admissionId,
+      admittedOn: consultation?.orderDate,
+      referral: true,
+      patientData,
+    };
   });
 };

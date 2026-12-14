@@ -1,102 +1,39 @@
-import React, { useCallback, useState } from "react";
+import React from "react";
 import { createRemoteComponent } from "../../../shared/remoteComponents";
 import ExaminationSection from "./ExaminationSection";
 import Vitals from "./Vitals";
 import { defaultIcons as assessmentsIcons } from "../../../assets/images/assessmentIcons/index";
 import { defaultIcons as assetIcons } from "../../../assets/images/icons";
-import {
-  setPhysicalExaminationOthersData,
-  setPhysicalExaminationProvisionalDiagnosisData,
-} from "../../../redux/ipd/assessmentsFormSlice";
-import { useDispatch, useSelector } from "react-redux";
+import { setPhysicalExaminationProvisionalDiagnosisData } from "../../../redux/ipd/assessmentsFormSlice";
 import { isEmptyRichText } from "../../../utils/utils";
-import useCheckExaminationData from "../../../hooks/useCheckExaminationData";
-import { useTemplateManagement } from "../../../hooks/useTemplateManagement";
-import { useVoiceAiRecordingComplete } from "../../../hooks/useVoiceAiRecordingComplete";
+import usePhysicalExaminationController from "./usePhysicalExaminationController";
 const RichTextEditWrapper = createRemoteComponent("RichTextEditWrapper");
 const CollapsibleWrapper = createRemoteComponent("CollapsibleWrapper");
 
 const PhysicalExamination = (props) => {
-  const assessmentData = useSelector((state) => state.assessment);
   const {
-    physicalExaminationOthersData = [],
-    referredDocForReview = "",
-    physicalExaminationProvisionalDiagnosisData = [],
-    physicalExaminationBasicData = {},
+    physicalExaminationOthersData,
+    physicalExaminationProvisionalDiagnosisData,
     vitalsData,
-  } = assessmentData;
-  const checkExaminationDataPresent = useCheckExaminationData(physicalExaminationBasicData);
-
-  const {
-    isEditable = true,
+    checkExaminationDataPresent,
+    isEditable,
     sectionData,
-    showCollapsibleWrapper = true,
+    showCollapsibleWrapper,
     children,
     isCollapsible,
-    patientDetails = {},
-  } = props || {};
-  const dispatch = useDispatch();
-  const [autoFillTextToAppend, setAutoFillTextToAppend] = useState([]);
-  const doctorId = patientDetails?.doctor?.id || null;
-
-  const handleOthersChange = (data) => {
-    dispatch(setPhysicalExaminationOthersData(data));
-  };
-
-  const getCurrentOthersValue = useCallback(() => {
-    if (isEmptyRichText(physicalExaminationOthersData)) {
-      return [
-        {
-          type: "paragraph",
-          children: [{ text: "" }],
-        },
-      ];
-    }
-    return physicalExaminationOthersData;
-  }, [physicalExaminationOthersData]);
-
-  const {
-    templates: physicalExamTemplates,
-    templatesLoading: physicalExamTemplatesLoading,
-    handleTemplateSelected: handlePhysicalExamTemplateSelected,
-    handleAddTemplate: handlePhysicalExamAddTemplate,
-    handleUpdateTemplate: handlePhysicalExamUpdateTemplate,
-    handleDeleteTemplate: handlePhysicalExamDeleteTemplate,
-    refreshTemplates: refreshPhysicalExamTemplates,
-  } = useTemplateManagement({
-    moduleName: "physicalExaminationOthers",
-    templateSite: "ipd",
-    doctorId,
-    isEditable,
-    moduleType: "richText",
-    getCurrentValue: getCurrentOthersValue,
-    onValueChange: useCallback(
-      (data) => {
-        dispatch(setPhysicalExaminationOthersData(data));
-      },
-      [dispatch]
-    ),
-  });
-  const { submitVoiceAiRecording } = useVoiceAiRecordingComplete({
-    patientId: patientDetails?.details?.id,
-    admissionId: patientDetails?.admissionId,
-  });
-
-  const handleAIRecordingComplete = useCallback(
-    (payload, callback) =>
-      submitVoiceAiRecording({
-        payload,
-        schemaKey: "ASSESSMENTS.physicalExamination.others",
-        previousOutput: physicalExaminationOthersData,
-        onSuccess: (updatedData) => {
-          if (!isEmptyRichText(updatedData)) {
-            dispatch(setPhysicalExaminationOthersData(updatedData));
-          }
-        },
-        callback,
-      }),
-    [dispatch, physicalExaminationOthersData, submitVoiceAiRecording]
-  );
+    patientDetails,
+    autoFillTextToAppend,
+    setAutoFillTextToAppend,
+    handleOthersChange,
+    physicalExamTemplates,
+    physicalExamTemplatesLoading,
+    handlePhysicalExamTemplateSelected,
+    handlePhysicalExamAddTemplate,
+    handlePhysicalExamUpdateTemplate,
+    handlePhysicalExamDeleteTemplate,
+    refreshPhysicalExamTemplates,
+    handleAIRecordingComplete,
+  } = usePhysicalExaminationController(props);
 
   const renderOthers = (data) => {
     if (!isEditable && isEmptyRichText(physicalExaminationOthersData))

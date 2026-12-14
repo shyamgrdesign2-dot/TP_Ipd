@@ -8,7 +8,10 @@ import Card from "react-bootstrap/Card";
 import writtenRxIcon from "../../../assets/images/written-rx.svg";
 import digitiseRxIcon from "../../../assets/images/digitise-rx.svg";
 import cvtInfoIcon from "../../../assets/images/cvt-info.svg";
-import { PERSISTANT_STORAGE_KEY_AUTH_TOKEN } from "../../../utils/constants";
+import {
+  PERSISTANT_STORAGE_KEY_AUTH_TOKEN,
+  PERSISTANT_STORAGE_KEY_GENX_TOKEN,
+} from "../../../utils/constants";
 import { useSelector } from "react-redux";
 import { env } from "../../../EnvironmentConfig";
 import HeaderSmartRxDigitise from "../../../common/HeaderSmartRxDigitise";
@@ -17,6 +20,16 @@ import axios from "axios";
 import { trackEvent } from "../../../utils/utils";
 import { EVENTS } from "../../../utils/events";
 import { getDecodedToken } from "../../../utils/localStorage";
+
+const getGenxAccessTokenHeader = () => {
+  try {
+    const token = localStorage.getItem(PERSISTANT_STORAGE_KEY_GENX_TOKEN);
+    const genxAccessToken = token ? JSON.parse(token) : null;
+    return genxAccessToken ? { genxAccessToken } : {};
+  } catch (error) {
+    return {};
+  }
+};
 
 function IPDSnapRxDigitise() {
   const divRef = useRef(null);
@@ -91,6 +104,7 @@ function IPDSnapRxDigitise() {
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${cleanedToken}`,
+            ...getGenxAccessTokenHeader(),
           },
         }
       );
@@ -151,6 +165,7 @@ function IPDSnapRxDigitise() {
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${cleanedToken}`,
+            ...getGenxAccessTokenHeader(),
           },
         }
       );

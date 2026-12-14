@@ -1,0 +1,114 @@
+/* Header-owned styling only. Keep clinic context and the shared profile menu's
+ * image/paid/initials and permission branches unchanged. */
+@media screen {
+  .header:global(.portal-header) {
+    --ipd-header-control-height: var(--tesseract-size-36);
+    @media (pointer: coarse) { --ipd-header-control-height: 44px; }
+    :global(.navbar-nav) { flex-wrap: nowrap; }
+    .contextActions { gap: var(--tesseract-space-2); flex-wrap: nowrap; }
+    .clinic {
+      width: max-content;
+      min-width: 160px;
+      max-width: min(280px, 36vw);
+      > button {
+        min-height: var(--ipd-header-control-height) !important;
+        height: var(--ipd-header-control-height) !important;
+        border: 1px solid transparent;
+        border-radius: var(--tesseract-radius-8);
+        background: var(--tesseract-bg-page-subtle);
+        color: var(--tesseract-fg-primary);
+        padding: var(--tesseract-space-2) var(--tesseract-space-3);
+        gap: var(--tesseract-space-2);
+        justify-content: flex-start;
+        text-align: left;
+        [class*="_triggerText_"] { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        [class*="_triggerLead_"] { flex: none; }
+        font-family: var(--tesseract-font-body) !important;
+        font-size: var(--tesseract-text-caption-lg);
+        font-weight: var(--tesseract-weight-medium);
+        &:hover { background: var(--tesseract-slate-200); }
+        &:focus-visible { outline: 2px solid var(--tesseract-border-focus); outline-offset: 2px; }
+        span { color: inherit !important; font-weight: var(--tesseract-weight-medium) !important; }
+      }
+    }
+
+    .profile[class] {
+      display: flex;
+      align-items: center;
+      gap: var(--tesseract-space-2);
+      height: var(--ipd-header-control-height) !important;
+      min-height: var(--ipd-header-control-height) !important;
+      box-sizing: border-box;
+      max-width: 240px;
+      padding: 0 var(--tesseract-space-3) 0 var(--tesseract-space-1);
+      background: var(--tesseract-bg-page-subtle);
+      border-radius: var(--tesseract-radius-8);
+
+      :global(.portal-header-ipd) {
+        min-height: 0 !important;
+        height: auto !important;
+        padding: 0 !important;
+        background: transparent !important;
+        border: 0 !important;
+        box-shadow: none;
+        flex: none;
+      }
+      :global(.container-fluid), :global(.navbar-nav) { padding: 0 !important; margin: 0 !important; }
+      :global(.nav-link) { padding: 0 !important; min-height: 0 !important; display: flex; align-items: center; }
+      :global(.patientProfile) {
+        width: var(--tesseract-size-28);
+        height: var(--tesseract-size-28);
+        min-height: var(--tesseract-size-28) !important;
+        padding: 0 !important;
+        line-height: 1;
+        min-width: var(--tesseract-size-28);
+        border: 0 !important;
+        border-radius: var(--tesseract-radius-6) !important;
+        // One step darker than the slate-100 profile chip so the initials tile stands out (owner, 09-Dec-2026).
+        background: var(--tesseract-slate-300);
+        color: var(--tesseract-slate-800) !important;
+        font-family: var(--tesseract-font-body) !important;
+        font-weight: var(--tesseract-weight-medium) !important;
+        font-size: var(--tesseract-text-body-xs) !important;
+        display: grid;
+        place-items: center;
+      }
+      :global(.nav-link) > :global(.rounded-circle) { width: var(--tesseract-size-28) !important; height: var(--tesseract-size-28) !important; }
+      img:global(.rounded-circle):not(:global(.badge-icon)) { width: var(--tesseract-size-28) !important; height: var(--tesseract-size-28) !important; border-radius: var(--tesseract-radius-6) !important; object-fit: cover; }
+    }
+
+    .profileName {
+      min-width: 0;
+      max-width: 160px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-family: var(--tesseract-font-body) !important;
+      font-size: var(--tesseract-text-caption-lg);
+      line-height: 15px;
+      font-weight: var(--tesseract-weight-semibold) !important;
+      color: var(--tesseract-fg-heading);
+    }
+
+    @media (max-width: 680px) {
+      .clinic { width: min(42vw, 220px); }
+      .profile { max-width: 110px; padding-right: var(--tesseract-space-2); }
+      .profileName { max-width: 60px; }
+    }
+  }
+
+  // Dropdown renders the menu in a body portal: opt in its own option content,
+  // never change generic dropdown/option classes used by OPD.
+  .clinicOption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: var(--tesseract-space-3);
+    font-family: "IPD Tesseract Inter", system-ui, sans-serif !important;
+    font-size: var(--tesseract-text-body-sm);
+    font-weight: var(--tesseract-weight-regular) !important;
+    color: var(--tesseract-fg-primary);
+    span { font: inherit !important; color: inherit !important; }
+  }
+}

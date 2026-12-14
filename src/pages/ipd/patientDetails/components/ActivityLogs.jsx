@@ -1,42 +1,10 @@
-import React, { useMemo, useState } from "react";
-import moment from "moment";
+import React from "react";
 import "./ActivityLogs.scss";
+import useActivityLogsController from "./useActivityLogsController";
 
 const ActivityLogs = ({ logs = [] }) => {
-  const [searchTerm, setSearchTerm] = useState("");
-
-  const safeLogs = Array.isArray(logs) ? logs : [];
-
-  const filteredLogs = useMemo(() => {
-    const term = searchTerm.trim().toLowerCase();
-    if (!term) return safeLogs;
-    return safeLogs.filter((log) => {
-      const status = log?.status?.toLowerCase() || "";
-      const doctorName = log?.doctor?.name?.toLowerCase() || "";
-      const infoText = (log?.info || []).join(" ").toLowerCase();
-      return (
-        status.includes(term) ||
-        doctorName.includes(term) ||
-        infoText.includes(term)
-      );
-    });
-  }, [safeLogs, searchTerm]);
-
-  const formatDateTime = (datetime) => {
-    if (!datetime) return { date: "-", time: "" };
-
-    const parsed = moment.utc(datetime, "DD-MM-YYYY hh:mm A", true);
-    if (!parsed.isValid()) {
-      const [date, ...timeParts] = datetime.split(" ");
-      return { date, time: timeParts.join(" ") };
-    }
-
-    const ist = parsed.utcOffset(330);
-    return {
-      date: ist.format("DD-MM-YYYY"),
-      time: ist.format("hh:mm A"),
-    };
-  };
+  const { searchTerm, setSearchTerm, filteredLogs, formatDateTime } =
+    useActivityLogsController({ logs });
 
   return (
     <div className="activity-logs-card">

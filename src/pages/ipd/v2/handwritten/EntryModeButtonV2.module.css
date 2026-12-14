@@ -1,0 +1,80 @@
+.split {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tesseract-space-1);
+  flex-wrap: nowrap;
+}
+
+.main {
+  min-height: var(--v2-tap, var(--tesseract-size-36));
+}
+
+/* The menu sizes to its content: a fixed comfortable width keeps "Stylus Notes  Default" on one
+   line and each hint on one line on iPad (the DS menu otherwise matches the narrow trigger). */
+.choice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tesseract-space-0-5);
+  min-width: min(240px, calc(100vw - 64px));
+  text-align: left;
+}
+
+span.choiceTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tesseract-space-2);
+  font-size: var(--v2-value-size, var(--tesseract-text-body-sm));
+  line-height: var(--v2-value-lh, var(--tesseract-text-body-sm-lh));
+  font-weight: var(--tesseract-weight-medium);
+  white-space: nowrap;
+  color: var(--v2-fg-value, var(--tesseract-slate-800)) !important;
+}
+
+span.choiceHint {
+  font-size: var(--v2-meta-size, var(--tesseract-text-caption));
+  line-height: var(--v2-meta-lh, var(--tesseract-text-caption-lh));
+  color: var(--v2-fg-meta, var(--tesseract-slate-600)) !important;
+}
+
+/* DS split button (owner, 07-Dec-2026: "dual divider lines"): the two halves are separate buttons,
+   so the banner showed through the seam between them next to the DS divider. The group gets the
+   button's own fill, and the divider is one soft full-height hairline. */
+.split > div:has(> [data-split-part]) {
+  border-radius: var(--tesseract-radius-10);
+  background: var(--tesseract-blue-500);
+}
+
+.split > div:has(> [data-split-part][data-surface="dark"]) {
+  background: var(--tesseract-bg-surface);
+}
+
+.split [data-split-part="trigger"]::before {
+  top: var(--tesseract-space-2-5) !important;
+  bottom: var(--tesseract-space-2-5) !important;
+  width: 1px !important;
+  height: auto !important;
+  /* On the solid blue CTA: a soft white hairline. */
+  background: color-mix(in srgb, var(--tesseract-bg-surface) 45%, transparent) !important;
+}
+
+/* On the white banner CTA (owner, 09-Dec-2026: was not visible): darker slate and taller, 6px from
+   the top and bottom of the 36px button (24px line). */
+.split [data-split-part="trigger"][data-surface="dark"]::before {
+  top: var(--tesseract-space-1-5) !important;
+  bottom: var(--tesseract-space-1-5) !important;
+  background: var(--tesseract-slate-400) !important;
+}
+
+/* White banner CTA (owner, 09-Dec-2026, replaces the 07-Dec blue): label, plus icon and chevron
+   in the dark heading colour, a neutral hover and a slate hairline. */
+.split [data-split-part][data-surface="dark"] {
+  color: var(--tesseract-fg-heading) !important;
+}
+
+.split [data-split-part][data-surface="dark"] [data-tp-icon] {
+  color: var(--tesseract-fg-heading) !important;
+}
+
+.split [data-split-part][data-surface="dark"]:hover {
+  background: var(--tesseract-slate-50) !important;
+}

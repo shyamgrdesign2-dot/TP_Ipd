@@ -636,7 +636,7 @@
   }
   
   .animatedButton {
-    background: url('../assets/images/gen-rx-bg.gif') no-repeat;
+    background: url('../assets/images/gen-rx-bg.webp') no-repeat;
     background-size: 100%; /* Adjust for smoother animation */
     border-radius: 60px;
     width: 120px;

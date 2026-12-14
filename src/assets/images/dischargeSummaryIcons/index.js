@@ -92,6 +92,8 @@ import intimateDischargeOutline from "./intimateDischarge-outline.svg";
 import intimateDischargePc from "./intimateDischarge-pc.svg";
 import wardBedNavOutline from "./wardBedNav-outline.svg";
 import wardBedNavPc from "./wardBedNav-pc.svg";
+import tatvaPendantOutline from "./tatvaPendant-outline.svg";
+import tatvaPendantPc from "./tatvaPendant-pc.svg";
 import activityLogsSc from './activityLogs-sc.svg';
 import activityLogsDark from './activityLogs-dark.svg';
 
@@ -187,6 +189,8 @@ export const defaultIcons = {
   intimateDischargePc,
   wardBedNavOutline,
   wardBedNavPc,
+  tatvaPendantOutline,
+  tatvaPendantPc,
   billingPc,
   billingDark,
   activityLogsSc,
@@ -285,6 +289,8 @@ export {
   intimateDischargePc,
   wardBedNavOutline,
   wardBedNavPc,
+  tatvaPendantOutline,
+  tatvaPendantPc,
   billingPc,
   billingDark,
   activityLogsSc,

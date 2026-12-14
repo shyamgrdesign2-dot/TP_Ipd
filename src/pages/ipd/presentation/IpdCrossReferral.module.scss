@@ -1,0 +1,120 @@
+@media screen {
+  // Workspace restyle gate (docs/ipd-v2/SPEC.md 12): applies only under [data-ipd-workspace-restyle="on"], which nothing sets.
+  :global([data-ipd-workspace-restyle="on"]) {
+.form.form.form.form.form.form.form.form.form.form[data-ipd-clinical-form="editable"] {
+  // Request: three aligned columns, then the reason, then the relatives row.
+  :global(.surgery-details-first-row), :global(.surgery-details-second-row) {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); align-items: end;
+    gap: 12px 16px; margin: 0 !important;
+    > div { min-width: 0; max-width: none; padding: 0; }
+    > div:empty { display: none; }
+  }
+  :global(.surgery-details-second-row-container) {
+    display: block; padding: 12px 16px 16px !important; border-radius: 0; background: none; box-shadow: none;
+  }
+  :global(.surgery-details-second-row-title) {
+    margin-bottom: 8px; font: 500 14px/20px var(--tesseract-font-body) !important; color: var(--tesseract-slate-700) !important;
+  }
+  :global(.surgery-details-first-row):empty,
+  :global(.surgery-details-second-row-container):empty { display: none; }
+  :global(#cw-panel-referral-information) :global(.cw__bodyInner) { gap: 0; }
+  // Consultation
+  :is(:global(.ipdot-st-section), :global(.ipd-crosref-consult-addremarks-container)) {
+    min-width: 0; max-width: none; gap: 0; padding: 0; border-radius: 0; background: none !important; box-shadow: none !important;
+  }
+  :global(.cross-consult-add-follow-up) { padding: 0 16px 16px; :global(.ant-picker) { width: min(100%, 20rem) !important; } }
+  :global(.ant-select), :global(.ant-picker) { max-width: 100%; min-width: 0; }
+}
+.preview.preview {
+  --referral-section-inset: clamp(8px, 1.2vw, 12px);
+
+  :global(.ipdot-date-range-filter-container) {
+    margin: 0 0 4px;
+  }
+
+  :global(.ipdot-readonly-ot-header-container) {
+    :global(.ipdot-readonly-ot-header-left-section-top-container) {
+      flex: 1 1 245px;
+      min-width: 0;
+    }
+    :global(.ipdot-readonly-ot-header-left-mid-section) { gap: 4px; }
+    :global(.ipdot-readonly-ot-header-title) {
+      flex-wrap: wrap;
+      gap: 4px 8px;
+      > div { margin-inline-start: 0 !important; }
+    }
+    :global(.ipdot-readonly-ot-header-right-section) { margin-inline-start: auto; }
+    :global(.irohb-section) {
+      flex-wrap: wrap;
+      gap: 4px 6px;
+      :is(:global(.irohb-section-left), :global(.irohb-section-right)) { padding: 4px 8px; }
+    }
+  }
+
+  :is(:global(.cross-referral-content), :global(.ipdf-all-consultant-notes-container)) { gap: 8px; }
+  :global(.ipdf-consultant-note-container) { min-width: 0; }
+
+  :global(.ipdcrt-section-container) {
+    margin: 0;
+    box-shadow: none;
+    overflow-wrap: anywhere;
+
+    > :global(.heading) {
+      flex-wrap: wrap;
+      gap: 4px 8px;
+      padding: 6px var(--referral-section-inset);
+      min-height: 36px;
+
+      > :global(.left-section) {
+        min-width: 0;
+        gap: 6px;
+        > img { flex: 0 0 18px; width: 18px; height: 18px; }
+        > span { font-size: 16px; line-height: 22px; }
+      }
+      > :global(.right-section) {
+        display: flex;
+        gap: 4px;
+        flex-wrap: wrap;
+        margin-inline-start: auto;
+      }
+    }
+  }
+
+  :global(.ipdcrt-section-content), .consultantFields {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 8px var(--referral-section-inset);
+    min-width: 0;
+  }
+  :global(.surgery-card__item__padding) { padding: 0; }
+  :global(.ipdrf-reason-container) :global(.ipdrf-heading) { margin-block-end: 4px; }
+  :global(.ipdrf-info) > img { flex-shrink: 0; }
+  :global(.rich-text-editor-container-readonly) {
+    margin: 2px 0 0;
+    :is(p, li) { font-size: 14px; line-height: 21px; }
+  }
+
+  :global(.ipdrf-chips-container) {
+    gap: 6px;
+    :global(.team-member-chip) {
+      min-width: 0;
+      max-width: 100%;
+      padding: 4px 8px 4px 32px;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+      gap: 2px 8px;
+    }
+    :global(.chip-content) { min-width: 0; gap: 2px; }
+    :is(:global(.team-member-label), :global(.team-member-value)) { margin-inline-start: 0; }
+    :is(:global(.team-member-label), :global(.team-member-value), :global(.chip-role)) { white-space: normal; }
+  }
+
+  :global(.empty-consultant-notes-section) {
+    padding: 8px var(--referral-section-inset);
+    gap: 6px;
+    :global(.dot) { flex-shrink: 0; }
+  }
+}
+  }
+}

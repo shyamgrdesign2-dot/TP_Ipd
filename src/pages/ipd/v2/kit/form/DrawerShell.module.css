@@ -1,0 +1,111 @@
+/* DrawerShell: flush-right drawer, square inner corners, header grammar from HMS. */
+.content {
+  border-radius: 0;
+}
+
+.header {
+  container: v2-head / inline-size;
+  display: flex;
+  align-items: center;
+  gap: var(--tesseract-space-3);
+  min-height: var(--tesseract-size-42);
+  padding: var(--tesseract-space-3) var(--tesseract-space-3);
+  border-bottom: 1px solid var(--tesseract-border-neutral);
+  background: var(--tesseract-bg-surface);
+}
+
+.close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tesseract-size-36);
+  height: var(--tesseract-size-36);
+  flex-shrink: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--tesseract-radius-10);
+  background: transparent;
+  color: var(--tesseract-slate-700);
+  cursor: pointer;
+}
+
+.close:focus-visible {
+  outline: 2px solid var(--tesseract-border-focus);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .close:hover {
+    background: var(--tesseract-bg-surface-hover);
+  }
+}
+
+@media (pointer: coarse) {
+  .close {
+    width: var(--tesseract-size-42);
+    height: var(--tesseract-size-42);
+  }
+}
+
+.divider {
+  width: 1px;
+  height: var(--tesseract-size-24);
+  flex-shrink: 0;
+  background: var(--tesseract-border-neutral);
+}
+
+.headText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tesseract-space-0-5);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tesseract-space-2);
+}
+
+.title.title {
+  margin: 0;
+  font-family: var(--tesseract-font-heading);
+  font-size: var(--v2-hero-size, var(--tesseract-text-body-lg));
+  line-height: var(--v2-hero-lh, 26px);
+  font-weight: var(--tesseract-weight-semibold);
+  color: var(--v2-fg-title, var(--tesseract-fg-heading)) !important;
+  overflow-wrap: anywhere;
+}
+
+.subtitle.subtitle {
+  margin: 0;
+  font-size: var(--v2-meta-size);
+  line-height: var(--v2-meta-lh);
+  color: var(--v2-fg-meta, var(--tesseract-slate-600)) !important;
+}
+
+.status {
+  display: inline-flex;
+}
+
+.actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tesseract-space-2);
+  flex-shrink: 0;
+}
+
+.body {
+  overflow: auto;
+  padding: var(--v2-space, var(--tesseract-space-3)) var(--tesseract-space-3);
+}
+
+.body[data-flush] {
+  padding: 0;
+}
+
+.footer {
+  width: 100%;
+}

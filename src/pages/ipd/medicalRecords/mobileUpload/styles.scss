@@ -1,0 +1,251 @@
+.mobile-medical-records-page {
+  min-height: 100dvh;
+  background: linear-gradient(360deg, #b8c6ff 0%, #f3efff 100%);
+  padding: 14px;
+  color: #171725;
+  box-sizing: border-box;
+}
+
+.mobile-medical-records-shell {
+  width: 100%;
+  max-width: 520px;
+  min-height: calc(100dvh - 28px);
+  margin: 0 auto;
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 18px 16px 84px;
+  box-shadow: 0 12px 32px rgba(39, 31, 78, 0.12);
+  position: relative;
+  box-sizing: border-box;
+}
+
+.mobile-records-logo {
+  width: 118px;
+  height: auto;
+  object-fit: contain;
+}
+
+.mobile-medical-records-header {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-bottom: 18px;
+
+  h1 {
+    font-size: 22px;
+    line-height: 28px;
+    margin: 0;
+    font-weight: 700;
+    color: #171725;
+  }
+}
+
+.mobile-medical-records-patient {
+  margin-top: 4px;
+  color: #696974;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.mobile-medical-records-file-input {
+  display: none;
+}
+
+.mobile-medical-records-upload-btn,
+.mobile-medical-records-submit {
+  width: 100%;
+  height: 48px;
+  border-radius: 10px;
+  background: #4b4ad5;
+  border-color: #4b4ad5;
+  font-weight: 700;
+
+  &:hover,
+  &:focus {
+    background: #3f3eb8 !important;
+    border-color: #3f3eb8 !important;
+  }
+}
+
+.mobile-medical-records-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.mobile-medical-records-item {
+  border: 1px solid #e2e2ea;
+  border-radius: 12px;
+  background: #fafafb;
+  padding: 14px;
+}
+
+.mobile-medical-records-file-row {
+  display: grid;
+  grid-template-columns: 64px 1fr 36px;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.mobile-medical-records-thumb {
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #ededf3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: #4b4ad5;
+  font-size: 28px;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.mobile-medical-records-file-meta {
+  min-width: 0;
+}
+
+.mobile-medical-records-file-name {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
+  color: #171725;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mobile-medical-records-file-count {
+  color: #92929d;
+  font-size: 12px;
+  line-height: 18px;
+  margin-top: 2px;
+}
+
+.mobile-medical-records-delete {
+  width: 36px;
+  height: 36px;
+  color: #e54848;
+}
+
+.mobile-medical-records-field {
+  display: block;
+  margin-top: 12px;
+
+  > span {
+    display: block;
+    color: #696974;
+    font-size: 13px;
+    line-height: 18px;
+    margin-bottom: 6px;
+  }
+
+  .ant-select,
+  .ant-picker,
+  .ant-input-affix-wrapper,
+  textarea.ant-input {
+    width: 100%;
+  }
+
+  .ant-select-selector,
+  .ant-picker,
+  textarea.ant-input {
+    border-radius: 10px;
+  }
+}
+
+.mobile-medical-records-notes {
+  textarea.ant-input {
+    resize: none;
+  }
+
+  .ant-input-data-count {
+    color: #92929d;
+    font-size: 11px;
+  }
+}
+
+.mobile-medical-records-empty-copy {
+  color: #696974;
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
+  margin-top: 18px;
+}
+
+.mobile-medical-records-submit {
+  position: fixed;
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
+  width: auto;
+  max-width: 492px;
+  margin: 0 auto;
+  z-index: 5;
+}
+
+.mobile-medical-records-success {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  text-align: center;
+  padding-bottom: 18px;
+
+  h1 {
+    font-size: 24px;
+    line-height: 30px;
+    margin: 18px 0 6px;
+  }
+
+  p {
+    margin: 0;
+    color: #696974;
+    font-size: 14px;
+    line-height: 20px;
+  }
+}
+
+.mobile-medical-records-success-icon {
+  color: #25a46b;
+  font-size: 56px;
+  margin-top: 52px;
+}
+
+.mobile-medical-records-state {
+  min-height: 100dvh;
+  background: linear-gradient(360deg, #b8c6ff 0%, #f3efff 100%);
+  padding: 14px;
+  box-sizing: border-box;
+}
+
+.mobile-medical-records-state-box {
+  max-width: 520px;
+  margin: 24px auto 0;
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 24px 18px;
+  box-shadow: 0 12px 32px rgba(39, 31, 78, 0.12);
+}
+
+.mobile-medical-records-state-title {
+  color: #171725;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 700;
+}
+
+.mobile-medical-records-state-description {
+  margin-top: 8px;
+  color: #696974;
+  font-size: 14px;
+  line-height: 22px;
+}

@@ -21,7 +21,7 @@ const { TabPane } = Tabs;
 
 const CvtKnowMore = ({ handleCollapsed }) => {
   const structuredRxGif =
-    `${process.env.PUBLIC_URL || ""}/static-media/structuredRx.gif`;
+    `${process.env.PUBLIC_URL || ""}/static-media/structuredRx.webp`;
   const [videoLink, setVideoLink] = useState(false);
   const { loading, videoList } = useSelector((state) => state.doctors);
   const [isSubModalOpen, setIsSubModalOpen] = useState(false);

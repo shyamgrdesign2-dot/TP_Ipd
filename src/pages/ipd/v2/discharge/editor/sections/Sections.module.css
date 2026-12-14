@@ -1,0 +1,73 @@
+/* Shared bits of the v2 Discharge Summary sections (SPEC.md 2, 3, 6). */
+
+p.muted,
+.muted {
+  margin: 0;
+  font-size: var(--v2-value-size, var(--tesseract-text-body-sm));
+  line-height: var(--v2-value-lh, var(--tesseract-text-body-sm-lh));
+  color: var(--v2-fg-meta, var(--tesseract-slate-600)) !important;
+  overflow-wrap: anywhere;
+}
+
+/* The text CTA that opens a linked editor (legacy GenericCard): left aligned under the content. */
+.cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tesseract-space-2);
+  min-width: 0;
+  padding-top: var(--v2-space-tight, var(--tesseract-space-2));
+}
+
+/* Read-only list (Surgeries Performed). */
+ul.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tesseract-space-2);
+  margin: 0;
+  padding-left: var(--tesseract-space-3);
+}
+
+li.listItem {
+  font-size: var(--v2-value-size, var(--tesseract-text-body-sm));
+  line-height: var(--v2-value-lh, var(--tesseract-text-body-sm-lh));
+  color: var(--v2-fg-value, var(--tesseract-slate-800));
+  overflow-wrap: anywhere;
+}
+
+/* Bodies stack without extra boxes. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v2-space, var(--tesseract-space-3));
+  min-width: 0;
+}
+
+/* "Add/Edit Presenting Complaints" (owner, 07-Dec-2026): the same full-width Add/Edit bar as
+   Past Medical History's card (faint blue fill, dashed blue stroke, blue icon and label). */
+.cta:has(> button.addEditBar) {
+  display: block;
+}
+
+button.addEditBar {
+  width: 100%;
+  height: auto !important;
+  min-height: var(--tesseract-size-48, 48px);
+  justify-content: flex-start !important;
+  padding: var(--tesseract-space-3) var(--tesseract-space-4) !important;
+  border: 1px dashed color-mix(in srgb, var(--tesseract-blue-500) 20%, transparent) !important;
+  border-radius: var(--tesseract-radius-10);
+  background: color-mix(in srgb, var(--tesseract-blue-500) 4%, transparent) !important;
+  box-shadow: none !important;
+  font-weight: var(--tesseract-weight-medium);
+  color: var(--tesseract-blue-500) !important;
+}
+
+button.addEditBar [data-tp-icon] {
+  color: var(--tesseract-blue-500) !important;
+}
+
+@media (hover: hover) {
+  button.addEditBar:hover {
+    background: color-mix(in srgb, var(--tesseract-blue-500) 8%, transparent) !important;
+  }
+}

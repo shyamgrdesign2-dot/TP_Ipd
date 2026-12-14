@@ -1,18 +1,21 @@
 import React, { useState } from "react";
-import { Input } from "antd";
+import styles from "../../presentation/IpdFilters.module.scss";
+import { InputBox, TPIcon } from "@dhspl-tatvacare/tesseract-ui";
 
 const SearchInput = ({ value, onChange, onClear, placeholder, className }) => {
   const [isFocused, setIsFocused] = useState(false);
 
   return (
-    <Input
+    <InputBox
+      size="sm"
+      fullWidth
       value={value}
       placeholder={placeholder}
-      className={`ipd-search-input ${className} ${
+      className={`ipd-search-input ${styles.searchField} ${className || ""} ${
         isFocused ? "search-input-active" : ""
       }`}
-      prefix={<i className="icon-search" />}
-      suffix={
+      leftIcon={<TPIcon name="search-normal" size={16} />}
+      rightIcon={
         value.length > 0 && <i className="icon-Cross" onClick={onClear}></i>
       }
       onChange={(e) => onChange(e.target.value)}

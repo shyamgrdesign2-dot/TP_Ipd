@@ -1,7 +1,9 @@
+import styles from "../presentation/IpdHeader.module.scss";
 import React, { useEffect, useState, useMemo, useCallback } from "react";
-import { Container, Navbar, Nav } from "react-bootstrap";
+import { Nav } from "react-bootstrap";
+import { Header as TesseractHeader, Dropdown, TPIcon } from "@dhspl-tatvacare/tesseract-ui";
 import { useNavigate } from "react-router-dom";
-import { Select, Button, Popover, Drawer } from "antd";
+import { Button, Popover, Drawer } from "antd";
 import { useSelector, useDispatch } from "react-redux";
 import { jwtDecode } from "jwt-decode";
 import { isChrome, isSafari } from "react-device-detect";
@@ -11,9 +13,6 @@ import Slider from "react-slick";
 import playIconutube from "../../../assets/images/play-icon.png";
 import tutorial from "../../../assets/images/tutorial-icon.svg";
 import playIcons from "../../../assets/images/tube-icon.svg";
-import tpLogo from "../../../assets/images/logo-tatva-emr.svg";
-import tpTextLogo from "../../../assets/images/text-logo.svg";
-import tpWordmark from "../../../assets/images/icons/tatvapractice-wordmark.svg";
 
 import { changeHospital } from "../../../redux/doctorsSlice";
 import { useLocalStorage } from "../../../utils/localStorage";
@@ -22,8 +21,6 @@ import { getClinicName } from "../../../utils/utils";
 import VideoModal from "../../../common/VideoModal";
 import Header from "../../../common/Header";
 import { env } from "../../../EnvironmentConfig";
-
-var IS_DEMO = process.env.REACT_APP_DEMO === "true";
 
 function IPDHeader({ locationPath }) {
   const [popOverVideo, setPopOverVideo] = useState(false);
@@ -90,11 +87,19 @@ function IPDHeader({ locationPath }) {
 
   const HOSPITAL_DATA = useMemo(() => {
     return (
-      <Select
+      <Dropdown
         placeholder="Clinic Name"
-        className="me-2"
-        defaultValue={selectedHospital ? selectedHospital : "Clinic Name"}
-        value={selectedHospital ? selectedHospital : "Clinic Name"}
+        ariaLabel="Select clinic"
+        mode="single"
+        className={styles.clinic}
+        leadingIcon={<TPIcon name="building" size={18} />}
+        value={clinicOptions?.find((option) => String(option.value) === String(selectedHospital))?.value}
+        renderOption={(option, { selected }) => (
+          <span className={styles.clinicOption}>
+            <span>{option.label}</span>
+            {selected && <TPIcon name="tick-circle" size={16} />}
+          </span>
+        )}
         onChange={async (value) => {
           const sendData = {
             clinic_id: value,
@@ -207,47 +212,16 @@ function IPDHeader({ locationPath }) {
     window.location.href = `${env.doctor_portal_url}?authToken=${token}`;
   };
 
-  if (IS_DEMO) {
-    return (
-      <Navbar className="justify-content-between portal-header" style={{ padding: "8px 20px" }}>
-        <Container fluid className="d-flex align-items-center justify-content-between">
-          <div className="d-flex align-items-center" style={{ gap: 12 }}>
-            <img src={tpWordmark} alt="tatvaPractice" style={{ height: 24 }} />
-            <span
-              ref={el => { if (el) el.style.setProperty("color", "#fff", "important"); }}
-              style={{
-                background: "linear-gradient(91deg, #D565EA 3%, #673AAC 67%, #1A1994 130%)",
-                fontSize: 11,
-                fontWeight: 700,
-                padding: "3px 10px",
-                borderRadius: 6,
-                letterSpacing: 1.2,
-                marginLeft: 4,
-              }}
-            >
-              IPD
-            </span>
-          </div>
-          <div style={{ fontSize: 13, color: "#667085" }}>
-            Doctor Agent Prototype
-          </div>
-        </Container>
-      </Navbar>
-    );
-  }
-
   return (
     <>
-      <Navbar className="justify-content-between portal-header">
-        <Container fluid>
-          <i
-            className="icon-right cursor-pointer"
-            onClick={redirectToOpdPortal}
-          ></i>
-
-          <div className="fw-semibold">IPD</div>
-
-          <Nav className="ms-auto align-items-center d-flex">
+      <TesseractHeader
+        className={`portal-header ${styles.header}`}
+        title="IPD"
+        back
+        onBack={redirectToOpdPortal}
+        height={52}
+        trailing={
+          <Nav className={`ms-auto align-items-center d-flex ${styles.contextActions}`}>
             {/* <Popover
               open={popOverVideo}
               onOpenChange={showHideVideoListPopover}
@@ -265,7 +239,10 @@ function IPDHeader({ locationPath }) {
               </button>
             </Popover> */}
             {HOSPITAL_DATA}
-            <Header isIPD={true} />
+            <div className={styles.profile} title={profile?.um_name || undefined}>
+              <Header isIPD={true} />
+              {profile?.um_name && <span className={styles.profileName}>{profile.um_name}</span>}
+            </div>
 
             <Drawer
               title="Video Tutorial"
@@ -329,8 +306,8 @@ function IPDHeader({ locationPath }) {
               />
             )}
           </Nav>
-        </Container>
-      </Navbar>
+        }
+      />
     </>
   );
 }

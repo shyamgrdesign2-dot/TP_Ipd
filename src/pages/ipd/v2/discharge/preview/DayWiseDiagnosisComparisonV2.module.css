@@ -1,0 +1,16 @@
+/* Day-wise Diagnosis Comparison (v2): one card, one table frame; scroll stays inside the frame. */
+.table {
+  min-width: 0;
+}
+
+/* Owner 07-Dec-2026: same card geometry as the Summary Progress card (radius 16, squircle,
+   12px sides) so the table frame never touches the card edge. */
+section.card[class] {
+  --sc-radius: var(--tesseract-radius-16);
+  --sc-pad: var(--tesseract-space-3);
+  corner-shape: squircle;
+}
+
+section.card[class] > header {
+  padding-inline: var(--tesseract-space-3);
+}

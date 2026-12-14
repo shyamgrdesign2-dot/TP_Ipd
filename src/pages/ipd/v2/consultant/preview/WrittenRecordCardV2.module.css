@@ -1,0 +1,9 @@
+/* WrittenRecordCardV2: the header's right end. Digitize, Edit and the kebab on one row, aligned to
+   the 36px title row; the card body / footer reuse TabRxEntryCardV2.module.css. */
+.headerActions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tesseract-space-1);
+  margin-left: auto;
+  min-width: 0;
+}

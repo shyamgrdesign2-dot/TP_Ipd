@@ -5,13 +5,18 @@ import { defaultIcons as consultantIcons } from "../../../assets/images/consulta
 import LabInvestigationTable from "./components/LabInvestigationTable";
 import "./ConsultantNotesPreview.scss";
 import { isEmptyRichText } from "../../../components/PDFGenerator/index.js";
-import InteractionGate from "../components/InteractionGate/InteractionGate.jsx";
-import MedicationBoxIpd from "../../../components/medicationBoxIpd.js";
 import { IPD } from "../../../utils/locale.js";
 import useCheckExaminationData from "../../../hooks/useCheckExaminationData.js";
 import CNExaminationSection from "../assessmentForm/CNExaminationSection.jsx";
 import FilledByCards from "../otNotes/components/FilledByCards.jsx";
 import { groupIpdCustomModulesById } from "../../../utils/utils.js";
+import MedicationReadonlyTable from "../components/MedicationReadonlyTable.jsx";
+import {
+  camelToTitle,
+  formatVitalsItems,
+  hasConsultantNoteContent,
+  hasVitalValues,
+} from "./consultantNotesPreviewHelpers";
 
 const RichTextEditor = createRemoteComponent("RichTextEditor");
 
@@ -31,63 +36,20 @@ const ConsultantNotesPreview = ({ entry }) => {
     consultationData?.customModules
   );
 
-  const filledBy = entry?.createdByName;
-  const role = entry?.createdByRole;
   const checkExaminationDataPresent = useCheckExaminationData(examination);
 
-  // Check if vitals has any non-empty values
-  const hasVitals = Object.values(vitals).some(
-    (value) => value !== null && value !== undefined && value !== ""
-  );
+  const hasVitals = hasVitalValues(vitals);
 
-  // Format vitals as key-value pairs with label and value
-  const formatVitalsData = () => {
-    if (!hasVitals) return [];
+  const formatVitalsData = () => formatVitalsItems(vitals, hasVitals);
 
-    const vitalLabels = {
-      pulse: "Pulse",
-      bloodPressure: "Blood Pressure",
-      temperature: "Temperature",
-      spo2: "SpO2",
-      respiratoryRate: "Respiratory Rate",
-      weight: "Weight",
-      height: "Height",
-      generalRbs: "General RBS",
-    };
-
-    const vitalUnits = {
-      pulse: "/min",
-      bloodPressure: "mmHg",
-      temperature: "°F",
-      spo2: "%",
-      respiratoryRate: "/min",
-      weight: "kg",
-      height: "cms",
-      generalRbs: "mg/dl",
-    };
-
-    const vitalItems = [];
-    Object.entries(vitals).forEach(([key, value]) => {
-      if (value !== null && value !== undefined && value !== "") {
-        const label = vitalLabels[key] || key;
-        const unit = vitalUnits[key] || "";
-        vitalItems.push({
-          label,
-          value: `${value}${unit}`,
-        });
-      }
-    });
-
-    return vitalItems;
-  };
-
-  const hasAnyContent =
-    !isEmptyRichText(clinicalAssessmentPlan) ||
-    hasVitals ||
-    (Array.isArray(medication) && medication.length > 0) ||
-    (Array.isArray(labInvestigation) && labInvestigation.length > 0) ||
-    !isEmptyRichText(additionalRemarks) ||
-    !!customModulesArray?.length;
+  const hasAnyContent = hasConsultantNoteContent({
+    clinicalAssessmentPlan,
+    hasVitals,
+    medication,
+    labInvestigation,
+    additionalRemarks,
+    customModulesArray,
+  });
 
   if (!hasAnyContent) {
     return null;
@@ -155,15 +117,15 @@ const ConsultantNotesPreview = ({ entry }) => {
 
         {/* Medication */}
         {Array.isArray(medication) && medication.length > 0 && (
-          <div className="ipdcnp-medication-box-container-readonly">
-            <InteractionGate disabled={true}>
-              <MedicationBoxIpd isEditable={false} medication={medication} />
-            </InteractionGate>
-          </div>
+          <MedicationReadonlyTable
+            medications={medication}
+            title="Meds (Rx)"
+            variant="consultant"
+          />
         )}
 
         {/* Fluid Balance */}
-        {Object.keys(fluidBalance).length > 0 && (
+        {fluidBalance && Object.values(fluidBalance).some((value) => value) && (
           <div className="cnp-section">
             <div className="cnp-section-header">
               <img
@@ -178,7 +140,7 @@ const ConsultantNotesPreview = ({ entry }) => {
                 {Object.entries(fluidBalance).map(([key, value], index) => (
                   <React.Fragment key={index}>
                     <span className="cnp-fluid-balance-label fw-semibold">
-                      {key}:
+                      {camelToTitle(key)}:
                     </span>
                     <span className="cnp-fluid-balance-value"> {value}</span>
                     {index < Object.entries(fluidBalance).length - 1 && (
@@ -248,8 +210,8 @@ const ConsultantNotesPreview = ({ entry }) => {
         {/* Custom Modules */}
 
         {customModulesArray
-          ?.filter((module) => !isEmptyRichText(module.content))
-          ?.map(({ moduleId, content = [], moduleName }) => (
+          .filter(({ content }) => !isEmptyRichText(content))
+          .map(({ moduleId, content = [], moduleName }) => (
             <div className="cnp-section" key={moduleId}>
               <div className="cnp-section-header">
                 <img
@@ -277,7 +239,7 @@ const ConsultantNotesPreview = ({ entry }) => {
           ))}
 
         <FilledByCards
-          updates={updates?.length ? [updates[updates.length - 1]] : []}
+          updates={!!updates.length ? [updates[updates.length - 1]] : []}
           createdByRole={entry?.createdByRole}
           createdByName={entry?.createdByName}
           createdAt={entry?.createdAt}

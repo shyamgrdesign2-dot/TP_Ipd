@@ -1,0 +1,31 @@
+/* RecordActions: inline icon actions that fold into a kebab in a narrow header (SPEC.md 5). */
+.group {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  gap: var(--tesseract-space-2);
+  flex-shrink: 0;
+  min-width: 0;
+}
+
+.slot,
+.more,
+.extra {
+  display: inline-flex;
+  align-items: center;
+}
+
+.more {
+  display: none;
+}
+
+@container v2-head (width < 560px) {
+  .group[data-collapse="auto"] > .slot[data-role="secondary"] {
+    display: none;
+  }
+
+  .group[data-collapse="auto"] > .more {
+    display: inline-flex;
+  }
+}

@@ -1,9 +1,9 @@
-import React, { useState } from "react";
+import React from "react";
 import { createRemoteComponent } from "../../../../shared/remoteComponents";
 import { defaultIcons as dischargeSummaryIcons } from "../../../../assets/images/indices";
 import { defaultIcons } from "../../../../assets/images/icons";
 import "./styles.scss";
-import { useSelector } from "react-redux";
+import usePatientHistoryController from "./usePatientHistoryController";
 import PastMedicalHistory from "../../assessmentForm/PastMedicalHistory";
 import ChiefComplaint from "../../assessmentForm/ChiefComplaint";
 import GynecHistory from "../../assessmentForm/GynecHistory";
@@ -14,22 +14,16 @@ const CollapsibleWrapper = createRemoteComponent("CollapsibleWrapper");
 const GenericCard = createRemoteComponent("GenericCard");
 
 const PatientHistory = (props) => {
-  const { isEditable = true, sectionData } = props || {};
-  const { chiefComplaint } = useSelector((state) => state.assessment);
-  const [
+  const {
+    isEditable,
+    sectionData,
+    chiefComplaint,
     showAddEditPresentingComplaintsDrawer,
-    setShowAddEditPresentingComplaintsDrawer,
-  ] = useState(false);
-  const { medicalHistoryData } = useSelector((state) => state.prescription);
-  const [sectionItemData, setSectionItemData] = useState(null);
-  const handleAddEditPresentingComplaints = (data) => {
-    setSectionItemData(data);
-    setShowAddEditPresentingComplaintsDrawer((prev) => !prev);
-  };
-  const handleSavePresentingComplaints = (data) => {
-    handleAddEditPresentingComplaints({});
-    setSectionItemData({});
-  };
+    medicalHistoryData,
+    sectionItemData,
+    handleAddEditPresentingComplaints,
+    handleSavePresentingComplaints,
+  } = usePatientHistoryController(props);
   const renderSection = () => {
     return (
       <div className="ipdph-patient-history-container">

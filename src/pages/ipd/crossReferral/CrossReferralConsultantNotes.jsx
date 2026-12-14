@@ -1,48 +1,19 @@
-import React, {
-  Suspense,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import { IPD } from "../../../utils/locale.js";
+import React, { Suspense } from "react";
 import "../assessmentForm/styles.scss";
 import "./styles.scss";
-import { Button, DatePicker, Drawer, message } from "antd";
-import { useDispatch } from "react-redux";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Button, DatePicker, Drawer } from "antd";
 import { createRemoteComponent } from "../../../shared/remoteComponents.js";
-import {
-  getCustomization,
-  updateCustomization,
-} from "../../../redux/ipd/ipdSlice.js";
-import { useSelector } from "react-redux";
-import {
-  resetCrossReferralForm,
-  setCurrentCrossReferralId,
-  updateCrossReferralData,
-} from "../../../redux/ipd/crossReferralSlice.js";
 import BackConfirmationModal from "../../../components/BackConfirmationModal.js";
-import {
-  getCrossReferralData,
-  setSingleCrossReferralData,
-  setCrossReferralConsultantNoteDetails,
-  setCrossReferralFormDetails,
-} from "../../../redux/ipd/crossReferralSlice.js";
-import ReferralInformation from "./ReferralInformation.jsx";
 import ReferralInformationView from "./ReferralInformationView.jsx";
 import { defaultIcons as newIcons } from "../../../assets/images/indices";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import { defaultIcons } from "../../../assets/images/icons/index.js";
-import { isEmptyRichText } from "../../../utils/utils";
 import GlobalVoiceAI from "../components/GlobalVoiceAI.jsx";
 import AgentAlexVoicePanel from "../components/AgentAlexVoicePanel.jsx";
 import AgentAlexSnapRxPanel from "../components/AgentAlexSnapRxPanel.jsx";
-import useCrossReferralRequestData from "../../../hooks/useCrossReferralRequestData.js";
-import useIpdCustomModules from "../../../hooks/useIpdCustomModules.js";
-import { useVoiceAiRecordingComplete } from "../../../hooks/useVoiceAiRecordingComplete";
+import useCrossReferralConsultantNotesController from "./useCrossReferralConsultantNotesController";
+import { normalizeFollowUpDate } from "./crossReferralFormHelpers";
 
 const LayoutWithMenu = createRemoteComponent("LayoutWithMenu");
 const Customization = createRemoteComponent("Customization");
@@ -52,171 +23,45 @@ const RichTextEditWrapper = createRemoteComponent("RichTextEditWrapper");
 dayjs.extend(customParseFormat);
 
 const CrossReferralConsultantNotes = (props) => {
-  const dispatch = useDispatch();
-  const { state } = useLocation();
+  // Behaviour (state, effects, custom modules, Voice AI / Snap Rx, save, follow-up date, back
+  // confirmation) lives in useCrossReferralConsultantNotesController, shared with the v2 view.
+  // Presentation stays here.
   const {
-    patient_data,
     patientDetails,
-    isEditable = true,
-    fullData: { referralInformationData, id } = {},
-    fromTab,
-  } = state || {};
-  const [isBackModalOpen, setIsBackModalOpen] = useState(false);
-  const navigate = useNavigate();
-  const [open, setOpen] = useState(true);
-  const [showCustomisationDrawer, setShowCustomisationDrawer] = useState(false);
-  const [activeAssistantPanel, setActiveAssistantPanel] = useState(null);
-  const [isMainCtaSubmitting, setIsMainCtaSubmitting] = useState(false);
-  const mainCtaLockRef = useRef(false);
-  const { customization = {} } = useSelector((state) => state.ipd);
-  const crossReferralState = useSelector((state) => state.crossReferral);
-  const { crossReferralFormDetails, selectedConsultantNoteId } = useSelector(
-    (state) => state.crossReferral
-  );
-  const initialValue = useMemo(
-    () =>
-      crossReferralFormDetails?.consultantNotesData?.[
-        selectedConsultantNoteId
-      ] || {},
-    [crossReferralFormDetails?.consultantNotesData, selectedConsultantNoteId]
-  );
-  const crossReferralData = useSelector((state) => state.crossReferral);
-  const { crossReferral = [] } = customization;
-  const [modelData, setModelData] = useState(
-    crossReferral.length > 0
-      ? crossReferral
-      : IPD.DEFAULT_CROSS_REFERRAL_FORM_STRUCTURE
-  );
-  const customModuleFormType = IPD.CUSTOM_MODULE_FORM_TYPES.crossReferral;
-  const {
-    customModuleContents,
-    isCustomModuleSection,
-    renderCustomModuleSection: renderCustomModuleComponent,
-    renderCustomModulesFooter,
-    hydrateFromSavedModules,
-    serializeCustomModules,
-    handleCustomModuleRenamed,
-    handleCustomModuleDeleted,
-    defaultCustomModulesForCustomization,
-    sanitizeModelData,
-  } = useIpdCustomModules({
-    formType: customModuleFormType,
-    customizationKey: customModuleFormType,
+    isEditable,
+    referralInformationData,
+    id,
+    isBackModalOpen,
+    setIsBackModalOpen,
+    open,
+    showCustomisationDrawer,
+    setShowCustomisationDrawer,
+    activeAssistantPanel,
+    setActiveAssistantPanel,
+    isMainCtaSubmitting,
+    crossReferralState,
+    crossReferralFormDetails,
+    initialValue,
+    crossReferral,
     modelData,
     setModelData,
-    admissionId: patientDetails?.admissionId,
-    patientId: patientDetails?.details?.id,
-    patientData: patient_data,
-    isEditable,
-  });
-  const reqData = useCrossReferralRequestData({
-    crossReferralFormDetails,
-    customModuleContents,
-    serializeCustomModules,
-  });
-  const { submitVoiceAiRecording } = useVoiceAiRecordingComplete({
-    patientId: patientDetails?.details?.id,
-    admissionId: patientDetails?.admissionId,
-    isRichTextRequired: false,
-  });
-
-  useEffect(() => {
-    if (
-      id &&
-      (!crossReferralFormDetails?.referralInformation?.referringTo ||
-        !crossReferralFormDetails?.referralInformation?.referringDepartment)
-    ) {
-      dispatch(setCurrentCrossReferralId(id));
-      dispatch(setSingleCrossReferralData({ _id: id }));
-    }
-  }, [
-    id,
-    crossReferralFormDetails?.referralInformation?.referringTo,
-    crossReferralFormDetails?.referralInformation?.referringDepartment,
-    crossReferralData,
-  ]);
-
-  useEffect(() => {
-    if (crossReferral.length > 0) {
-      setModelData(sanitizeModelData(crossReferral));
-    }
-  }, [crossReferral]);
-
-  useEffect(() => {
-    dispatch(getCustomization({ doctorId: patientDetails?.doctor?.id }));
-    if (patientDetails?.details?.id && patientDetails?.admissionId) {
-      dispatch(
-        getCrossReferralData({
-          patientId: patientDetails.details.id,
-          admissionId: patientDetails.admissionId,
-        })
-      ).then((res) => {
-        if (crossReferralData.currentCrossReferralId) {
-          dispatch(
-            setSingleCrossReferralData({
-              _id: crossReferralData.currentCrossReferralId,
-            })
-          );
-        }
-      });
-    }
-  }, [patientDetails?.details?.id, patientDetails?.admissionId]);
-
-  useEffect(() => {
-    hydrateFromSavedModules(
-      crossReferralState?.crossReferralFormDetails?.customModules || []
-    );
-  }, [
-    crossReferralState?.crossReferralFormDetails?.customModules,
-    hydrateFromSavedModules,
-  ]);
-
-  const handleAIRecordingComplete = useCallback(
-    (fieldId, payload, callback) => {
-      if (!fieldId) {
-        callback?.();
-        return;
-      }
-      submitVoiceAiRecording({
-        payload,
-        schemaKey: `CROSS_REFERRAL.consultantNotes.${fieldId}`,
-        previousOutput: initialValue?.[fieldId],
-        onSuccess: (updatedData) => {
-          if (!isEmptyRichText(updatedData)) {
-            dispatch(
-              setCrossReferralConsultantNoteDetails({ [fieldId]: updatedData })
-            );
-          }
-        },
-        callback,
-      });
-    },
-    [dispatch, initialValue, submitVoiceAiRecording]
-  );
-
-  const handleChange = (value, key) => {
-    if (!isEditable) return;
-    dispatch(setCrossReferralConsultantNoteDetails({ [key]: value }));
-  };
-
-  const handleDefaultClick = () => {
-    const defaultModules = [
-      ...IPD.DEFAULT_CROSS_REFERRAL_FORM_STRUCTURE,
-      ...defaultCustomModulesForCustomization,
-    ];
-    setModelData(defaultModules);
-    setShowCustomisationDrawer(false);
-    const newData = {
-      ...customization,
-      crossReferral: defaultModules,
-    };
-    dispatch(
-      updateCustomization({
-        doctorId: patientDetails?.doctor?.id,
-        customization: newData,
-      })
-    );
-  };
+    isCustomModuleSection,
+    renderCustomModuleComponent,
+    renderCustomModulesFooter,
+    handleCustomModuleRenamed,
+    handleCustomModuleDeleted,
+    reqData,
+    handleAIRecordingComplete,
+    handleChange,
+    handleDefaultClick,
+    handleFollowUpChange,
+    handleSaveCustomization,
+    handleDigitizationSuccess,
+    handleMainCtaClick,
+    handleAIRecordingCompleteAgent,
+    onMenuItemClick,
+    handleBackConfirm,
+  } = useCrossReferralConsultantNotesController(props);
 
   const renderRichTextEditorSection = (data, showOnlyEditorToolbar = false) => {
     if (!isEditable && !crossReferralFormDetails?.[data?.id]) return null;
@@ -360,28 +205,7 @@ const CrossReferralConsultantNotes = (props) => {
                         );
                       case "followUp":
                         const dateDisplayFormat = "D MMM YYYY";
-                        const normalizeDate = (value) => {
-                          if (!value) return "";
-                          const formats = [
-                            "D MMM YYYY",
-                            "Do MMM YYYY",
-                            "Do MMMM YYYY",
-                            "D MMMM YYYY",
-                            "D-M-YYYY",
-                            "DD-MM-YYYY",
-                            "D/M/YYYY",
-                            "DD/MM/YYYY",
-                            "YYYY-MM-DD",
-                          ];
-                          const parsed = dayjs(value, formats, true);
-                          if (parsed.isValid())
-                            return parsed.format(dateDisplayFormat);
-                          const fallback = dayjs(value);
-                          return fallback.isValid()
-                            ? fallback.format(dateDisplayFormat)
-                            : "";
-                        };
-                        const normalizedFollowUp = normalizeDate(
+                        const normalizedFollowUp = normalizeFollowUpDate(
                           initialValue?.[grandChildItem?.id]
                         );
                         return (
@@ -402,13 +226,7 @@ const CrossReferralConsultantNotes = (props) => {
                               }
                               placeholder={"dd/mm/yyyy"}
                               onChange={(date) =>
-                                dispatch(
-                                  setCrossReferralConsultantNoteDetails({
-                                    [grandChildItem?.id]: date
-                                      ? date.format(dateDisplayFormat)
-                                      : "",
-                                  })
-                                )
+                                handleFollowUpChange(grandChildItem?.id, date)
                               }
                               suffixIcon={
                                 <img
@@ -437,112 +255,6 @@ const CrossReferralConsultantNotes = (props) => {
       </div>
     );
   };
-
-  const handleSaveCustomization = () => {
-    setShowCustomisationDrawer(false);
-    const newData = { ...customization, crossReferral: [...modelData] };
-    dispatch(
-      updateCustomization({
-        doctorId: patientDetails?.doctor?.id,
-        customization: newData,
-      })
-    );
-  };
-
-  const handleDigitizationSuccess = useCallback(
-    (digitizedData) => {
-      const updatedReferral = digitizedData?.crossReferral || digitizedData;
-      if (!updatedReferral) return;
-      dispatch(setCrossReferralFormDetails(updatedReferral));
-      const consultantNotesArr = updatedReferral.consultantNotes || [];
-      if (
-        Array.isArray(consultantNotesArr) &&
-        consultantNotesArr[selectedConsultantNoteId]
-      ) {
-        dispatch(
-          setCrossReferralConsultantNoteDetails(
-            consultantNotesArr[selectedConsultantNoteId]
-          )
-        );
-      }
-    },
-    [dispatch, selectedConsultantNoteId]
-  );
-
-  const onAddReferralClick = () => {
-    dispatch(
-      updateCrossReferralData({
-        data: reqData,
-        patientId: patientDetails?.details?.id,
-        admissionId: patientDetails?.admissionId,
-        _id: crossReferralState?.currentCrossReferralId || null,
-      })
-    ).then((res) => {
-      if (res?.payload?.error) {
-        message.warning(
-          `${res.payload.error} - ${
-            res.payload.message?.split("must")?.[0]
-          } missing`
-        );
-        return;
-      }
-      dispatch(
-        getCrossReferralData({
-          patientId: patientDetails?.details?.id,
-          admissionId: patientDetails?.admissionId,
-          _id: crossReferralState.currentCrossReferralId,
-        })
-      );
-      message.success("Cross Referral Consultant Notes Added Successfully");
-      navigate("/ipd/patient-details", {
-        state: {
-          isEditable: false,
-          patient_data: patient_data,
-          patientDetails,
-          activeTab: "crossReferral",
-          fromTab,
-        },
-        replace: true,
-      });
-    });
-  };
-
-  const handleMainCtaClick = async (...args) => {
-    if (mainCtaLockRef.current) return;
-    mainCtaLockRef.current = true;
-    setIsMainCtaSubmitting(true);
-    try {
-      const result = onAddReferralClick?.(...args);
-      if (result && typeof result.then === "function") {
-        await result;
-      }
-    } finally {
-      mainCtaLockRef.current = false;
-      setIsMainCtaSubmitting(false);
-    }
-  };
-
-  const handleAIRecordingCompleteAgent = useCallback(
-    (payload, callback) =>
-      submitVoiceAiRecording({
-        payload,
-        schemaKey: "CROSS_REFERRAL",
-        previousOutput: reqData,
-        parseResponse: (response) => {
-          if (response?.meta?.requestStatus !== "fulfilled") {
-            return { data: null, success: false };
-          }
-          const updatedData =
-            response?.payload?.data?.rxDigitizationHistory?.[0]?.response || {};
-          const updatedReferral = updatedData?.crossReferral || updatedData;
-          return { data: updatedReferral, success: true };
-        },
-        onSuccess: handleDigitizationSuccess,
-        callback,
-        fallbackToTranscription: false,
-      }),
-    [handleDigitizationSuccess, reqData, submitVoiceAiRecording]
-  );
 
   const renderBottomSection = () => {
     return (
@@ -619,10 +331,6 @@ const CrossReferralConsultantNotes = (props) => {
     );
   };
 
-  const onMenuItemClick = (activeId) => {
-    console.log("INTEL ==> activeId", activeId);
-  };
-
   // Early return if essential data is missing to prevent undefined errors
   if (!patientDetails && isEditable) {
     return <div>Loading patient details...</div>;
@@ -662,6 +370,8 @@ const CrossReferralConsultantNotes = (props) => {
                 renderHeaderSection={renderHeaderSection}
                 headerOffset={72}
                 onMenuItemClick={onMenuItemClick}
+                isAuxPanelOpen={false}
+                auxPanel={null}
               />
             )}
           </div>
@@ -716,20 +426,7 @@ const CrossReferralConsultantNotes = (props) => {
       <BackConfirmationModal
         isModalOpen={isBackModalOpen}
         onCancel={() => setIsBackModalOpen(false)}
-        onConfirm={() => {
-          setIsBackModalOpen(false);
-          navigate(`/ipd/patient-details`, {
-            state: {
-              ...state,
-              activeTab: "crossReferral",
-              isEditable: false,
-              fromTab,
-            },
-            replace: true,
-          });
-          dispatch(resetCrossReferralForm());
-          setOpen(false);
-        }}
+        onConfirm={handleBackConfirm}
       />
     </div>
   );

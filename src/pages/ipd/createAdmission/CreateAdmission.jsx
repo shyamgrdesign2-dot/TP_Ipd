@@ -1,16 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AutoComplete,
-  Button,
-  Card,
-  Col,
-  ConfigProvider,
   DatePicker,
-  Divider,
   Input,
-  Row,
   Select,
-  Space,
   Spin,
   TimePicker,
   Tooltip,
@@ -33,16 +26,26 @@ import {
 import { fetchFilters } from "../../../redux/ipd/inPatientsSlice";
 import "./CreateAdmission.scss";
 import ApiIpdService from "../../../api/services/ipd/ipdService";
-import { getTokenData, isZydus } from "../../../utils/utils";
+import {
+  getClinicName,
+  getTokenData,
+  isGenxIntegratedIpdHospital,
+  isParentLinkEnabled,
+} from "../../../utils/utils";
+import AddPatientDrawer from "../../add-patient/AddPatientDrawer";
 import { isMobile } from "react-device-detect";
 import message from "antd/es/message";
 import SubHeader from "./components/SubHeader";
 import WardBedDrawer from "./components/WardBedDrawer";
-import { defaultIcons } from "../../../assets/images/assessmentIcons";
-import { defaultIcons as dischargeSummaryIcons } from "../../../assets/images/dischargeSummaryIcons";
-import { defaultIcons as assessmentIcons } from "../../../assets/images/assessmentIcons";
-import carePlanIcon from '../../../assets/images/Care plan_Active.svg';
+import { Button, TPIcon } from "@dhspl-tatvacare/tesseract-ui";
+import IpdEmptyState from "../presentation/IpdEmptyState";
+import { patientDemographics } from "../presentation/IpdPatientIdentity";
+import { withDr } from "../presentation/ipdNames";
+import { ipdPickerAlignment } from "../presentation/ipdPickerAlignment";
+import popupStyles from "../presentation/IpdPopup.module.scss";
+import styles from "../presentation/IpdAdmission.module.scss";
 
+const POPUP_CLASS = `${popupStyles.scope} ${styles.popup}`;
 
 const FIELD_SCHEMA = [
   { id: "departmentId", label: "Department*", type: "select-departments", placeholder:"Search & Select Department" },
@@ -106,7 +109,7 @@ const SECTION_LAYOUT = [
     key: "admission-details",
     title: "Admission Details",
     description: "Assign the right department, doctor, ward and timing.",
-    icon: assessmentIcons.examinationsPc,
+    icon: "hospital-bed",
     fieldIds: [
       "departmentId",
       "admittingDoctorId",
@@ -121,20 +124,20 @@ const SECTION_LAYOUT = [
     key: "care-taker",
     title: "Care Taker Details",
     description: "Primary contact person during the stay.",
-    icon: carePlanIcon,
+    icon: "profile-2user",
     fieldIds: ["contactNo", "careTaker", "relationship"],
   },
   {
     key: "insurance",
     title: "Insurance Details",
-    icon: dischargeSummaryIcons.assessmentPc,
+    icon: "shield-tick",
     description: "Optional insurance & policy information.",
     fieldIds: ["payer", "payerType", "insuranceNumber", "policyNumber", "tpaNumber", "preApprovalId"],
   },
   {
     key: "abha",
     title: "ABHA Details",
-    icon: dischargeSummaryIcons.assessmentPc,
+    icon: "personalcard",
     description: "ABHA and PMJAY information.",
     fieldIds: ["abhaId", "abhaRegistrationNumber", "pmjayId"],
   },
@@ -188,9 +191,9 @@ function FieldRenderer({
   onSearchDoctors,
   onWardBedClick,
   selectedWardBed,
-  fieldError,
   payerValue,
   payerTypeValue,
+  invalid,
 }) {
 //   const haveAMLC = useWatch({ control, name: "haveAMLC" });
 //   if (field.id === "mlcNumber" && haveAMLC !== "Yes") return null;
@@ -198,6 +201,12 @@ function FieldRenderer({
   const rules = REQUIRED_FIELD_IDS.includes(field.id)
     ? { required: `${field.label.replace("*", "")} is required` }
     : {};
+  const label = field.label.replace("*", "").trim();
+  const fieldAccessibility = {
+    "aria-label": label,
+    "aria-required": REQUIRED_FIELD_IDS.includes(field.id) || undefined,
+    "aria-invalid": invalid || undefined,
+  };
 
   const renderSelect = (
     list = [],
@@ -206,6 +215,7 @@ function FieldRenderer({
     extraProps = {}
   ) => (
     <Select
+      {...fieldAccessibility}
       value={rhf.value}
       onChange={rhf.onChange}
       onBlur={rhf.onBlur}
@@ -218,7 +228,8 @@ function FieldRenderer({
       filterOption={(input, option) =>
         (option?.label || "").toLowerCase().includes(input.toLowerCase())
       }
-      className="w-100 custom-select-placeholder"
+      className="w-100"
+      popupClassName={POPUP_CLASS}
       {...extraProps}
     />
   );
@@ -239,6 +250,7 @@ function FieldRenderer({
         }}
         render={({ field: rhf }) => (
           <Input
+            {...fieldAccessibility}
             placeholder={field.placeholder || "Enter Care Taker Mobile Number"}
             inputMode="numeric"
             pattern="\d*"
@@ -299,9 +311,15 @@ function FieldRenderer({
               rhf,
               (doc) => ({
                 value: doc.doctorId,
-                label: `${doc.doctorName}`,
+                label: withDr(doc.doctorName),
+                search: `${doc.doctorName}`,
               }),
-              { disabled: !selectedDepartmentId }
+              {
+                disabled: !selectedDepartmentId,
+                // Search the stored name: the "Dr." prefix is display only.
+                filterOption: (input, option) =>
+                  (option?.search || "").toLowerCase().includes(input.toLowerCase()),
+              }
             )
           }
         />
@@ -327,38 +345,26 @@ function FieldRenderer({
           control={control}
           rules={rules}
           render={({ field: rhf }) => {
-            const displayClassNames = [
-              "ward-bed-display",
-              selectedWardBed ? "filled" : "empty",
-              fieldError ? "has-error" : "",
-            ]
-              .filter(Boolean)
-              .join(" ");
             return (
               <>
                 <input type="hidden" {...rhf} />
-                <div
-                  className={displayClassNames}
-                tabIndex={0}
-                role="button"
-                onClick={() => {
-                  rhf.onBlur();
-                  onWardBedClick?.();
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
+                <button
+                  type="button"
+                  aria-label={selectedWardBed ? `${label}: ${selectedWardBed}` : label}
+                  aria-haspopup="dialog"
+                  aria-invalid={invalid || undefined}
+                  className={styles.wardBed}
+                  data-empty={selectedWardBed ? undefined : ""}
+                  onClick={() => {
+                    rhf.onBlur();
                     onWardBedClick?.();
-                  }
-                }}
-              >
-                  <span className="ward-bed-text">
+                  }}
+                >
+                  <span title={selectedWardBed || undefined}>
                     {selectedWardBed || "Select Ward & Bed"}
                   </span>
-                  {selectedWardBed && (
-                    <i className="icon-Edit" />
-                  )}
-                </div>
+                  <TPIcon name={selectedWardBed ? "edit-2" : "arrow-down4"} size={16} />
+                </button>
               </>
             );
           }}
@@ -388,6 +394,7 @@ function FieldRenderer({
             control={control}
             render={({ field: rhf }) => (
               <Input
+                {...fieldAccessibility}
                 value={rhf.value || "Self"}
                 disabled
                 readOnly
@@ -397,17 +404,7 @@ function FieldRenderer({
           />
         );
       }
-      const govOptions = [
-        "PMJAY",
-        "ESI",
-        "CGHS",
-        "MAA-Yojana",
-        "RGHS",
-        "Chiranjeevi",
-        "Bhamashah",
-        "Saras Dairy",
-        "Amul Dairy",
-      ];
+      const govOptions = ["PMJAY", "ESI", "CGHS"];
       return (
         <Controller
           name={field.id}
@@ -431,6 +428,7 @@ function FieldRenderer({
           control={control}
           render={({ field: rhf }) => (
             <Input
+              {...fieldAccessibility}
               placeholder={field.placeholder || field.label}
               value={rhf.value || ""}
               disabled
@@ -449,10 +447,13 @@ function FieldRenderer({
           rules={rules}
           render={({ field: rhf }) => (
             <DatePicker
+              {...fieldAccessibility}
+              popupAlign={ipdPickerAlignment}
               value={rhf.value ? dayjs(rhf.value) : null}
               onChange={(d) => rhf.onChange(d ? d.toISOString() : null)}
               format="DD MMM YYYY"
-              className="w-100 admission-date-picker"
+              className="w-100"
+              popupClassName={POPUP_CLASS}
             />
           )}
         />
@@ -466,6 +467,8 @@ function FieldRenderer({
           rules={rules}
           render={({ field: rhf }) => (
             <TimePicker
+              {...fieldAccessibility}
+              popupAlign={ipdPickerAlignment}
               value={rhf.value ? dayjs(rhf.value) : null}
               onChange={(t) =>
                 rhf.onChange(
@@ -480,7 +483,8 @@ function FieldRenderer({
               }
               format="hh:mm A"
               use12Hours
-              className="w-100 admission-date-picker"
+              className="w-100"
+              popupClassName={POPUP_CLASS}
             />
           )}
         />
@@ -494,6 +498,7 @@ function FieldRenderer({
           rules={rules}
           render={({ field: rhf }) => (
             <Input
+              {...fieldAccessibility}
               placeholder={field.placeholder || field.label}
               value={rhf.value || ""}
               onChange={(e) => rhf.onChange(e.target.value)}
@@ -504,7 +509,12 @@ function FieldRenderer({
   }
 }
 
-export default function CreateAdmission() {
+export default function CreateAdmission({
+  embedded = false,
+  seedPatient = null,
+  seedForm = null,
+  onAdmitted,
+} = {}) {
   const navigate = useNavigate();
   const location = useLocation();
   const { state } = location;
@@ -525,6 +535,8 @@ export default function CreateAdmission() {
 
 
   const { patients, error } = useSelector((state) => state.records);
+  const { profile } = useSelector((state) => state.doctors);
+  const [addPatientOpen, setAddPatientOpen] = useState(false);
 
   const [loadingInitial, setLoadingInitial] = useState(true);
   const [isEditingName, setIsEditingName] = useState(true);
@@ -667,13 +679,6 @@ export default function CreateAdmission() {
     patientData?.pm_salutation ?? 
     patientDetails?.prefix ?? 
     "";
-  const metaAge =
-    (typeof ageYears === "number" && typeof ageMonths === "number"
-      ? `${ageYears}y ${ageMonths}m`
-      : typeof ageYears === "number"
-      ? `${ageYears}y`
-      : "-") || "-";
-
   // Initialize edit mode data
   useEffect(() => {
     if (isEditMode && admissionData && departmentsRoles.length > 0) {
@@ -806,13 +811,75 @@ export default function CreateAdmission() {
     [setValue]
   );
 
+  const lastPayerRef = useRef(payerValue);
   useEffect(() => {
+    if (lastPayerRef.current === payerValue) return;
+    const previous = lastPayerRef.current;
+    lastPayerRef.current = payerValue;
     if (payerValue === "Patient") {
       setValue("payerType", "Self");
-    } else if (payerValue === "Government Scheme") {
+    } else if (payerValue === "Government Scheme" && previous) {
       setValue("payerType", undefined);
     }
   }, [payerValue, setValue]);
+
+  const seedAppliedRef = useRef(false);
+  const formSeededRef = useRef(false);
+  const lockPatient = Boolean(patient_data) || isEditModeState || (embedded && Boolean(seedPatient));
+
+  useEffect(() => {
+    if (!embedded || !seedPatient || seedAppliedRef.current || isEditModeState) return undefined;
+    seedAppliedRef.current = true;
+    const raw = seedPatient.raw && typeof seedPatient.raw === "object" ? seedPatient.raw : {};
+    const fullName = raw.pm_fullname || seedPatient.patientName || seedPatient.name || "";
+    const contact = raw.pm_contact_no || seedPatient.mobile || seedPatient.mobileNo || "";
+    const uniqueId = raw.patient_unique_id || seedPatient.patientUniqueId || seedPatient.id || "";
+    const pid = raw.pm_pid || seedPatient.uhid || "";
+    setPatientData({
+      ...raw,
+      pm_fullname: fullName,
+      pm_salutation: raw.pm_salutation || "",
+      pm_gender: raw.pm_gender || seedPatient.gender || "",
+      pm_contact_no: contact,
+      patient_unique_id: uniqueId,
+      pm_pid: pid,
+      ageYears: raw.ageYears ?? seedPatient.age,
+    });
+    setPatientDetails({
+      patientName: fullName,
+      mobileNumber: contact,
+      patientUniqueId: uniqueId,
+      patientId: pid,
+      gender: raw.pm_gender || seedPatient.gender || "",
+      age: raw.ageYears ?? seedPatient.age,
+      ageYears: raw.ageYears ?? seedPatient.age,
+    });
+    setIsEditingName(false);
+    const abhaNumber = seedPatient.abhaNumber || raw.abha_number || raw.abhanumber || "";
+    fetchAbhaDetailsAndSetForm(uniqueId || pid).finally(() => {
+      if (abhaNumber) setValue("abhaRegistrationNumber", String(abhaNumber));
+    });
+    return undefined;
+  }, [embedded, seedPatient, isEditModeState, fetchAbhaDetailsAndSetForm, setValue]);
+
+  useEffect(() => {
+    if (!embedded || !seedForm || formSeededRef.current || loadingInitial) return undefined;
+    formSeededRef.current = true;
+    if (seedForm.admissionDate) {
+      const when = dayjs(seedForm.admissionDate);
+      if (when.isValid()) {
+        setValue("admissionDate", when.toISOString());
+        setValue("admissionTime", when.toISOString());
+      }
+    }
+    if (seedForm.patientCategory) setValue("patientCategory", seedForm.patientCategory);
+    if (seedForm.payer) setValue("payer", seedForm.payer);
+    if (seedForm.payerType) setValue("payerType", seedForm.payerType);
+    if (seedForm.policyNumber) setValue("policyNumber", seedForm.policyNumber);
+    if (seedForm.pmjayId) setValue("pmjayId", seedForm.pmjayId);
+    if (seedForm.preApprovalId) setValue("preApprovalId", seedForm.preApprovalId);
+    return undefined;
+  }, [embedded, seedForm, loadingInitial, setValue]);
 
   const handleWardBedConfirm = (wardId, roomId) => {
     const ward = wards.find((w) => w._id === wardId);
@@ -983,34 +1050,28 @@ export default function CreateAdmission() {
 
         const createPayload = { ...payload };
         delete createPayload.admissionNo;
-        const createResponse = await ApiIpdService.createAdmission(createPayload);
-        const responseMessage =
-          createResponse?.error?.message ||
-          createResponse?.data?.message ||
-          createResponse?.message;
-        const isErrorResponse =
-          Boolean(createResponse?.error) ||
-          (typeof createResponse?.status === "number" &&
-            createResponse.status >= 400) ||
-          (typeof createResponse?.statusCode === "number" &&
-            createResponse.statusCode >= 400) ||
-          createResponse?.success === false ||
-          (typeof responseMessage === "string" &&
-            /occupied|already|error|failed|unable|invalid|not\s+available/i.test(
-              responseMessage.toLowerCase()
-            ));
-
-        if (isErrorResponse) {
-          message.error(
-            responseMessage ||
-              "Unable to create admission. Please try again."
-          );
+        const created = await ApiIpdService.createAdmission(createPayload);
+        if (embedded && typeof onAdmitted === "function") {
+          const body = created?.data?.data || created?.data || created || {};
+          const admissionId = body.admissionId || body.admission_id || "";
+          try {
+            await onAdmitted({
+              admissionId,
+              admissionNo: body.admissionNo || body.admission_no || body.details?.admissionNo || admissionId || "",
+              ward: body.ward?.title || payload.ward?.title || "",
+              bed: body.room?.title || payload.room?.title || "",
+              admittedOn: payload.admittedOn,
+              payload,
+            });
+            message.success("Admission created successfully");
+          } catch (linkErr) {
+            message.error(linkErr?.message || "Could not update the NHCX admission");
+          }
           return;
         }
-
-        message.success(responseMessage || "Admission created successfully");
+        message.success("Admission created successfully");
       }
-      
+
       navigate(`/ipd/inPatients`, {
         replace: true,
       });
@@ -1039,18 +1100,19 @@ export default function CreateAdmission() {
         (isSubmitted || touchedFields?.[field.id]);
 
       return (
-        <Col key={field.id} xs={24} sm={12} md={8}>
           <div
-            className={`form-field ${
-              errors[field.id] ? "form-field-error" : ""
-            } ${shouldMarkMissing ? "form-field-missing" : ""}`}
+            key={field.id}
+            className={`${styles.field} ${
+              errors[field.id] || shouldMarkMissing ? styles.missing : ""
+            }`}
           >
-            <label className="field-label">
+            <span className={styles.label}>
               {field.label.replace("*", "")}
-              {/\*/.test(field.label) && <span className="required">*</span>}
-            </label>
+              {/\*/.test(field.label) && <span> *</span>}
+            </span>
             <FieldRenderer
               field={field}
+              invalid={Boolean(errors[field.id] || shouldMarkMissing)}
               control={control}
               wards={wards}
               departmentsRoles={departmentsRoles}
@@ -1064,33 +1126,15 @@ export default function CreateAdmission() {
               }
               onWardBedClick={handleWardBedClick}
               selectedWardBed={selectedWardBed}
-              fieldError={errors[field.id]}
               payerValue={payerValue}
               payerTypeValue={payerTypeValue}
             />
             {errors[field.id] && (
-              <div className="field-error">{errors[field.id]?.message}</div>
+              <div className={styles.error} role="alert">{errors[field.id]?.message}</div>
             )}
           </div>
-        </Col>
       );
     });
-
-  const patientMeta = useMemo(
-    () => [
-      { label: "Gender", value: gender || "-" },
-      { label: "Age", value: metaAge || "-" },
-      {
-        label: "UHID",
-        value: patientDetails?.mrno || patientDetails?.mrNo || "-",
-      },
-      {
-        label: "Admission ID",
-        value: patientDetails?.displayAdmissionId || "-",
-      },
-    ],
-    [gender, metaAge, patientDetails]
-  );
 
   const BoldWordInName = ({ name, boldWord }) => {
     // Split the name into parts based on the bold word
@@ -1101,9 +1145,7 @@ export default function CreateAdmission() {
       if (part.toLowerCase() === boldWord.toLowerCase()) {
         // If the part matches the bold word, render it in bold
         return (
-          <span key={index} className="fw-medium">
-            {part}
-          </span>
+          <b key={index}>{part}</b>
         );
       } else {
         return <span key={index}>{part}</span>;
@@ -1113,44 +1155,29 @@ export default function CreateAdmission() {
     return formattedName;
   };
 
-  const PatientPlank = (patient) => {
-    return (
-      <>
-        <div className="d-flex align-items-center">
-          <div
-            className="d-flex align-items-center"
-            onClick={() => {
-              setAutoCompleteFlagName(false);
-              onSelect(patient);
-            }}
-          >
-            <div className="list-patientName d-flex align-items-center me-4">
-              <i className="icon-patients backbar me-2"></i>{" "}
-              <span>
-                {patient.pm_salutation && patient.pm_salutation}{" "}
-                <BoldWordInName
-                  name={patient.pm_fullname}
-                  boldWord={searchQuery}
-                />{" "}
-                ({patient.pm_gender}, {patient.ageYears}y)
-              </span>
-            </div>
-            <div className="list-patientName d-flex align-items-center me-4">
-              <i className="icon-phone backbar me-2"></i>
-              <BoldWordInName
-                name={patient.pm_contact_no}
-                boldWord={searchQuery}
-              />
-            </div>
-            <div className="list-patientName d-flex align-items-center me-4">
-              <i className="icon-Id backbar me-2"></i>
-              <BoldWordInName name={patient.pm_pid} boldWord={searchQuery} />
-            </div>
-          </div>
-        </div>
-      </>
-    );
-  };
+  const PatientPlank = (patient) => (
+    <div
+      className={styles.option}
+      onClick={() => {
+        setAutoCompleteFlagName(false);
+        onSelect(patient);
+      }}
+    >
+      <span className={styles.optionName}>
+        {patient.pm_salutation && patient.pm_salutation}{" "}
+        <BoldWordInName name={patient.pm_fullname} boldWord={searchQuery} />{" "}
+        ({patientDemographics(patient.pm_gender, patient.ageYears)})
+      </span>
+      <span>
+        <em>Mobile </em>
+        <BoldWordInName name={patient.pm_contact_no} boldWord={searchQuery} />
+      </span>
+      <span>
+        <em>ID </em>
+        <BoldWordInName name={patient.pm_pid} boldWord={searchQuery} />
+      </span>
+    </div>
+  );
 
   const onSearchName = useCallback(
     (query) => {
@@ -1203,39 +1230,34 @@ export default function CreateAdmission() {
       }
     }
     // Add "Add New Patient" option for non-Zydus users
-    if (!isZydus()) {
+    if (!isGenxIntegratedIpdHospital()) {
       data.push({
         key: -1,
         value: "Add New Patient",
-        label: AddPatientPlank(),
+        label: (
+          <span className={styles.addPatientOption}>
+            <TPIcon name="essential:add" size={18} aria-hidden="true" />
+            Add New Patient
+          </span>
+        ),
       });
     }
     setPatientSearchOptions(data);
   }, [patients, searchQuery, error]);
 
   const goToAddPatient = () => {
+    setAutoCompleteFlagName(false);
+    // The sidebar has no Parent Link section yet: those hospitals keep the page.
+    if (!isParentLinkEnabled()) {
+      setAddPatientOpen(true);
+      return;
+    }
     navigate("/ipd/add-new-patient", {
       state: {
         from: "/ipd/create-admission",
         returnPath: "/ipd/create-admission",
       },
     });
-  };
-
-  const AddPatientPlank = () => {
-    return (
-      <Button
-        type="text"
-        className="btn btn-primary1 btn-41 align-items-center d-flex"
-        icon={<i className="icon-Add"></i>}
-        onClick={(e) => {
-          e.stopPropagation();
-          goToAddPatient();
-        }}
-      >
-        Add New Patient
-      </Button>
-    );
   };
 
   const onSelect = (value, option) => {
@@ -1312,25 +1334,55 @@ export default function CreateAdmission() {
     }
   }, [searchParams, patient_data, isEditModeState, patientData, navigate, location.pathname, fetchAbhaDetailsAndSetForm]);
 
+  const applyNewPatient = useCallback((newPatient) => {
+    setPatientData(newPatient);
+    setPatientDetails({
+      patientName: newPatient.pm_fullname,
+      mobileNumber: newPatient.pm_contact_no,
+      patientUniqueId: newPatient.patient_unique_id,
+      patientId: newPatient.pm_pid,
+    });
+    setIsEditingName(false);
+    fetchAbhaDetailsAndSetForm(newPatient.patient_unique_id || newPatient.pm_pid);
+  }, [fetchAbhaDetailsAndSetForm]);
+
   // Handle return from AddNewPatient page with new patient data
   useEffect(() => {
     if (patient_data && !isEditModeState && !patientData) {
-      // Pre-fill patient data when returning from AddNewPatient
-      // console.log(patient_data,"patient_data");
-      setPatientData(patient_data);
-      setPatientDetails({
-        patientName: patient_data.pm_fullname,
-        mobileNumber: patient_data.pm_contact_no,
-        patientUniqueId: patient_data.patient_unique_id,
-        patientId: patient_data.pm_pid,
-      });
-      setIsEditingName(false);
-      fetchAbhaDetailsAndSetForm(patient_data.patient_unique_id || patient_data.pm_pid);
+      applyNewPatient(patient_data);
     }
-  }, [patient_data, isEditModeState, patientData, fetchAbhaDetailsAndSetForm]);
+  }, [patient_data, isEditModeState, patientData, applyNewPatient]);
+
+  // Folded sections stay mounted, so values and validation are kept. A section
+  // with an error always shows it.
+  const [folded, setFolded] = useState({});
+  const isOpen = (section) =>
+    !folded[section.key] || section.fieldIds.some((id) => errors[id]);
+
+  const onPatientAdded = (newPatient) => {
+    if (!newPatient) return;
+    window.Moengage?.track_event("TP_Patient_added", {
+      clinic_name: getClinicName(profile?.hospital_data),
+      patient_number: newPatient.pm_contact_no,
+      patient_id: newPatient.patient_unique_id,
+    });
+    applyNewPatient(newPatient);
+  };
+
+  const demographics = patientDemographics(
+    patientData?.pm_gender || patientDetails?.gender,
+    patientData?.ageYears ?? patientDetails?.ageYears
+  );
 
   return (
-    <div className="create-admission-page-container">
+    <div className={`create-admission-page-container ${styles.page} ${styles.create}${embedded ? " is-embedded" : ""}`}>
+      {addPatientOpen && (
+        <AddPatientDrawer
+          open
+          onClose={() => setAddPatientOpen(false)}
+          onSaved={onPatientAdded}
+        />
+      )}
       <SubHeader
         showConfirmAdmissionButton={isPatientSelected}
         headerTitle={isEditModeState ? "Edit Admission" : "Create New Admission"}
@@ -1344,16 +1396,52 @@ export default function CreateAdmission() {
           }
         }}
         isEditMode={isEditModeState}
+        hideBack={embedded}
       />
-      <div className="border rounded-4 create-admission-page dateborder">
-        <Card className="patient-summary-card">
-          <div className="d-flex gap-2">
-            <div style={{ width: "100%" }}>
-              <div className="fs-18 fw-medium mb-2 d-flex align-items-center gap-2">
-                <img src={defaultIcons.basicInfoPc} alt="patient" />
-                <span>Patient Details</span>
+      <div className="create-admission-page">
+        <section className={styles.card}>
+          <div className={styles.head}>
+            <TPIcon name="profile-circle" variant="bulk" size={20} />
+            Patient Details
+          </div>
+          <div className={styles.body}>
+            {(isPatientSelected || lockPatient) && (
+              <div className={styles.patient}>
+                <span className={styles.name}>
+                  {patientData?.pm_fullname ||
+                    patientData?.patientName ||
+                    patientDetails?.patientName ||
+                    "-"}{" "}
+                  {demographics && <span className={styles.demo}>({demographics})</span>}
+                </span>
+                <span className={styles.fact}>
+                  <em>Mobile </em>
+                  {patientData?.pm_contact_no ||
+                    patientData?.mobileNumber ||
+                    patientDetails?.mobileNumber ||
+                    "-"}
+                </span>
+                <span className={styles.fact}>
+                  <em>Patient ID </em>
+                  {patientData?.pm_pid ||
+                    patientData?.pmPid ||
+                    patientDetails?.patientId ||
+                    "-"}
+                </span>
+                {!lockPatient && !isEditingName && (
+                  <Button
+                    variant="ghost"
+                    theme="primary"
+                    size="sm"
+                    leftIcon={<TPIcon name="edit-2" size={16} />}
+                    onClick={() => setIsEditingName(true)}
+                  >
+                    Change
+                  </Button>
+                )}
               </div>
-              {isEditingName && !patient_data && !isEditModeState ? (
+            )}
+            {isEditingName && !lockPatient && (
                 <AutoComplete
                   ref={nameAutoCompleteRef}
                   value={searchQueryName}
@@ -1364,7 +1452,7 @@ export default function CreateAdmission() {
                   }}
                   options={patientSearchOptions}
                   onSelect={onSelect}
-                  className="w-100 autocomplete-custom"
+                  className="w-100"
                   open={autoCompleteFlagName}
                   onFocus={() => {
                     setAutoCompleteFlagName(true);
@@ -1375,15 +1463,20 @@ export default function CreateAdmission() {
                       setIsEditingName(true);
                     }, 200);
                   }}
-                  popupClassName="autocomplete-dropdown"
+                  popupClassName={POPUP_CLASS}
                 >
                   <Input
                     placeholder="Search by Patient's Name, Mobile number or Id"
-                    prefix={<i className="icon-search"></i>}
+                    prefix={<TPIcon name="search-normal" size={18} />}
                     suffix={
                       searchQueryName.length > 0 && (
-                        <i
-                          className="icon-Cross"
+                        <Button
+                          variant="ghost"
+                          theme="neutral"
+                          size="sm"
+                          className={styles.clear}
+                          aria-label="Clear search"
+                          icon={<TPIcon name="essential:close-circle" size={18} />}
                           onClick={() => {
                             setSearchQueryName("");
                             setSearchQueryMobile("");
@@ -1393,69 +1486,39 @@ export default function CreateAdmission() {
                     }
                   />
                 </AutoComplete>
-              ) : (
-                <div
-                  className={`d-flex align-items-center flex-wrap border w-100 ${
-                    (patient_data || isEditModeState) ? "pe-none disabled" : "cursor-pointer"
-                  }`}
-                  onClick={() => {
-                    if (!patient_data && !isEditModeState) {
-                      setIsEditingName(true);
-                    }
-                  }}
-                  style={{ padding: "5px 10px", borderRadius: "12px" }}
-                >
-                  <div className="list-patientName d-flex align-items-center me-4 ml-2 my-1">
-                    <i className="icon-patients backbar "></i>{" "}
-                    <span
-                      className="patientInfo"
-                      style={{ width: "max-content" }}
-                    >
-                      {patientData?.pm_fullname ||
-                        patientData?.patientName ||
-                        patientDetails?.patientName}{" "}
-                      ({patientData?.pm_gender || patientDetails?.gender}, {patientData?.ageYears || patientDetails?.ageYears}y)
-                    </span>
-                  </div>
-                  <div className="list-patientName d-flex align-items-center me-4 my-1">
-                    <i className="icon-phone backbar"></i>
-                    <span className="patientInfo">
-                      {patientData?.pm_contact_no ||
-                        patientData?.mobileNumber ||
-                        patientDetails?.mobileNumber}
-                    </span>
-                  </div>
-                  <div className="list-patientName d-flex align-items-center me-4 my-1">
-                    <i className="icon-Id backbar"></i>
-                    <span className="patientInfo">
-                      {patientData?.pm_pid ||
-                        patientData?.pmPid ||
-                        patientDetails?.patientId}
-                    </span>
-                  </div>
-                </div>
-              )}
-            </div>
+            )}
           </div>
-        </Card>
+        </section>
 
-        <Spin spinning={loadingInitial}>
+        {!isPatientSelected && !lockPatient && (
+          <IpdEmptyState icon="user-search" title="Find a patient to start">
+            {helperMessage}
+          </IpdEmptyState>
+        )}
+
+        <Spin spinning={loadingInitial && (isPatientSelected || lockPatient)}>
           {isPatientSelected && (
             <form onSubmit={handleSubmit(onSubmit)}>
               {SECTION_LAYOUT.map((section) => (
-                <Card className="form-section-card" key={section.key}>
-                  <div className="section-header">
-                    <div>
-                      <p className="section-eyebrow d-flex align-items-center gap-2">
-                        <img src={section.icon} alt={section.title} />
-                        {section.title}
-                      </p>
+                <section className={styles.card} key={section.key}>
+                  <button
+                    type="button"
+                    className={styles.head}
+                    aria-expanded={isOpen(section)}
+                    onClick={() =>
+                      setFolded((prev) => ({ ...prev, [section.key]: !prev[section.key] }))
+                    }
+                  >
+                    <TPIcon name={section.icon} variant="bulk" size={20} />
+                    {section.title}
+                    <TPIcon name="arrow-down4" size={16} />
+                  </button>
+                  <div className={styles.body} hidden={!isOpen(section)}>
+                    <div className={styles.grid}>
+                      {renderSectionFields(section.fieldIds)}
                     </div>
                   </div>
-                  <Row gutter={[20, 20]}>
-                    {renderSectionFields(section.fieldIds)}
-                  </Row>
-                </Card>
+                </section>
               ))}
             </form>
           )}

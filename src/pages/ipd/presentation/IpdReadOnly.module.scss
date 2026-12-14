@@ -1,0 +1,19 @@
+/* Keep wide clinical tables reachable inside the patient preview. */
+@media screen {
+  // Workspace restyle gate (docs/ipd-v2/SPEC.md 12): applies only under [data-ipd-workspace-restyle="on"], which nothing sets.
+  :global([data-ipd-workspace-restyle="on"]) {
+  .readOnlyScope :global(.pd-ipd-right-content) {
+    :global(.ipd-medication-readonly__table-wrap) {
+      min-width: 0;
+      max-width: 100%;
+      overflow: auto;
+      border-radius: inherit;
+
+      &:focus-visible { outline-offset: -2px; }
+      > :global(.ipd-medication-readonly__table) { min-width: 520px; }
+    }
+
+    :global(.dt__tableWrap) { max-width: 100%; overflow-x: auto; }
+  }
+  }
+}

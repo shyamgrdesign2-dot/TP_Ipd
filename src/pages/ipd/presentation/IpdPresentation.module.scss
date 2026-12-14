@@ -1,0 +1,230 @@
+/* IPD-only screen composition. No body/root theme overrides or print rules. */
+@media screen {
+  .scope {
+    [data-ipd-shell] {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      min-width: 0;
+      background: var(--tesseract-bg-page);
+      font-family: var(--tesseract-font-body) !important;
+      color: var(--tesseract-fg-primary);
+    }
+
+    [data-ipd-shell-row] {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      min-width: 0;
+    }
+
+    [data-ipd-shell-content] {
+      flex: 1;
+      min-width: 0;
+      max-height: none;
+      padding-bottom: var(--tesseract-space-4);
+    }
+
+    [data-ipd-shell] :global(.portal-header) {
+      flex: none;
+      min-height: calc(var(--tesseract-space-16) + var(--tesseract-space-2));
+      padding: 0 var(--tesseract-space-4);
+      background: var(--tesseract-bg-surface);
+      border-bottom: 1px solid var(--tesseract-border-soft);
+      box-shadow: none;
+
+      :global(.container-fluid) { min-width: 0; padding: 0; gap: var(--tesseract-space-3); }
+      :global(.navbar-nav) { min-width: 0; gap: var(--tesseract-space-2); }
+      :global(.ant-select) { height: var(--tesseract-size-42); max-width: 100%; }
+      :global(.ant-select-selector) { font-family: var(--tesseract-font-body) !important; border-radius: var(--tesseract-radius-10); }
+    }
+
+    [data-ipd-shell] :global(.ipd-sidebar) {
+      flex: 0 0 calc(var(--tesseract-space-16) + var(--tesseract-space-6));
+      width: calc(var(--tesseract-space-16) + var(--tesseract-space-6));
+      min-width: 0 !important;
+      max-width: none;
+      height: 100%;
+      max-height: none;
+      padding: var(--tesseract-space-3) var(--tesseract-space-1);
+      overflow-y: auto;
+      scrollbar-width: thin;
+      background: var(--tesseract-bg-surface);
+      border-right: 1px solid var(--tesseract-border-soft);
+      box-shadow: none;
+
+      a {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: var(--tesseract-space-1);
+        min-height: var(--tesseract-space-16);
+        padding: var(--tesseract-space-2) var(--tesseract-space-1);
+        margin-bottom: var(--tesseract-space-1) !important;
+        border-radius: var(--tesseract-radius-8);
+        font-family: var(--tesseract-font-body) !important;
+        font-size: var(--tesseract-text-body-xs);
+        line-height: var(--tesseract-text-body-xs-lh);
+        font-weight: var(--tesseract-weight-medium);
+
+        img, svg { width: var(--tesseract-size-24); height: var(--tesseract-size-24); flex-shrink: 0; }
+        :global(.mt-1) { margin-top: 0 !important; }
+        :global(.px-2) { padding-inline: var(--tesseract-space-0-5) !important; }
+        &:focus-visible { outline: 2px solid var(--tesseract-border-focus); outline-offset: -2px; }
+      }
+    }
+
+    :global(.sub-header) {
+      height: auto;
+      min-height: calc(var(--tesseract-space-16) + var(--tesseract-space-10) + var(--tesseract-space-4));
+      padding: var(--tesseract-space-5) var(--tesseract-space-6) calc(var(--tesseract-space-10) + var(--tesseract-space-3));
+      gap: var(--tesseract-space-3);
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      border-radius: 0 0 var(--tesseract-radius-12) var(--tesseract-radius-12);
+
+      :global(.sub-header-content) {
+        flex: 1 1 auto;
+        align-self: auto;
+        min-height: var(--tesseract-size-42);
+        display: flex;
+        align-items: center;
+        font-family: var(--tesseract-font-heading) !important;
+        font-size: var(--tesseract-text-h4);
+        line-height: var(--tesseract-text-h4-lh);
+        font-weight: var(--tesseract-weight-medium);
+        overflow-wrap: anywhere;
+      }
+
+      button {
+        min-height: var(--tesseract-size-42);
+        height: auto !important;
+        font-family: var(--tesseract-font-body) !important;
+        font-size: var(--tesseract-text-body-sm);
+        line-height: var(--tesseract-text-body-sm-lh);
+        border-radius: var(--tesseract-radius-10);
+        white-space: normal;
+      }
+    }
+
+    :global(.sub-header) + :global(.appointment-wrap),
+    :global(.sub-header) + :global(.ward-bed-management-page-wrap),
+    :global(.sub-header) + :global(.create-admission-page) {
+      position: relative;
+      z-index: 1;
+      margin: calc(-1 * var(--tesseract-space-9)) var(--tesseract-space-4) 0;
+      border-radius: var(--tesseract-radius-12) !important;
+      border-color: var(--tesseract-border-soft) !important;
+      min-width: 0;
+      width: auto;
+    }
+
+    :global(.inpatients-main) {
+      padding: var(--tesseract-space-4);
+
+      :global(.filters) {
+        gap: var(--tesseract-space-3);
+        margin: 0 0 var(--tesseract-space-4);
+        > div { padding: 0; width: auto; min-width: 0; }
+        > div:first-child { flex: 1 1 16rem; }
+        > div:last-child { flex: 0 1 auto; }
+        > div:last-child > div { flex-wrap: wrap; gap: var(--tesseract-space-2) !important; }
+      }
+
+      :global(.ipd-search-input) {
+        width: 100% !important;
+        max-width: 22rem !important;
+        min-height: var(--tesseract-size-42);
+        font-family: var(--tesseract-font-body) !important;
+        font-size: var(--tesseract-text-body-sm) !important;
+        input { font: inherit; }
+      }
+
+      :global(.filters) button {
+        min-height: var(--tesseract-size-42);
+        font-family: var(--tesseract-font-body) !important;
+        font-size: var(--tesseract-text-body-sm);
+      }
+    }
+
+    :global(.inpatients-table-container) {
+      max-width: 100%;
+      :global(.ant-table-wrapper) :global(.ant-table) {
+      font-family: var(--tesseract-font-body) !important;
+      :global(.ant-table-content) { overflow-x: auto !important; }
+      :global(.ant-table-thead) > tr > th {
+        padding: var(--tesseract-space-2) var(--tesseract-space-3);
+        font-family: var(--tesseract-font-body) !important;
+        font-size: var(--tesseract-text-body-xs);
+        line-height: var(--tesseract-text-body-xs-lh);
+        font-weight: var(--tesseract-weight-medium);
+        background: var(--tesseract-bg-page-subtle);
+      }
+      :global(.ant-table-tbody) > tr > td {
+        height: auto;
+        padding: var(--tesseract-space-3);
+        font-family: var(--tesseract-font-body) !important;
+        font-size: var(--tesseract-text-body-sm);
+        line-height: var(--tesseract-text-body-sm-lh);
+        font-weight: var(--tesseract-weight-regular);
+        border-bottom: 1px solid var(--tesseract-border-soft);
+      }
+
+      :global(.col-sno) { width: var(--tesseract-space-12) !important; min-width: var(--tesseract-space-12) !important; padding-inline: var(--tesseract-space-2) !important; }
+      :global(.col-patient-details) { width: 12rem !important; min-width: 10rem !important; }
+      :global(.col-contact) { width: 8rem !important; min-width: 8rem !important; }
+      :global(.col-patient-id) { width: 10rem !important; min-width: 9rem !important; }
+      :global(.col-ward-bed), :global(.col-admitting-doctor) { width: 9rem !important; min-width: 8rem !important; }
+      :global(.col-admitted-on), :global(.col-discharged-on) { width: 8rem !important; min-width: 8rem !important; }
+      :global(.col-action) { width: 11rem !important; min-width: 11rem !important; }
+      :global(.col-action-compact) { width: var(--tesseract-space-12) !important; min-width: var(--tesseract-space-12) !important; }
+
+      :global(.col-patient-details) :global(.text-primary),
+      :global(.col-ward-bed) div, :global(.col-admitting-doctor) div {
+        display: block;
+        white-space: normal;
+        overflow: visible;
+        max-height: none;
+        -webkit-line-clamp: unset;
+        line-clamp: unset;
+        overflow-wrap: anywhere;
+      }
+
+      :global(.col-action) :global(.view-details-btn) {
+        width: auto !important;
+        min-height: var(--tesseract-size-42);
+        padding: var(--tesseract-space-2) var(--tesseract-space-3) !important;
+        color: var(--tesseract-fg-link) !important;
+        font-family: var(--tesseract-font-body) !important;
+        font-size: var(--tesseract-text-body-sm) !important;
+        line-height: var(--tesseract-text-body-sm-lh);
+        font-weight: var(--tesseract-weight-medium);
+        &::after { content: none; }
+      }
+      }
+    }
+
+    @media (max-width: 820px) {
+      :global(.sub-header) { padding-inline: var(--tesseract-space-4); }
+      :global(.sub-header) + :global(.appointment-wrap) { margin-inline: var(--tesseract-space-3); }
+      :global(.inpatients-main) { padding: var(--tesseract-space-3); }
+      :global(.inpatients-main) :global(.filters) > div { flex-basis: 100%; }
+    }
+
+    @media (pointer: coarse) {
+      [data-ipd-shell] :global(.ipd-sidebar) a { min-height: var(--tesseract-space-16); }
+      :global(.sub-header) button,
+      :global(.inpatients-main) :global(.filters) button,
+      :global(.inpatients-table-container) :global(.view-details-btn) { min-height: var(--tesseract-space-12) !important; }
+    }
+
+    @media (max-width: 540px) {
+      [data-ipd-shell] :global(.ipd-sidebar) { flex-basis: calc(var(--tesseract-space-16) + var(--tesseract-space-2)); }
+      [data-ipd-shell] :global(.portal-header) { padding-inline: var(--tesseract-space-2); }
+      [data-ipd-shell] :global(.portal-header) :global(.ant-select) { min-width: 0; width: 10rem; }
+      :global(.sub-header) { padding-inline: var(--tesseract-space-3); }
+    }
+  }
+}

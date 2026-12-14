@@ -1,6 +1,7 @@
 import React from "react";
 import { defaultIcons as icons } from "../../../../assets/images/icons/index.js";
 import useOnlyViewMode from "../../../../hooks/useOnlyViewMode.js";
+import VersionChoiceMenu from "../../tabRx/components/VersionChoiceMenu";
 
 const ConsultantNotesPreviewHeader = ({
   dateText,
@@ -8,10 +9,8 @@ const ConsultantNotesPreviewHeader = ({
   onDownload,
   onPrint,
   onEdit,
-  // Typed entries in the Tab Form card shell carry their actions in the card header.
-  showActions = true,
-  // Edit lives on the card (top bar) on the Write Form timeline.
   showEdit = true,
+  choices,
 }) => {
   const isOnlyViewMode = useOnlyViewMode();
   return (
@@ -25,23 +24,36 @@ const ConsultantNotesPreviewHeader = ({
         <span className="cnp-gh-date">{dateText}</span>
         {timeText ? <span className="cnp-gh-time">{timeText}</span> : null}
       </div>
-      {showActions && (
       <div className="cnp-gh-actions">
-        <img
-          className="cnp-gh-action"
-          src={icons.downloadIcon}
-          alt="Download"
-          title="Download"
-          onClick={onDownload}
-        />
-        <img
-          className="cnp-gh-action"
-          src={icons.printerIcon}
-          alt="Print"
-          title="Print"
-          onClick={onPrint}
-        />
-        {showEdit && !isOnlyViewMode ? (
+        <VersionChoiceMenu
+          heading="Download PDF"
+          side="bottom"
+          align="end"
+          choices={choices}
+          onSelect={(choice) => onDownload?.(choice)}
+        >
+          <img
+            className="cnp-gh-action"
+            src={icons.downloadIcon}
+            alt="Download"
+            title="Download"
+          />
+        </VersionChoiceMenu>
+        <VersionChoiceMenu
+          heading="Print"
+          side="bottom"
+          align="end"
+          choices={choices}
+          onSelect={(choice) => onPrint?.(choice)}
+        >
+          <img
+            className="cnp-gh-action"
+            src={icons.printerIcon}
+            alt="Print"
+            title="Print"
+          />
+        </VersionChoiceMenu>
+        {!isOnlyViewMode && showEdit ? (
           <img
             className="cnp-gh-action"
             src={icons.editIcon}
@@ -51,7 +63,6 @@ const ConsultantNotesPreviewHeader = ({
           />
         ) : null}
       </div>
-      )}
     </div>
   );
 };

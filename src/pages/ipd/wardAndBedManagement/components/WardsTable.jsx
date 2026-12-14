@@ -1,6 +1,9 @@
 import React, { useMemo } from "react";
 import { Table, Button, Dropdown } from "antd";
-import { defaultIcons } from "../../../../assets/images/icons";
+import { TPIcon, Button as TpButton } from "@dhspl-tatvacare/tesseract-ui";
+import IpdSortIcon from "../../presentation/IpdSortIcon";
+import IpdEmptyState from "../../presentation/IpdEmptyState";
+import tableStyles from "../../presentation/IpdAuxiliaryTables.module.scss";
 import { useInfiniteScroll } from "../../inPatients/hooks/useInfiniteScroll";
 import "./WardsTable.scss";
 
@@ -27,6 +30,7 @@ const WardsTable = ({
         title: "WARD NAME",
         dataIndex: "wardName",
         key: "wardName",
+        width: 200,
         className: "col-ward-name",
         render: (text) => (
           <span className="ward-table-cell ward-name-cell">{text || "-"}</span>
@@ -36,8 +40,9 @@ const WardsTable = ({
         title: "TOTAL BEDS",
         dataIndex: "totalBeds",
         key: "totalBeds",
-        width: 200,
+        width: 120,
         className: "col-total-beds",
+        sortIcon: (props) => <IpdSortIcon {...props} />,
         sorter: (a, b) => (a.totalBeds || 0) - (b.totalBeds || 0),
         render: (text) => (
           <span className="ward-table-cell">
@@ -49,8 +54,9 @@ const WardsTable = ({
         title: "AVAILABLE BEDS",
         dataIndex: "availableBeds",
         key: "availableBeds",
-        width: 200,
+        width: 120,
         className: "col-available-beds",
+        sortIcon: (props) => <IpdSortIcon {...props} />,
         sorter: (a, b) => (a.availableBeds || 0) - (b.availableBeds || 0),
         render: (text) => (
           <span className="ward-table-cell">
@@ -62,8 +68,9 @@ const WardsTable = ({
         title: "OCCUPIED BEDS",
         dataIndex: "occupiedBeds",
         key: "occupiedBeds",
-        width: 200,
+        width: 120,
         className: "col-occupied-beds",
+        sortIcon: (props) => <IpdSortIcon {...props} />,
         sorter: (a, b) => (a.occupiedBeds || 0) - (b.occupiedBeds || 0),
         render: (text) => (
           <span className="ward-table-cell">
@@ -75,8 +82,9 @@ const WardsTable = ({
         title: "BLOCKED BEDS",
         dataIndex: "blockedBeds",
         key: "blockedBeds",
-        width: 200,
+        width: 120,
         className: "col-blocked-beds",
+        sortIcon: (props) => <IpdSortIcon {...props} />,
         sorter: (a, b) => (a.blockedBeds || 0) - (b.blockedBeds || 0),
         render: (text) => (
           <span className="ward-table-cell">
@@ -87,7 +95,9 @@ const WardsTable = ({
       {
         title: "ACTION",
         key: "action",
-        width: 242,
+        width: "var(--ipd-ward-action-width, 192px)",
+        fixed: "right",
+        align: "right",
         className: "col-action",
         render: (_, record) => {
           // In read-only mode, only show "View Beds" if beds exist, otherwise empty
@@ -129,7 +139,7 @@ const WardsTable = ({
                 type="default"
                 icon={
                   !hasBeds ? (
-                    <img src={defaultIcons.plusIconColoured} alt="+" />
+                    <TPIcon name="essential:add" size={18} />
                   ) : null
                 }
                 onClick={() => onAddBeds?.(record)}
@@ -165,9 +175,7 @@ const WardsTable = ({
                 trigger={["click"]}
                 placement="bottomRight"
               >
-                <button className="more-actions-button">
-                  <img src={defaultIcons.moreIcon} alt="More" />
-                </button>
+                <TpButton type="button" variant="ghost" theme="neutral" size="sm" square className="more-actions-button" aria-label="More ward actions" icon={<TPIcon name="3-dots-more" variant="bold" corner="straight" size={18} style={{ transform: "rotate(90deg)" }} />} />
               </Dropdown>
             </div>
           );
@@ -197,7 +205,7 @@ const WardsTable = ({
   });
 
   return (
-    <div className="wards-table-container">
+    <div className={`wards-table-container ${tableStyles.scope}`}>
       <Table
         columns={columns.map((col, index) => {
           // Add ref to last row for infinite scroll
@@ -218,7 +226,9 @@ const WardsTable = ({
         dataSource={tableData}
         loading={loading}
         pagination={false}
+        scroll={{ x: "max-content" }}
         className="wards-table"
+        locale={{ emptyText: loading ? " " : <IpdEmptyState icon="hospital-bed" title="No wards found" /> }}
         rowClassName="ward-table-row"
       />
     </div>

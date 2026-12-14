@@ -1,8 +1,17 @@
 import { createAsyncThunk, createSlice, current } from "@reduxjs/toolkit";
 import ApiCrossReferral from "../../api/services/ipd/ApiCrossReferral";
 
+/** Always keep the list as an array (API / update payloads may return one object). */
+const asCrossReferralList = (payload) => {
+  if (Array.isArray(payload)) return payload;
+  if (payload && typeof payload === "object" && (payload._id || payload.id)) {
+    return [payload];
+  }
+  return [];
+};
+
 export const initialState = {
-  crossReferralData: {},
+  crossReferralData: [],
   loading: false,
   currentCrossReferralId: null, //"68d26742d5f86080a3a6383a",
   currentCrossReferralFilledByDetails: null,
@@ -44,7 +53,7 @@ export const getCrossReferralData = createAsyncThunk(
       console.log("error: ", error);
       return rejectWithValue({
         visible: false,
-        message: error.response.data.message,
+        message: error.response?.data?.message || error.message,
       });
     }
   }
@@ -108,7 +117,7 @@ const crossReferralSlice = createSlice({
   initialState,
   reducers: {
     setCrossReferralData: (state, action) => {
-      state.crossReferralData = action.payload;
+      state.crossReferralData = asCrossReferralList(action.payload);
     },
     setCrossReferralFormDetails: (state, action) => {
       state.crossReferralFormDetails = action.payload || {};
@@ -210,10 +219,10 @@ const crossReferralSlice = createSlice({
       })
       .addCase(getCrossReferralData.fulfilled, (state, action) => {
         state.loading = false;
-        state.crossReferralData = action.payload;
+        state.crossReferralData = asCrossReferralList(action.payload);
       })
-      .addCase(getCrossReferralData.rejected, (state, action) => {
-        state.crossReferralData = {};
+      .addCase(getCrossReferralData.rejected, (state) => {
+        state.crossReferralData = [];
         state.loading = false;
       })
       .addCase(addCrossReferralData.pending, (state) => {
@@ -221,9 +230,9 @@ const crossReferralSlice = createSlice({
       })
       .addCase(addCrossReferralData.fulfilled, (state, action) => {
         state.loading = false;
-        state.crossReferralData = action.payload;
+        state.crossReferralData = asCrossReferralList(action.payload);
       })
-      .addCase(addCrossReferralData.rejected, (state, action) => {
+      .addCase(addCrossReferralData.rejected, (state) => {
         state.crossReferralData = [];
         state.loading = false;
       })
@@ -232,9 +241,24 @@ const crossReferralSlice = createSlice({
       })
       .addCase(updateCrossReferralData.fulfilled, (state, action) => {
         state.loading = false;
-        state.crossReferralData = action.payload;
+        // Update may return one row or a full list — keep Redux as an array.
+        const next = asCrossReferralList(action.payload);
+        if (next.length === 1 && Array.isArray(state.crossReferralData)) {
+          const updated = next[0];
+          const id = String(updated._id || updated.id || "");
+          const idx = state.crossReferralData.findIndex(
+            (row) => String(row._id || row.id) === id
+          );
+          if (idx >= 0) {
+            state.crossReferralData[idx] = updated;
+          } else {
+            state.crossReferralData = [...state.crossReferralData, updated];
+          }
+        } else {
+          state.crossReferralData = next;
+        }
       })
-      .addCase(updateCrossReferralData.rejected, (state, action) => {
+      .addCase(updateCrossReferralData.rejected, (state) => {
         state.crossReferralData = [];
         state.loading = false;
       })

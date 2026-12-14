@@ -1,0 +1,42 @@
+/* MetaLine: author | role | time, wrapping, thin separators. */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  row-gap: var(--tesseract-space-0-5);
+  min-width: 0;
+  font-size: var(--v2-meta-size);
+  line-height: var(--v2-meta-lh);
+  color: var(--v2-fg-meta) !important;
+}
+
+.label {
+  margin-right: var(--tesseract-space-1);
+  color: var(--v2-fg-meta) !important;
+}
+
+.part {
+  display: inline-flex;
+  align-items: center;
+  color: var(--v2-fg-meta) !important;
+}
+
+.part + .part::before {
+  content: "";
+  display: inline-block;
+  width: 1px;
+  height: var(--tesseract-size-12);
+  margin: 0 var(--tesseract-space-2);
+  background: var(--tesseract-border-strong);
+}
+
+/* Label quiet, values strong (owner, 07-Dec-2026): the doctor name and the date read first. */
+.author {
+  font-weight: var(--tesseract-weight-semibold);
+  color: var(--tesseract-fg-heading) !important;
+}
+
+.time {
+  font-weight: var(--tesseract-weight-medium);
+  color: var(--tesseract-fg-primary) !important;
+}

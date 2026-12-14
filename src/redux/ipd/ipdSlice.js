@@ -1,6 +1,7 @@
 // redux/ipd/ipdSlice.js
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import ApiIpdService from "../../api/services/ipd/ipdService";
+import { toIpdError } from "../../api/services/ipd/ipdApiClient";
 import { customizationMockData } from "../../utils/mockData";
 import { IPD } from "../../utils/locale";
 
@@ -10,7 +11,14 @@ const initialState = {
   loading: false,
   singleTemplate: null,
   doctorDepartmentRoles: null,
-  doctorDepartmentRolesSettled: false,
+  transferMasters: {
+    departments: [],
+    specialitiesByDepartment: {},
+    employeesBySpeciality: {},
+    loadingDepartments: false,
+    loadingSpecialities: false,
+    loadingEmployees: false,
+  },
   wards: null, // <-- NEW
   patientsSearch: {
     loading: false,
@@ -134,14 +142,16 @@ export const checkPatientAdmitted = createAsyncThunk(
 
 export const markPatientAsDischarged = createAsyncThunk(
   "ipd/markPatientAsDischarged",
-  async (data) => {
+  async (data, { rejectWithValue }) => {
     try {
       let result = {};
       result = await ApiIpdService.markPatientAsDischarged(data);
       return result;
     } catch (error) {
       console.log("error: ", error);
-      throw Error(error);
+      // Keep the 409 conflict code (e.g. DISCHARGE_BLOCKED_CLEARANCE_PENDING) so the UI can
+      // surface the friendly clearance message instead of a generic failure.
+      return rejectWithValue(toIpdError(error));
     }
   }
 );
@@ -162,45 +172,92 @@ export const editAdmission = createAsyncThunk(
 
 export const sendForDischargeApproval = createAsyncThunk(
   "ipd/sendForDischargeApproval",
-  async (data) => {
+  async (data, { rejectWithValue }) => {
     try {
       let result = {};
       result = await ApiIpdService.sendForDischargeApproval(data);
       return result;
     } catch (error) {
       console.log("error: ", error);
-      throw Error(error);
+      return rejectWithValue(toIpdError(error));
     }
   }
 );
 
 export const markIntimationDischarge = createAsyncThunk(
   "ipd/markIntimationDischarge",
-  async (data) => {
+  async (data, { rejectWithValue }) => {
     try {
       let result = {};
       result = await ApiIpdService.markIntimationDischarge(data);
+      if (isSwallowedErrorResponse(result)) {
+        return rejectWithValue(toIpdError(result));
+      }
       return result;
     } catch (error) {
       console.log("error: ", error);
-      throw Error(error);
+      // 409 INTIMATION_OWNED_BY_GENX for GENX-2 hospitals (contract v0.5 §4b).
+      return rejectWithValue(toIpdError(error));
     }
   }
 );
 
-export const voiceRx = createAsyncThunk(
-  "ipd/voiceRx",
-  async (data) => {
+/**
+ * MAHE v2 (contract v0.5 §2.1) — the doctor's "Initiate Discharge" / fit-for-discharge action.
+ * One action, one click: records the clinical decision and notifies GenX to start nursing
+ * discharge planning. Does not move the Discharge Queue (that is GenX's §3.1 callback).
+ */
+/**
+ * The global axios interceptor RESOLVES 400/403 responses (returns `error.response` instead
+ * of rejecting), so an authorization failure like initiate-discharge's 403
+ * "not_admission_doctor" arrives here as a FULFILLED value shaped {status, data} — which
+ * used to surface a success toast. Detect that shape and reject with the real reason.
+ */
+const isSwallowedErrorResponse = (result) =>
+  result && typeof result.status === "number" && result.status >= 400;
+
+export const initiateDischarge = createAsyncThunk(
+  "ipd/initiateDischarge",
+  async (data, { rejectWithValue }) => {
     try {
-      let result = {};
-      result = await ApiIpdService.voiceRx(data);
+      const result = await ApiIpdService.initiateDischarge(data);
+      if (isSwallowedErrorResponse(result)) {
+        return rejectWithValue(toIpdError(result));
+      }
       return result;
     } catch (error) {
       console.log("error: ", error);
-      throw Error(error);
+      return rejectWithValue(toIpdError(error));
     }
   }
 );
+
+export const updateDischargeDetails = createAsyncThunk(
+  "ipd/updateDischargeDetails",
+  async (data, { rejectWithValue }) => {
+    try {
+      const result = await ApiIpdService.updateDischargeDetails(data);
+      if (isSwallowedErrorResponse(result)) {
+        return rejectWithValue(toIpdError(result));
+      }
+      return result;
+    } catch (error) {
+      console.log("error: ", error);
+      return rejectWithValue(toIpdError(error));
+    }
+  }
+);
+
+export const voiceRx = createAsyncThunk("ipd/voiceRx", async (data) => {
+  try {
+    let result = {};
+    result = await ApiIpdService.voiceRx(data);
+    return result;
+  } catch (error) {
+    console.log("error: ", error);
+    throw Error(error);
+  }
+});
 
 export const magicPen = createAsyncThunk("ipd/magicPen", async (data) => {
   try {
@@ -241,6 +298,62 @@ export const transferDepartmentDoctor = createAsyncThunk(
         umId,
         admissionId,
       });
+      return result;
+    } catch (error) {
+      console.log("error: ", error);
+      throw Error(error);
+    }
+  }
+);
+
+export const fetchTransferDepartments = createAsyncThunk(
+  "ipd/fetchTransferDepartments",
+  async () => {
+    try {
+      let result = {};
+      result = await ApiIpdService.getTransferDepartments();
+      return result;
+    } catch (error) {
+      console.log("error: ", error);
+      throw Error(error);
+    }
+  }
+);
+
+export const fetchTransferSpecialities = createAsyncThunk(
+  "ipd/fetchTransferSpecialities",
+  async ({ departmentId }) => {
+    try {
+      let result = {};
+      result = await ApiIpdService.getTransferSpecialities({ departmentId });
+      return { departmentId, data: result };
+    } catch (error) {
+      console.log("error: ", error);
+      throw Error(error);
+    }
+  }
+);
+
+export const fetchTransferEmployees = createAsyncThunk(
+  "ipd/fetchTransferEmployees",
+  async ({ speciality }) => {
+    try {
+      let result = {};
+      result = await ApiIpdService.getTransferEmployees({ speciality });
+      return { speciality, data: result };
+    } catch (error) {
+      console.log("error: ", error);
+      throw Error(error);
+    }
+  }
+);
+
+export const createCrossConsultation = createAsyncThunk(
+  "ipd/createCrossConsultation",
+  async (payload) => {
+    try {
+      let result = {};
+      result = await ApiIpdService.createCrossConsultation(payload);
       return result;
     } catch (error) {
       console.log("error: ", error);
@@ -314,12 +427,10 @@ const ipdSlice = createSlice({
       })
       .addCase(doctorDepartmentRoles.fulfilled, (state, action) => {
         state.loading = false;
-        state.doctorDepartmentRolesSettled = true;
         state.doctorDepartmentRoles = action.payload;
       })
       .addCase(doctorDepartmentRoles.rejected, (state) => {
         state.loading = false;
-        state.doctorDepartmentRolesSettled = true;
         state.doctorDepartmentRoles = null;
       })
       .addCase(fetchWards.pending, (state) => {
@@ -385,6 +496,52 @@ const ipdSlice = createSlice({
         state.loading = false;
       })
       .addCase(transferDepartmentDoctor.rejected, (state) => {
+        state.loading = false;
+      })
+      .addCase(fetchTransferDepartments.pending, (state) => {
+        state.transferMasters.loadingDepartments = true;
+      })
+      .addCase(fetchTransferDepartments.fulfilled, (state, action) => {
+        state.transferMasters.loadingDepartments = false;
+        state.transferMasters.departments = action.payload;
+      })
+      .addCase(fetchTransferDepartments.rejected, (state) => {
+        state.transferMasters.loadingDepartments = false;
+        state.transferMasters.departments = [];
+      })
+      .addCase(fetchTransferSpecialities.pending, (state) => {
+        state.transferMasters.loadingSpecialities = true;
+      })
+      .addCase(fetchTransferSpecialities.fulfilled, (state, action) => {
+        const { departmentId, data } = action.payload || {};
+        state.transferMasters.loadingSpecialities = false;
+        if (departmentId) {
+          state.transferMasters.specialitiesByDepartment[departmentId] = data;
+        }
+      })
+      .addCase(fetchTransferSpecialities.rejected, (state) => {
+        state.transferMasters.loadingSpecialities = false;
+      })
+      .addCase(fetchTransferEmployees.pending, (state) => {
+        state.transferMasters.loadingEmployees = true;
+      })
+      .addCase(fetchTransferEmployees.fulfilled, (state, action) => {
+        const { speciality, data } = action.payload || {};
+        state.transferMasters.loadingEmployees = false;
+        if (speciality) {
+          state.transferMasters.employeesBySpeciality[speciality] = data;
+        }
+      })
+      .addCase(fetchTransferEmployees.rejected, (state) => {
+        state.transferMasters.loadingEmployees = false;
+      })
+      .addCase(createCrossConsultation.pending, (state) => {
+        state.loading = true;
+      })
+      .addCase(createCrossConsultation.fulfilled, (state) => {
+        state.loading = false;
+      })
+      .addCase(createCrossConsultation.rejected, (state) => {
         state.loading = false;
       });
   },

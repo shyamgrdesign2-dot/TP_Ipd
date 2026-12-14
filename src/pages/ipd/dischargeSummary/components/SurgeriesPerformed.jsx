@@ -1,14 +1,16 @@
 import React from "react";
 import { createRemoteComponent } from "../../../../shared/remoteComponents";
-import { useSelector } from "react-redux";
+import useSurgeriesPerformedController from "./useSurgeriesPerformedController";
 import "./styles.scss";
 
 const RichTextEditWrapper = createRemoteComponent("RichTextEditWrapper");
 
 const SurgeriesPerformed = (props) => {
-  const { isEditable = true, sectionData } = props || {};
-  const { dischargeSummaryData } = useSelector((state) => state.dischargeSummary);
-  const surgeriesPerformed = dischargeSummaryData?.surgeriesPerformed || [];
+  const {
+    isEditable,
+    sectionData,
+    surgeriesPerformed,
+  } = useSurgeriesPerformedController(props);
 
   if (!isEditable && (!surgeriesPerformed || surgeriesPerformed.length === 0)) return null;
 

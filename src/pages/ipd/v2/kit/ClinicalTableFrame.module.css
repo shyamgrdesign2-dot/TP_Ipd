@@ -1,0 +1,88 @@
+/* ClinicalTableFrame: one stroke, inner scroll, sticky header, wrapping cells. */
+.frame {
+  width: 100%;
+  min-width: 0;
+  overflow: auto;
+  border: 1px solid var(--tesseract-border-neutral);
+  border-radius: var(--tesseract-radius-10);
+  -webkit-overflow-scrolling: touch;
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--v2-value-size);
+  line-height: var(--v2-value-lh);
+}
+
+.caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--tesseract-space-2) var(--tesseract-space-3);
+  /* Neutral tonal gradient header row (owner, 07-Dec-2026). */
+  background: linear-gradient(180deg, var(--tesseract-slate-100) 0%, var(--tesseract-slate-50) 100%);
+  border-bottom: 1px solid var(--tesseract-border-neutral);
+  text-align: left;
+  vertical-align: bottom;
+  white-space: nowrap;
+  font-size: var(--v2-label-size);
+  line-height: var(--v2-label-lh);
+  font-weight: var(--tesseract-weight-semibold);
+  color: var(--v2-fg-sub) !important;
+}
+
+/* Body cells set their own type: the app's global `body table tbody tr td` rule (16px, 500)
+   otherwise wins over the table's 14px and every clinical table read big and heavy. */
+.td {
+  min-width: 96px;
+  font-family: var(--tesseract-font-body);
+  font-size: var(--v2-value-size, var(--tesseract-text-body-sm));
+  line-height: var(--v2-value-lh, var(--tesseract-text-body-sm-lh, 20px));
+  font-weight: var(--tesseract-weight-regular);
+  letter-spacing: normal;
+  padding: var(--tesseract-space-2) var(--tesseract-space-3);
+  border-bottom: 1px solid var(--tesseract-border-soft);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+  color: var(--v2-fg-value) !important;
+}
+
+.row:last-child > .td {
+  border-bottom: 0;
+}
+
+.td[data-empty] {
+  color: var(--v2-fg-empty) !important;
+}
+
+:is(.th, .td)[data-align="end"] {
+  text-align: right;
+}
+
+:is(.th, .td)[data-align="center"] {
+  text-align: center;
+}
+
+.frame table,
+.frame tr,
+.frame th,
+.frame td {
+  color: var(--v2-fg-value) !important;
+}
+
+.frame .th {
+  color: var(--v2-fg-sub) !important;
+}

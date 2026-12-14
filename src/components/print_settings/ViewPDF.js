@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Font, Page, Text, View, Image, Document, StyleSheet } from '@react-pdf/renderer';
 import { isNumeric, medicine_freq_dosage_format, chunkArray, capitalize, getIndianLanguageFont, getFrequencyTitle, getTimeingTitle, getDurationTitle, getRxTitle, getFrequencyLanguageTitles } from '../../utils/utils'
 import { EXTRA_OPTIONS, NEO_NATOLOGISTS_DP_ID, NORMAL, WHATSAPP } from '../../utils/constants';
-import { isProdLikeEnvironment } from '../../utils/environment';
 import moment from 'moment';
 import ObsHistoryInlineView from './obsHistory/inline';
 import ObsHistoryListView from './obsHistory/list';
@@ -18,8 +17,6 @@ Font.register({
         { src: require('../../assets/fonts/print-fonts/Roboto-Regular.ttf'), fontWeight: 400 }, // Regular
         { src: require('../../assets/fonts/print-fonts/Roboto-Medium.ttf'), fontWeight: 500 }, // Medium
         { src: require('../../assets/fonts/print-fonts/Roboto-Bold.ttf'), fontWeight: 700 }, // Bold
-        { src: require('../../assets/fonts/print-fonts/Roboto-Italic.ttf'), fontStyle: 'italic' },
-        { src: require('../../assets/fonts/print-fonts/Roboto-BoldItalic.ttf'), fontWeight: 700, fontStyle: 'italic' },
     ],
 });
 // Arial
@@ -255,8 +252,8 @@ const styles = StyleSheet.create({
     },
 });
 
-const module_id = !isProdLikeEnvironment() ? '6874956bc1abf17f6932cb32' : '68624471353771e0a587fed6';
-const um_id = !isProdLikeEnvironment() ? '493' : '12028';
+const module_id = process.env.REACT_APP_ENV !== "prod" ? '6874956bc1abf17f6932cb32' : '68624471353771e0a587fed6';
+const um_id = process.env.REACT_APP_ENV !== "prod" ? '493' : '12028';
 
 const ViewPDF = ({ mode = NORMAL, ...props }) => {
 

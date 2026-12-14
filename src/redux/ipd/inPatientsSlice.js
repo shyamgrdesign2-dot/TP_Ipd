@@ -2,7 +2,46 @@ import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 
 import IpdService from "../../api/services/IpdService";
 import { fetchBillsByAdmissionIds } from "../../pages/opdBilling/service";
-import { formatPatientsForTable } from "../../pages/ipd/inPatients/staticData";
+import {
+  formatCrossConsultationsForTable,
+  formatPatientsForTable,
+} from "../../pages/ipd/inPatients/staticData";
+import { getGenxAccessTokenData } from "../../utils/utils";
+
+const isPresent = (value) =>
+  value !== null && value !== undefined && String(value).trim() !== "";
+
+const firstPresent = (...values) =>
+  values.find((value) => isPresent(value)) || "";
+
+const hasMissingCrossPatientDetails = (consultation) => {
+  const patient = consultation?.patient || {};
+  return (
+    !isPresent(patient?.name) ||
+    !isPresent(patient?.gender) ||
+    !isPresent(firstPresent(patient?.contact, patient?.mobileNo, patient?.mobile)) ||
+    !isPresent(patient?.age)
+  );
+};
+
+const mergeCrossPatientDetails = (consultation, patientRecord) => {
+  if (!patientRecord) return consultation;
+  const patient = consultation?.patient || {};
+  const details = patientRecord?.details || {};
+
+  return {
+    ...consultation,
+    patient: {
+      ...patient,
+      id: firstPresent(patient?.id, consultation?.patientId, details?.id),
+      uhid: firstPresent(patient?.uhid, consultation?.uhid, details?.uhid, patientRecord?.mrno),
+      name: firstPresent(patient?.name, details?.name),
+      gender: firstPresent(patient?.gender, details?.gender),
+      age: firstPresent(patient?.age, details?.age),
+      contact: firstPresent(patient?.contact, patient?.mobileNo, patient?.mobile, details?.contact),
+    },
+  };
+};
 
 // Async thunk for fetching billing status by admission IDs
 export const fetchBillingByAdmissionIds = createAsyncThunk(
@@ -39,7 +78,7 @@ export const fetchPatients = createAsyncThunk(
   async (
     {
       page = 1,
-      limit = 10,
+      limit = 100,
       search = "",
       ward = "",
       patientId = "",
@@ -50,11 +89,12 @@ export const fetchPatients = createAsyncThunk(
       isDischarged = false,
       sentForApproval = false,
       isIntimateDischarged = false,
+      isDischargePlanned = false,
     },
     { dispatch, rejectWithValue }
   ) => {
     try {
-      const response = await IpdService.getPatients({
+      const patientsResponse = await IpdService.getPatients({
         page,
         limit,
         search,
@@ -67,10 +107,110 @@ export const fetchPatients = createAsyncThunk(
         isDischarged,
         sentForApproval,
         isIntimateDischarged,
+        isDischargePlanned,
       });
+      let crossConsultationsResponse = { crossConsultations: [] };
+      const referredDoctorUserId = getGenxAccessTokenData()?.userId;
+
+      if (!isDischarged && !sentForApproval && !isIntimateDischarged && !isDischargePlanned && referredDoctorUserId) {
+        try {
+          crossConsultationsResponse = await IpdService.getCrossConsultations({
+            referredDoctorUserId,
+            page: 0,
+            size: 100,
+            statusIn: "ORDERED,SCHEDULED",
+          });
+        } catch (crossError) {
+          console.log("API failed for cross consultations", crossError);
+        }
+      }
 
       // Extract admission IDs and fetch billing status (render admissions first, then merge billing)
-      const patients = response?.patients || [];
+      const patients = patientsResponse?.patients || [];
+      let crossConsultations = crossConsultationsResponse?.crossConsultations || [];
+
+      if (crossConsultations.length > 0) {
+        const patientsByLookupKey = new Map();
+        patients.forEach((patient) => {
+          [
+            patient?.admissionId,
+            patient?.admissionNo,
+            patient?.mrno,
+            patient?.details?.id,
+            patient?.details?.uhid,
+          ]
+            .filter(isPresent)
+            .forEach((key) => patientsByLookupKey.set(String(key), patient));
+        });
+
+        const missingLookupValues = Array.from(
+          new Set(
+            crossConsultations
+              .filter(hasMissingCrossPatientDetails)
+              .map((consultation) =>
+                firstPresent(
+                  consultation?.uhid,
+                  consultation?.patient?.uhid,
+                  consultation?.admissionNo,
+                  consultation?.patientId,
+                  consultation?.patient?.id
+                )
+              )
+              .filter(isPresent)
+          )
+        );
+
+        if (missingLookupValues.length > 0) {
+          const hydratedPatients = await Promise.all(
+            missingLookupValues.map(async (lookupValue) => {
+              try {
+                const response = await IpdService.getPatients({
+                  page: 1,
+                  limit: 1,
+                  search: lookupValue,
+                  ward: "",
+                  patientId: "",
+                  startDate: "",
+                  endDate: "",
+                  doctorIdsFilter: "",
+                  sort,
+                  isDischarged,
+                  sentForApproval,
+                  isIntimateDischarged,
+                  isDischargePlanned,
+                });
+                return response?.patients?.[0] || null;
+              } catch (error) {
+                console.log("API failed for cross patient detail lookup", error);
+                return null;
+              }
+            })
+          );
+
+          hydratedPatients.filter(Boolean).forEach((patient) => {
+            [
+              patient?.admissionId,
+              patient?.admissionNo,
+              patient?.mrno,
+              patient?.details?.id,
+              patient?.details?.uhid,
+            ]
+              .filter(isPresent)
+              .forEach((key) => patientsByLookupKey.set(String(key), patient));
+          });
+        }
+
+        crossConsultations = crossConsultations.map((consultation) => {
+          const matchedPatient =
+            patientsByLookupKey.get(String(consultation?.admissionId || "")) ||
+            patientsByLookupKey.get(String(consultation?.admissionNo || "")) ||
+            patientsByLookupKey.get(String(consultation?.uhid || consultation?.patient?.uhid || "")) ||
+            patientsByLookupKey.get(String(consultation?.patientId || consultation?.patient?.id || ""));
+
+          return mergeCrossPatientDetails(consultation, matchedPatient);
+        });
+      }
+
       const admissionIds = patients
         .map((p) => p.admissionId || p.admission_id)
         .filter(Boolean);
@@ -78,7 +218,19 @@ export const fetchPatients = createAsyncThunk(
         dispatch(fetchBillingByAdmissionIds({ admissionIds }));
       }
 
-      return response;
+      return {
+        patients,
+        crossConsultations,
+        pagination: {
+          ...(patientsResponse?.pagination || {}),
+          page: 1,
+          limit,
+          total:
+            (patients?.length || 0) +
+            (crossConsultationsResponse?.crossConsultations?.length || 0),
+          totalPages: 1,
+        },
+      };
     } catch (error) {
       console.log("API failed for patients", error);
       // Return a properly structured response for static data
@@ -149,7 +301,7 @@ const initialState = {
   },
   filterParams: {
     page: 1,
-    limit: 10,
+    limit: 100,
     search: "",
     ward: "",
     patientId: "",
@@ -215,31 +367,23 @@ const inPatientsSlice = createSlice({
         state.patients.error = null;
       })
       .addCase(fetchPatients.fulfilled, (state, action) => {
-        const { patients, pagination } = action.payload;
-        const formattedPatients = formatPatientsForTable(patients || []);
+        const { patients, crossConsultations, pagination } = action.payload;
+        const formattedPatients = [
+          ...formatPatientsForTable(patients || []),
+          ...formatCrossConsultationsForTable(crossConsultations || []),
+        ].sort((a, b) => {
+          const aTime = a?.admittedOn ? new Date(a.admittedOn).getTime() : 0;
+          const bTime = b?.admittedOn ? new Date(b.admittedOn).getTime() : 0;
+          return bTime - aTime;
+        });
 
-        // If it's the first page, replace data; otherwise, append
-        if (state.filterParams.page === 1) {
-          state.patients.data = formattedPatients;
-        } else {
-          // Make sure we're actually appending data and not duplicating
-          if (formattedPatients && formattedPatients.length > 0) {
-            state.patients.data = [
-              ...state.patients.data,
-              ...formattedPatients,
-            ];
-          }
-        }
+        state.patients.data = formattedPatients;
 
         // Update pagination info
         state.patients.total = pagination?.total || 0;
         state.patients.loading = false;
 
-        // Check if there's more data to load
-        state.patients.hasMore =
-          formattedPatients?.length > 0 &&
-          pagination?.total &&
-          state.patients.data?.length < pagination.total;
+        state.patients.hasMore = false;
       })
       .addCase(fetchPatients.rejected, (state, action) => {
         state.patients.loading = false;

@@ -18,6 +18,10 @@ import usePrintPreviewSetup from "../../../hooks/usePrintPreviewSetup";
 import useResolvedAssetUrl from "../../../hooks/useResolvedAssetUrl";
 import { useResolvedPatientInfo } from "../../../hooks/useTpmlReferenceId";
 import { sanitizePrintSettingsForPdf } from "../../../utils/printSettings";
+import {
+  hydrateWrittenImagesForPdf,
+  mapNotesForPrint,
+} from "../tabRx/utils/tabRxExport";
 
 const PrintPreviewOTNotes = () => {
   const navigate = useNavigate();
@@ -27,7 +31,16 @@ const PrintPreviewOTNotes = () => {
   const [printBlob, setPrintBlob] = useState(null);
   const [pdfUrl, setPdfUrl] = useState(null);
   const { state } = useLocation();
-  const { patientDetails, fromTab, otNotesData: stateOtNotesData } = state || {};
+  const {
+    patientDetails,
+    fromTab,
+    otNotesData: stateOtNotesData,
+    printMode: statePrintMode,
+  } = state || {};
+  const previewPrintMode =
+    statePrintMode === "written" || statePrintMode === "digital"
+      ? statePrintMode
+      : "auto";
   const dispatch = useDispatch();
   const resolvedPatientInfo = useResolvedPatientInfo(patientDetails);
 
@@ -146,10 +159,28 @@ const PrintPreviewOTNotes = () => {
     ) {
       makePDFUrl(sanitizedWithFooterDimensions, resolvedOtNotesData);
     }
-  }, [sanitizedWithFooterDimensions, resolvedOtNotesData, footerReady, resolvedPatientInfo]);
+  }, [
+    sanitizedWithFooterDimensions,
+    resolvedOtNotesData,
+    footerReady,
+    resolvedPatientInfo,
+    previewPrintMode,
+  ]);
 
-  const makePDFUrl = async (settings, data) => {
+  const makePDFUrl = async (settings, notes) => {
     try {
+      // Same Write Form mapping as printModule so digitized OT notes keep reviewed
+      // fields when typed notes are also present.
+      const list = Array.isArray(notes) ? notes : notes ? [notes] : [];
+      const mapOptions =
+        previewPrintMode === "auto" ? {} : { mode: previewPrintMode };
+      const mapped = await mapNotesForPrint(list, "otNotes", mapOptions);
+      if (!mapped.length) {
+        setPdfUrl(null);
+        setPrintBlob(null);
+        return;
+      }
+      const data = await hydrateWrittenImagesForPdf(mapped);
       const blob = await pdf(
         <PDFGenerator
           settings={settings}

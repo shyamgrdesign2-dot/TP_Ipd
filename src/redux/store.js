@@ -3,6 +3,7 @@ import { persistStore, persistReducer } from "redux-persist";
 import { combineReducers } from "redux";
 import storage from "redux-persist/lib/storage";
 
+import chatReducer from "./chatSlice";
 import appointmentsSlice from "./appointmentsSlice";
 import doctorsSlice from "./doctorsSlice";
 import symptomsSlice from "./symptomsSlice";
@@ -47,6 +48,9 @@ import ipdCustomModulesSlice from "./ipd/customModuleSlice";
 import ipdTemplatesSlice from "./ipd/tempaltesSlice";
 import wardAndBedManagementSlice from "./ipd/wardAndBedManagementSlice";
 import billingPackageSlice from "./billingPackageSlice";
+import permissionsSlice from "./permissions/permissionsSlice";
+import researchDashboardSlice from "./ipd/researchDashboardSlice";
+import cashlessCaseReducer, { cashlessCasePersistence, startCrossTabSync } from "../pages/ipd/nhcx/case/cashlessCaseSlice";
 
 const persistConfig = {
   key: "root",
@@ -56,6 +60,7 @@ const persistConfig = {
 
 const rootReducer = combineReducers({
   records: appointmentsSlice,
+  chat: chatReducer,
   doctors: doctorsSlice,
   symptoms: symptomsSlice,
   examination: examinationSlice,
@@ -99,6 +104,9 @@ const rootReducer = combineReducers({
   ipdTemplates: ipdTemplatesSlice,
   wardAndBedManagement: wardAndBedManagementSlice,
   billingPackage: billingPackageSlice,
+  permissions: permissionsSlice,
+  researchDashboard: researchDashboardSlice,
+  cashlessCase: cashlessCaseReducer,
 });
 
 const persistedReducer = persistReducer(persistConfig, rootReducer);
@@ -112,10 +120,12 @@ const store = configureStore({
     getDefaultMiddleware({
       immutableCheck: false,
       serializableCheck: false,
-    }).prepend(listenerMiddleware.middleware),
+    }).prepend(listenerMiddleware.middleware)
+      .concat(cashlessCasePersistence),
 });
+
+startCrossTabSync(store);
 
 const persistor = persistStore(store);
 
-// rootReducer is also used to build isolated preview stores (IPD Tab Form digital preview).
-export { store, persistor, rootReducer };
+export { store, persistor };

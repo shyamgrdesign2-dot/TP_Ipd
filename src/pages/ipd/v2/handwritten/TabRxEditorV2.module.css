@@ -1,0 +1,426 @@
+/* TabRxEditorV2: full-window Stylus editor (same overlay geometry as legacy: fixed, inset 0).
+   Header + details on white, separated from the canvas area by one hairline; no shadows. */
+
+.page {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  background: var(--tesseract-slate-50);
+}
+
+/* DS Header (as kit EditorShell): 52px, outline back + divider, title + patient line. */
+.header {
+  flex-shrink: 0;
+  container: hw-head / inline-size;
+}
+
+/* No 80px workspace rail under this header (owner, 09-Dec-2026), so the back zone does not need
+   the rail's width: 64px keeps the arrow centred with the divider, the title moves 16px left. */
+.header :global([class*="_backZone_"]) {
+  width: 64px !important;
+  min-width: 64px !important;
+}
+
+/* While saving the back is inert (the DS back button has no disabled prop). */
+.header[data-saving] button[aria-label="Go back"] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.title {
+  font-family: var(--tesseract-font-heading);
+  font-size: var(--v2-record-size, var(--tesseract-text-h5));
+  line-height: var(--v2-record-lh, var(--tesseract-text-h5-lh));
+  font-weight: var(--tesseract-weight-semibold);
+  color: var(--v2-fg-title, var(--tesseract-fg-heading));
+}
+
+.subtitle {
+  font-size: var(--tesseract-text-body-xs);
+  line-height: var(--tesseract-text-body-xs-lh);
+  color: var(--tesseract-fg-secondary) !important;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: var(--tesseract-space-2);
+  min-width: 0;
+}
+
+.saveGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tesseract-space-2);
+}
+
+/* The "Being filled by" band: the forms' FilledByStrip, glued under the header. It is outside
+   the canvas scroll, so it never moves. Same geometry as kit FilledByStrip.module.css. */
+.band {
+  flex-shrink: 0;
+  background: var(--tesseract-bg-surface);
+}
+
+.strip {
+  container: hw-filled-by / inline-size;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: var(--tesseract-space-2);
+  min-width: 0;
+}
+
+/* Field labels are visually hidden (still announced), as in FilledByStrip. */
+.controls label,
+.otRow label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.controls > div,
+.otRow [data-kit] {
+  gap: 0;
+}
+
+.date {
+  width: 156px;
+}
+
+.time {
+  width: 128px;
+}
+
+.period {
+  width: 132px;
+}
+
+/* OT only: one compact row of the same band (Surgery end, Procedure, Primary surgeon). */
+.otRow {
+  display: flex;
+  align-items: center;
+  gap: var(--tesseract-space-2) var(--tesseract-space-4);
+  min-width: 0;
+  /* Slim (2px top) to keep the OT band near the pen toolbar's default spot (fixed, top 150px). */
+  padding: 2px var(--tesseract-space-3) var(--tesseract-space-1);
+  border-bottom: 1px solid var(--tesseract-border-soft);
+}
+
+.inline {
+  display: flex;
+  align-items: center;
+  gap: var(--tesseract-space-2);
+  min-width: 0;
+}
+
+span.inlineLabel {
+  flex-shrink: 0;
+  font-size: var(--tesseract-text-body-sm);
+  line-height: 20px;
+  font-weight: var(--tesseract-weight-regular);
+  color: var(--tesseract-fg-secondary) !important;
+  white-space: nowrap;
+}
+
+.otTime {
+  flex: 0 0 auto;
+}
+
+.otControl {
+  width: 140px;
+}
+
+.otPicker {
+  flex: 1 1 0;
+  max-width: 420px;
+}
+
+.otPicker > :last-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.notice {
+  margin: var(--tesseract-space-2) var(--tesseract-space-3) 0;
+}
+
+.body {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.canvas {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* The canvas engine assumes a full-viewport screen; here it fills the body (legacy rules). */
+.canvas :global(.tab-rx-canvas-page) {
+  height: 100%;
+  width: 100%;
+}
+
+/* Keep the page clear of the floating pen toolbar (TOOLBAR_GUTTER). */
+.canvas :global(.canvas-pages-scroll) {
+  padding-left: 104px;
+}
+
+/* Portrait (useEditorOrientation): the toolbar docks at the bottom, so the page is centred with no
+   left gutter and the scroll area ends above the toolbar (toolbar height + its 20px edge). The
+   canvas refits on resize, so the fitted page sits fully above the toolbar. */
+.page[data-orientation="portrait"] .canvas :global(.canvas-pages-scroll) {
+  padding-left: var(--tesseract-space-4);
+  padding-right: var(--tesseract-space-4);
+}
+
+/* The bottom band is kept only while the toolbar is docked at the bottom (owner, 09-Dec-2026: with
+   the toolbar on the side, the band left the zoomed page looking cropped above an empty strip). */
+.page[data-orientation="portrait"] .canvas :global(.canvas-wrapper-container:has(> .tab-rx-toolbar:not(.vertical)) > .canvas-pages-scroll) {
+  margin-bottom: 100px;
+}
+
+.state {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--tesseract-space-3);
+  padding: var(--tesseract-space-4);
+  text-align: center;
+}
+
+.readonly {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--tesseract-space-3);
+  padding: var(--tesseract-space-4) var(--tesseract-space-4);
+  overflow-y: auto;
+  background: var(--tesseract-slate-100);
+}
+
+.readonly img {
+  width: 100%;
+  max-width: 794px;
+  height: auto;
+  border: 1px solid var(--tesseract-slate-200);
+  border-radius: var(--tesseract-radius-4);
+  background: var(--tesseract-bg-surface);
+}
+
+/* One slim line at every width (owner, 09-Dec-2026): "Being filled by" left, the controls right;
+   when the band is narrower than both, the band scrolls sideways instead of wrapping to two
+   rows. Controls are 32px tall. */
+.strip {
+  flex-wrap: nowrap !important;
+  min-height: 0 !important;
+  padding-block: var(--tesseract-space-1) !important;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.strip::-webkit-scrollbar {
+  display: none;
+}
+
+.strip > p,
+.strip > div {
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+}
+
+.controls :is(button, [role="combobox"]) {
+  height: var(--tesseract-size-32, 32px) !important;
+  min-height: var(--tesseract-size-32, 32px) !important;
+  padding-block: 0 !important;
+}
+
+/* Narrow / iPad portrait: the OT row stays one line like the band above and scrolls sideways
+   (owner: one-line bands, horizontal scroll rather than wrapping). */
+@media (width < 900px) {
+  .otRow {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .otRow::-webkit-scrollbar {
+    display: none;
+  }
+  .otRow > * {
+    flex-shrink: 0;
+  }
+  .otPicker {
+    flex: 0 0 auto;
+    width: 360px;
+    max-width: none;
+  }
+}
+
+/* Letterhead drawer (legacy TemplateSidebar, mounted inside the canvas with getContainer false).
+   Its title-row flex rules live in TemplateSidebar.scss under the legacy editor root
+   (.tabrx-editor .tab-rx-template-sidebar ...), which this page does not render, so the close
+   button dropped under the title. Same rules, scoped to this canvas; tokens for the colours. */
+.canvas :global(.tab-rx-template-sidebar .template-sidebar-title) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 52px;
+  padding: 0 var(--tesseract-space-2) 0 var(--tesseract-space-4);
+  border-bottom: 1px solid var(--tesseract-slate-200);
+}
+
+.canvas :global(.tab-rx-template-sidebar .template-sidebar-title .header-title) {
+  font: var(--tesseract-weight-semibold) 14px/20px var(--tesseract-font-body) !important;
+}
+
+.canvas :global(.tab-rx-template-sidebar .template-sidebar-title > .header-left > img) {
+  width: 20px;
+  height: 20px;
+}
+
+.canvas :global(.tab-rx-template-sidebar .template-sidebar-add) {
+  width: 100%;
+  padding: var(--tesseract-space-3) var(--tesseract-space-4) 0;
+}
+
+.canvas :global(.tab-rx-template-sidebar .template-name) {
+  font-family: var(--tesseract-font-body) !important;
+  font-weight: var(--tesseract-weight-medium);
+}
+
+.canvas :global(.tab-rx-template-sidebar .template-meta) {
+  font-family: var(--tesseract-font-body) !important;
+  color: var(--tesseract-slate-600) !important;
+}
+
+.canvas :global(.tab-rx-template-sidebar .header-close:focus-visible) {
+  outline: 2px solid var(--tesseract-primary-500, var(--tesseract-violet-600));
+  outline-offset: -2px;
+}
+
+.canvas :global(.tab-rx-template-drawer .ant-drawer-content-wrapper) {
+  max-width: 100%;
+}
+
+/* OT surgery row (owner, 09-Dec-2026, revised): all five surgery fields in order, each as a small
+   caption ON TOP with a compact control below it (no inline labels squeezing the inputs). Date and
+   times are sized so their values show in full; the two pickers share the rest. The row stays one
+   line and scrolls sideways inside itself only when the screen is too narrow. */
+.otRow {
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  gap: var(--tesseract-space-3);
+  padding: var(--tesseract-space-1-5) var(--tesseract-space-3) var(--tesseract-space-2);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+
+.otRow > * {
+  flex-shrink: 0;
+}
+
+.otRow .inline {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--tesseract-space-0-5);
+}
+
+.otRow span.inlineLabel {
+  font-size: var(--tesseract-text-caption);
+  line-height: var(--tesseract-text-caption-lh, 16px);
+  color: var(--tesseract-slate-600) !important;
+}
+
+.otRow .date {
+  width: 148px;
+}
+
+.otRow .time,
+.otRow .otControl {
+  width: 132px;
+}
+
+.otRow .otPicker {
+  flex: 1 0 200px;
+  max-width: 380px;
+}
+
+.otRow :is(button, [role="combobox"]) {
+  height: var(--tesseract-size-32, 32px) !important;
+  min-height: var(--tesseract-size-32, 32px) !important;
+}
+
+/* Slimmer OT row (owner, 09-Dec-2026: reduce the height): 11px captions, 28px controls, tight
+   padding. Touch keeps 36px controls so they stay tappable on iPad. */
+.otRow {
+  padding: var(--tesseract-space-1) var(--tesseract-space-3) var(--tesseract-space-1-5);
+}
+
+.otRow .inline {
+  gap: 1px;
+}
+
+.otRow span.inlineLabel {
+  font-size: var(--tesseract-text-caption-sm, 10px);
+  line-height: 14px;
+}
+
+.otRow :is(button, [role="combobox"]) {
+  height: 28px !important;
+  min-height: 28px !important;
+  font-size: var(--tesseract-text-caption, 12px) !important;
+}
+
+@media (pointer: coarse) {
+  .otRow :is(button, [role="combobox"]) {
+    height: var(--tesseract-size-36, 36px) !important;
+    min-height: var(--tesseract-size-36, 36px) !important;
+  }
+}
+
+/* Several procedures / surgeons picked: chips stay on one line inside the 28px control, clipped
+   with a soft fade at the right (the open list shows every pick ticked). */
+.otRow [class*="_triggerChips_"] {
+  flex-wrap: nowrap !important;
+  overflow: hidden;
+  min-width: 0;
+  -webkit-mask-image: linear-gradient(90deg, var(--tesseract-slate-900) calc(100% - var(--tesseract-space-6, 24px)), transparent 100%);
+  mask-image: linear-gradient(90deg, var(--tesseract-slate-900) calc(100% - var(--tesseract-space-6, 24px)), transparent 100%);
+}
+
+.otRow [class*="_triggerChips_"] > * {
+  flex-shrink: 0;
+}
+
+/* Dialogs over the Stylus editor (owner, 14-Dec-2026: "Back is not working"). The editor page is
+   fixed at z-index 900, and DS dialogs portal to <body> at 50/51, so the "Leave without saving?"
+   confirm opened invisibly behind the canvas. While the canvas locks the document, any dialog at
+   the body level (and its overlay) sits above the editor. */
+:global(body.tab-rx-canvas-document-lock) > :global([role="dialog"]),
+:global(body.tab-rx-canvas-document-lock) > :global([role="alertdialog"]),
+:global(body.tab-rx-canvas-document-lock) > :has(+ :global([role="dialog"])),
+:global(body.tab-rx-canvas-document-lock) > :has(+ :global([role="alertdialog"])) {
+  z-index: 1000 !important;
+}
+
+:global(body.tab-rx-canvas-document-lock) > :global([role="dialog"]),
+:global(body.tab-rx-canvas-document-lock) > :global([role="alertdialog"]) {
+  z-index: 1001 !important;
+}

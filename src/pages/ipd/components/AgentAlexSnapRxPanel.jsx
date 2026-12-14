@@ -11,13 +11,7 @@ import {
 } from "../../../redux/ipd/ipdSnapRxDigitizationSlice";
 import { SNAP_RX_TOKENS_STORAGE_KEY } from "../../../utils/constants";
 
-const AgentAlexSnapRxPanel = ({
-  onClose,
-  previousOutput,
-  schemaKey,
-  onSuccess,
-  onAutofillSuccess,
-}) => {
+const AgentAlexSnapRxPanel = ({ onClose, previousOutput, schemaKey, onSuccess }) => {
   const dispatch = useDispatch();
   const [isDigitizing, setIsDigitizing] = React.useState(false);
 
@@ -72,7 +66,6 @@ const AgentAlexSnapRxPanel = ({
               handleClose={handleClose}
               schemaKey={schemaKey}
               onSuccess={onSuccess}
-              onAutofillSuccess={onAutofillSuccess}
               onDigitizingChange={setIsDigitizing}
             />
           </div>

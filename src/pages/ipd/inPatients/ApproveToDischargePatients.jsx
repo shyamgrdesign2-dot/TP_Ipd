@@ -12,6 +12,7 @@ import SubHeader from "./components/SubHeader";
 import FilterControls from "./components/FilterControls";
 import PatientsTable from "./components/PatientsTable";
 import { useDebounce } from "./hooks/useDebounce";
+import { filterPatients, resolveSearchTerm } from "./patientListFilters";
 import { useInfiniteScroll } from "./hooks/useInfiniteScroll";
 import { usePatientsData } from "./hooks/usePatientsData";
 import { useFiltersData } from "./hooks/useFiltersData";
@@ -23,7 +24,11 @@ import {
 import "./InPatients.scss";
 import { fetchPatientUniqueId } from "../../../redux/ipd/ipdSlice";
 import { useDispatch } from "react-redux";
-import { trackMoEngageEvent } from "../../../utils/utils";
+import {
+  getIpdShowOnlyDoctorIds,
+  shouldShowOnlyCurrentDoctorInIpd,
+  trackMoEngageEvent,
+} from "../../../utils/utils";
 
 const dateFormat = "YYYY-MM-DD";
 const showDateFormat = "DD-MM-YYYY";
@@ -70,6 +75,13 @@ function ApproveToDischargePatients() {
   );
   const [filterResetKey, setFilterResetKey] = useState(0);
   const lastFetchParamsRef = useRef(null);
+  const shouldRestrictDoctorFilter = useMemo(
+    () => shouldShowOnlyCurrentDoctorInIpd(),
+    []
+  );
+  const showOnlyDoctorIds = useMemo(() => getIpdShowOnlyDoctorIds(), []);
+  const showDoctorFilter = !shouldRestrictDoctorFilter;
+  const showOnlyDoctorIdsFilter = showOnlyDoctorIds.join(",");
 
   // const [stateValue, funcToUpdateState] = useState(initialState)
 
@@ -79,7 +91,7 @@ function ApproveToDischargePatients() {
       dateStatus,
       dateRange,
       inputSearchQuery,
-      selectedDoctors,
+      selectedDoctors: showDoctorFilter ? selectedDoctors : [],
       selectedWards,
     };
 
@@ -88,7 +100,7 @@ function ApproveToDischargePatients() {
       dateStatus !== null ||
       dateRange !== null ||
       inputSearchQuery !== "" ||
-      selectedDoctors.length > 0 ||
+      (showDoctorFilter && selectedDoctors.length > 0) ||
       selectedWards.length > 0;
 
     if (hasActiveFilters) {
@@ -96,7 +108,14 @@ function ApproveToDischargePatients() {
     } else {
       clearIPDFilters();
     }
-  }, [dateStatus, dateRange, inputSearchQuery, selectedDoctors, selectedWards]);
+  }, [
+    dateStatus,
+    dateRange,
+    inputSearchQuery,
+    selectedDoctors,
+    selectedWards,
+    showDoctorFilter,
+  ]);
 
   // Custom hooks
   const debouncedSearchQuery = useDebounce(inputSearchQuery, 500);
@@ -146,18 +165,40 @@ function ApproveToDischargePatients() {
     saveFiltersToSession();
   }, [saveFiltersToSession]);
 
+  useEffect(() => {
+    if (!showDoctorFilter && selectedDoctors.length > 0) {
+      setSelectedDoctors([]);
+    }
+  }, [showDoctorFilter, selectedDoctors.length]);
+
+  // Search, ward and date are applied client-side (see dischargeQueueData), so
+  // they are deliberately not sent to the API. Only the doctor scope is,
+  // because it also carries the caller's visibility permission.
   const fetchParams = useMemo(
     () => ({
       ...filterParams,
-      startDate: dateRange ? dateRange.startDate : "",
-      endDate: dateRange ? dateRange.endDate : "",
+      page: 1,
+      limit: 100,
+      search: "",
+      startDate: "",
+      endDate: "",
       doctorIdsFilter:
-        selectedDoctors.length > 0 ? selectedDoctors.join(",") : allDoctorIds,
-      ward: selectedWards.length > 0 ? selectedWards.join(",") : "",
+        !showDoctorFilter
+          ? showOnlyDoctorIdsFilter
+          : selectedDoctors.length > 0
+          ? selectedDoctors.join(",")
+          : allDoctorIds,
+      ward: "",
       isDischarged: false,
       sentForApproval: true,
     }),
-    [filterParams, dateRange, selectedDoctors, selectedWards, allDoctorIds]
+    [
+      filterParams,
+      selectedDoctors,
+      allDoctorIds,
+      showOnlyDoctorIdsFilter,
+      showDoctorFilter,
+    ]
   );
 
   useEffect(() => {
@@ -171,10 +212,6 @@ function ApproveToDischargePatients() {
     fetchData(fetchParams);
   }, [fetchParams, fetchData, loadingMore, patientsLoading]);
 
-  useEffect(() => {
-    resetData();
-    updateFilters({ search: debouncedSearchQuery });
-  }, [debouncedSearchQuery, resetData, updateFilters]);
 
   // Event handlers
   const onSearch = useCallback((query) => {
@@ -205,7 +242,7 @@ function ApproveToDischargePatients() {
                 }),
               },
               isEditable: false,
-              activeTab: patientData?.referral ? "crossReferral" : "assessment",
+              activeTab: "assessment",
               fromTab: 'dischargeQueue'
             },
           });
@@ -293,7 +330,6 @@ function ApproveToDischargePatients() {
   const handleDoctorFilterChange = useCallback(
     (doctorIds) => {
       setSelectedDoctors(doctorIds);
-      resetData();
       
       // Track doctor filter change
       const patientData = location.state?.patientDetails || null;
@@ -309,7 +345,6 @@ function ApproveToDischargePatients() {
   const handleWardFilterChange = useCallback(
     (wardIds) => {
       setSelectedWards(wardIds);
-      resetData();
       
       // Track ward filter change
       const patientData = location.state?.patientDetails || null;
@@ -330,19 +365,39 @@ function ApproveToDischargePatients() {
     setInputSearchQuery("");
     setFilterResetKey((prev) => prev + 1);
     clearIPDFilters(); // Clear session storage
-    resetData();
-  }, [resetData]);
+  }, []);
 
   // Computed values
   const hasActiveFilters =
-    selectedDoctors.length > 0 ||
+    (showDoctorFilter && selectedDoctors.length > 0) ||
     selectedWards.length > 0 ||
     dateRange !== null ||
     inputSearchQuery !== "";
 
+  const dischargeQueueData = useMemo(
+    () =>
+      filterPatients({
+        patients: patientsData,
+        search: resolveSearchTerm(inputSearchQuery, debouncedSearchQuery),
+        selectedDoctors,
+        selectedWards,
+        wards,
+        dateRange,
+      }),
+    [
+      patientsData,
+      inputSearchQuery,
+      debouncedSearchQuery,
+      selectedDoctors,
+      selectedWards,
+      wards,
+      dateRange,
+    ]
+  );
+
   return (
     <>
-      <SubHeader headerTitle={"Approve To Discharge"} />
+      <SubHeader headerTitle={"Discharge Queue"} />
       <div className="border rounded-4 appointment-wrap ipd-inpatients-page-wrap dateborder">
         <div className="inpatients-main">
           <Row
@@ -350,6 +405,7 @@ function ApproveToDischargePatients() {
           >
             <FilterControls
               searchQuery={inputSearchQuery}
+              appliedSearchQuery={resolveSearchTerm(inputSearchQuery, debouncedSearchQuery)}
               onSearchChange={onSearch}
               onSearchClear={() => onSearch("")}
               doctors={doctors}
@@ -368,11 +424,13 @@ function ApproveToDischargePatients() {
               filterResetKey={filterResetKey}
               hasActiveFilters={hasActiveFilters}
               onClearAllFilters={handleClearAllFilters}
+              showDoctorFilter={showDoctorFilter}
             />
           </Row>
 
           <PatientsTable
-            data={patientsData}
+            tableFilters={{ doctors, wards, selectedDoctors, selectedWards, showDoctorFilter, showWardFilter: true, onDoctorFilterChange: handleDoctorFilterChange, onWardFilterChange: handleWardFilterChange }}
+            data={dischargeQueueData}
             loading={patientsLoading}
             error={patientsError}
             onChange={handleChange}

@@ -1,0 +1,305 @@
+@font-face { font-family: "IPD Tesseract Inter"; src: url("./fonts/Inter-600.ttf") format("truetype"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "IPD Tesseract Mulish"; src: url("./fonts/Mulish-700.ttf") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
+/* Font names are private to IPD: registering them cannot change OPD fallbacks. */
+@font-face {
+  font-family: "IPD Tesseract Inter";
+  src: url("./fonts/Inter-400.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IPD Tesseract Inter";
+  src: url("./fonts/Inter-500.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IPD Tesseract Mulish";
+  src: url("./fonts/Mulish-400.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "IPD Tesseract Mulish";
+  src: url("./fonts/Mulish-500.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@media screen {
+  .typographyScope {
+    --tesseract-font-body: "IPD Tesseract Inter", system-ui, sans-serif;
+    --tesseract-font-heading: "IPD Tesseract Mulish", system-ui, sans-serif;
+    --tesseract-on-dark: var(--tesseract-fg-inverse);
+    // Same violet surface as Tesseract HeroBanner / HMS V3 PageHeader.
+    --ipd-hero-surface: linear-gradient(118deg, transparent 0%,
+      color-mix(in srgb, var(--tesseract-violet-600) 18%, transparent) 34%,
+      color-mix(in srgb, var(--tesseract-violet-400) 12%, transparent) 47%,
+      color-mix(in srgb, var(--tesseract-violet-700) 14%, transparent) 60%,
+      transparent 84%),
+    radial-gradient(52% 125% at 60% -18%,
+      color-mix(in srgb, var(--tesseract-violet-600) 30%, transparent) 0%,
+      color-mix(in srgb, var(--tesseract-violet-800) 13%, transparent) 34%,
+      transparent 60%),
+    radial-gradient(24% 78% at 34% -8%,
+      color-mix(in srgb, var(--tesseract-violet-500) 14%, transparent) 0%,
+      transparent 54%),
+    radial-gradient(125% 150% at 50% 42%,
+      color-mix(in srgb, var(--tesseract-violet-900) 82%, var(--tesseract-slate-900)) 0%,
+      color-mix(in srgb, var(--tesseract-violet-900) 40%, var(--tesseract-slate-900)) 52%,
+      color-mix(in srgb, var(--tesseract-violet-900) 8%, var(--tesseract-slate-900)) 100%);
+
+    :global(.sub-header) {
+      background: var(--ipd-hero-surface) !important;
+      color: var(--tesseract-fg-inverse);
+    }
+
+    // Editor selectors below carry the workspace restyle gate (docs/ipd-v2/SPEC.md 12).
+    // Defeat legacy body div/span { font-family: Poppins !important } only
+    // in UI furniture. Never flatten icon fonts, authored text or PDF content.
+    :global(.portal-header),
+    :global(.ipd-sidebar),
+    :global(.sub-header),
+    :global(.inpatients-main),
+    :global(.patient-details-header),
+    :global(.lm-patient-details-header),
+    :global(.patient-details-menu),
+    :global(aside.menu),
+    :global(.content-header),
+    :global(.billing-content-header),
+    :global(.activity-logs-card),
+    :global(.tabrx-editor__header),
+    :global(.tabrx-filled),
+    :global(.da-root),
+    :global(.create-admission-page),
+    :global(.ipd-patient-admission-form-container),
+    :global(.ward-bed-management-inner),
+    :global(.nhcx-page),
+    :global(.research-detail-header),
+    [data-ipd-discharge-config],
+    [data-ipd-neo-toolbar],
+    [data-ipd-clinical-data="labResults"],
+    [data-ipd-clinical-data="records"] :global(.category-btn),
+    [data-ipd-clinical-data="certificate"] :global(.leave-ui),
+    [data-ipd-preview-header],
+    [data-ipd-preview-actions],
+    :global([data-ipd-workspace-restyle="on"]) [data-ipd-clinical-form="editable"] :global(.patient-section) {
+      font-family: var(--tesseract-font-body) !important;
+      font-weight: var(--tesseract-weight-regular) !important;
+
+      :where(div, span, p, label, input, button, a, td, th, select, textarea, strong, b):not([class^="icon-"], [contenteditable], [contenteditable] *) {
+        font-family: var(--tesseract-font-body) !important;
+        font-weight: var(--tesseract-weight-regular) !important;
+      }
+
+      :where(h1, h2, h3, h4, h5, h6):not([contenteditable] *) {
+        font-family: var(--tesseract-font-heading) !important;
+        font-weight: var(--tesseract-weight-medium) !important;
+      }
+
+      :global(.fw-bold), :global(.fw-semibold), :global(.font-weight-bold),
+      :global(.text-primary), :global(.sub-header-content) {
+        font-weight: var(--tesseract-weight-medium) !important;
+      }
+    }
+
+    :global(.sub-header) :global(.sub-header-content),
+    :global(.content-header) :global(.content-title) {
+      font-family: var(--tesseract-font-heading) !important;
+      font-size: var(--tesseract-text-body-lg) !important;
+      line-height: 1.15 !important;
+      font-weight: var(--tesseract-weight-medium) !important;
+    }
+
+    [data-ipd-editor] {
+      :is(:global(.header-title), :global(.cw__title)) {
+        font-family: var(--tesseract-font-heading) !important;
+        font-size: 16px !important;
+        font-weight: 700 !important;
+        line-height: 22px !important;
+      }
+
+      :is(:global(.rich-text-editor-wrapper-header-title), :global(.generic-card__title),
+          :global(.assessment-title), :global(.ipdaf-vitals-header) > div) {
+        font-family: var(--tesseract-font-body) !important;
+        font-size: 14px !important;
+        font-weight: 600 !important;
+        line-height: 20px !important;
+      }
+
+      :is(label, :global(.otNotes-label), :global(.followup-label), :global(.examination-header)):not([contenteditable] *) {
+        font-family: var(--tesseract-font-body) !important;
+        font-weight: 500 !important;
+      }
+
+      :is(input, textarea, :global(.ant-select-selection-placeholder), :global(.ant-select-selection-item)) {
+        font-family: var(--tesseract-font-body) !important;
+      }
+    }
+
+    :global(.sub-header) :global(.ant-btn-primary),
+    :global(.sub-header) button[data-variant="solid"][data-theme="primary"],
+    :global(.content-header) :global(.ant-btn-primary),
+    :global(.content-header) button[data-variant="solid"][data-theme="primary"],
+    :global(.ipd-ds-header-primary-cta) {
+      background: var(--tesseract-on-dark) !important;
+      border: 1px solid transparent !important;
+      color: var(--tesseract-blue-900) !important;
+      border-radius: var(--tesseract-radius-10) !important;
+      box-shadow: none !important;
+      padding: var(--tesseract-space-2) var(--tesseract-space-4) !important;
+      font-size: var(--tesseract-text-body-sm) !important;
+      line-height: var(--tesseract-text-body-sm-lh) !important;
+      font-weight: var(--tesseract-weight-medium) !important;
+      span { color: inherit !important; font-weight: inherit !important; }
+      &:disabled { opacity: 0.5; }
+      &:not(:disabled):hover { background: var(--tesseract-slate-200) !important; }
+    }
+
+    :global([data-ipd-workspace-restyle="on"]) [data-ipd-clinical-form="editable"] {
+      :global(.lm-patient-details-header) :global(.header-title) {
+        font-family: var(--tesseract-font-heading) !important;
+        font-size: var(--tesseract-text-h5) !important;
+        font-weight: var(--tesseract-weight-medium) !important;
+      }
+      :global(.lm-patient-details-header) :global(.primary-btn) {
+        min-height: var(--tesseract-size-42);
+        border-radius: var(--tesseract-radius-10);
+        background: var(--tesseract-blue-500) !important;
+        color: var(--tesseract-fg-inverse) !important;
+        box-shadow: none;
+      }
+      :global(.patient-details-menu) {
+        background: var(--tesseract-bg-surface) !important;
+        border-right: 1px solid var(--tesseract-border-soft);
+      }
+      :global(.menu-pill) {
+        min-height: var(--tesseract-space-16);
+        height: auto;
+        padding-block: var(--tesseract-space-3);
+        color: var(--tesseract-fg-secondary) !important;
+        background: transparent !important;
+        :global(.menu-pill-text) {
+          font-size: var(--tesseract-text-body-xs) !important;
+          line-height: var(--tesseract-text-body-xs-lh) !important;
+          color: inherit !important;
+          white-space: normal;
+          overflow: visible;
+          text-overflow: clip;
+          -webkit-line-clamp: unset;
+        }
+      }
+      :global(.menu-pill.active) {
+        background: var(--tesseract-bg-selected) !important;
+        color: var(--tesseract-fg-link) !important;
+      }
+      :global(.menu-pill-icon-container) {
+        background: var(--tesseract-bg-page-subtle) !important;
+        box-shadow: none !important;
+        border-radius: var(--tesseract-radius-8);
+      }
+      :global(.menu-pill-icon) {
+        width: var(--tesseract-size-24);
+        height: var(--tesseract-size-24);
+        filter: grayscale(1) brightness(0.5);
+      }
+      :global(.menu-pill-active-indicator) {
+        background: var(--tesseract-blue-500) !important;
+      }
+    }
+
+    :global(.inpatients-main) :global(.filters),
+    :global(.inpatients-main) :global(.filters) :where(input, button, span) {
+      font-size: var(--tesseract-text-body-sm) !important;
+      line-height: var(--tesseract-text-body-sm-lh) !important;
+    }
+
+    // System-generated timeline and summary labels, not authored rich text
+    // or the rendered document page. These also occur in read-only tabs.
+    :global(.date-placeholder),
+    :global(.write-notes-empty__text), :global(.empty-text),
+    :global(.empty-text-bold),
+    :global(.sumtrack-desc), :global(.asc-list__title),
+    :global(.success-info-pill), :global(.ant-empty-description) {
+      font-family: var(--tesseract-font-body) !important;
+      font-weight: var(--tesseract-weight-regular) !important;
+      font-size: var(--tesseract-text-body-sm) !important;
+      line-height: var(--tesseract-text-body-sm-lh) !important;
+      :where(span, strong, b) {
+        font-family: var(--tesseract-font-body) !important;
+        font-weight: var(--tesseract-weight-regular) !important;
+        font-size: inherit !important;
+        line-height: inherit !important;
+      }
+    }
+
+    :global(.sumtrack-title), :global(.asc-card__title),
+    :global([data-ipd-workspace-restyle="on"]) [data-ipd-clinical-form="editable"] :global(.cw__header) :where(h2, h3, h4, h5, div, span) {
+      font-family: var(--tesseract-font-heading) !important;
+      font-weight: var(--tesseract-weight-medium) !important;
+      font-size: var(--tesseract-text-h5) !important;
+      line-height: var(--tesseract-text-h5-lh) !important;
+      color: var(--tesseract-fg-heading) !important;
+      :where(span, strong, b) {
+        font-family: var(--tesseract-font-heading) !important;
+        font-weight: var(--tesseract-weight-medium) !important;
+        font-size: inherit !important;
+        line-height: inherit !important;
+        color: inherit !important;
+      }
+    }
+
+    :global(.pd-ipd-right-content) > :global(.content-header) {
+      height: auto;
+      min-height: calc(var(--tesseract-space-16) + var(--tesseract-space-10) + var(--tesseract-space-4));
+      padding: var(--tesseract-space-5) var(--tesseract-space-6) calc(var(--tesseract-space-10) + var(--tesseract-space-3));
+      align-items: flex-start;
+      gap: var(--tesseract-space-3);
+      flex-wrap: wrap;
+    }
+
+    :global(.pd-ipd-right-content) > :global(.content-card) {
+      position: relative;
+      top: auto;
+      left: auto;
+      right: auto;
+      width: auto;
+      margin: calc(-1 * var(--tesseract-space-9)) var(--tesseract-space-6) 0;
+    }
+
+    :global(.content-card) button:not([contenteditable] *, :global(.toolbar__inner) *),
+    :global(.content-card) button :where(span, div):not([class^="icon-"], :global(.toolbar__inner) *),
+    :global(.pd-ipd-right-content) > :global(.content-header) button,
+    :global(.pd-ipd-right-content) > :global(.content-header) button span {
+      font-family: var(--tesseract-font-body) !important;
+      font-size: var(--tesseract-text-body-sm) !important;
+      font-weight: var(--tesseract-weight-medium) !important;
+      line-height: var(--tesseract-text-body-sm-lh) !important;
+    }
+
+    :global(.patient-details-header) {
+      :global(.header-pills) { flex-wrap: wrap; gap: var(--tesseract-space-2); }
+    }
+
+    @media (max-width: 820px) {
+      :global(.patient-details-header) { flex-wrap: wrap; gap: var(--tesseract-space-2); }
+      :global(.pd-ipd-right-content) > :global(.content-header) { padding-inline: var(--tesseract-space-4); }
+      :global(.pd-ipd-right-content) > :global(.content-card) { margin-inline: var(--tesseract-space-3); }
+    }
+  }
+}
+
+// Exact HMS reference contract, after the older regular-weight compatibility rules.
+@media screen {
+ .typographyScope.typographyScope.typographyScope {
+   :global(.sub-header h1), :global(.content-header .content-title) { font-weight: 700 !important; }
+   button[data-variant]:not([data-ipd-filter-trigger]) { font-weight: 600 !important; span { font-weight: inherit !important; } }
+   :global(.ant-table-thead) > tr > th, :global(.ant-table-thead) > tr > th span { font-weight: 600 !important; color: var(--tesseract-fg-primary) !important; }
+   :global(.ipd-search-input input) { font-size: 12px !important; line-height: 18px !important; color: var(--tesseract-slate-900) !important; }
+   :global(.ipd-search-input input)::placeholder { color: var(--tesseract-slate-400) !important; font-weight: 400 !important; }
+ }
+}

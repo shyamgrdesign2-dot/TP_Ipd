@@ -143,6 +143,8 @@ body {
   .textcolor-29 {
     color: #92929d;
   }
+  // The IPD v2 (Tesseract) surfaces own their type and colour: this legacy override skips the
+  // [data-ipd-v2] subtree. :where() adds no specificity, so every other screen is unchanged.
   table,
   p,
   div,
@@ -150,8 +152,12 @@ body {
   tr,
   th,
   td {
-    font-family: "Poppins" !important;
-    color: $maincolor !important;
+    // Tesseract buttons (and their portalled dialogs' buttons) own their colours too: a solid
+    // red "Yes Leave" must keep its white label (owner, 07-Dec-2026).
+    &:not(:where([data-ipd-v2], [data-ipd-v2] *, button[data-variant] *)) {
+      font-family: "Poppins" !important;
+      color: $maincolor !important;
+    }
   }
   .ff-poppins,
   .ff-poppins *,

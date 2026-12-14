@@ -15,17 +15,35 @@ const TabRxAuthorStrip = ({ name, role, at, compact = false, showDate = true, no
     <TesseractThemeProvider colorScheme="light">
       <div className={`tabrx-author ${compact ? "tabrx-author--compact" : ""}`}>
         {(name || role) && (
-        <span className="tabrx-author__who">
-          {name && (
-            <>
-              <span className="tabrx-author__by">By:</span>
-              <strong className="tabrx-author__name" title={name}>
-                {name}
-              </strong>
-            </>
-          )}
-          {role && <Chip size="sm" variant="soft" className="tabrx-author__role" label={role} />}
-        </span>
+          <span className="tabrx-author__who">
+            {name ? (
+              <span className="tabrx-author__name-block">
+                <span className="tabrx-author__by-line">
+                  <span className="tabrx-author__by">By:</span>
+                  <strong className="tabrx-author__name" title={name}>
+                    {name}
+                  </strong>
+                </span>
+                {role ? (
+                  <Chip
+                    size="sm"
+                    variant="soft"
+                    className="tabrx-author__role"
+                    label={role}
+                  />
+                ) : null}
+              </span>
+            ) : (
+              role && (
+                <Chip
+                  size="sm"
+                  variant="soft"
+                  className="tabrx-author__role"
+                  label={role}
+                />
+              )
+            )}
+          </span>
         )}
         {(note || (showDate && date)) && (
           <span className="tabrx-author__end">

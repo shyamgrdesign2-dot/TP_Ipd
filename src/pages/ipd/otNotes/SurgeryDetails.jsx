@@ -1,100 +1,80 @@
-import React, { useEffect, useMemo, useState, useCallback } from "react";
+import React from "react";
 import { createRemoteComponent } from "../../../shared/remoteComponents";
 import { defaultIcons as otNotesIcons } from "../../../assets/images/indices";
 import { defaultIcons } from "../../../assets/images/icons";
 import "./surgeryDetails.scss";
-import { useDispatch, useSelector } from "react-redux";
 import { Select, DatePicker, TimePicker } from "antd";
 import dayjs from "dayjs";
-import {
-  setSurgeryProcedureName,
-  setAnaesthesiaType,
-  setSurgeryDate,
-  setSurgeryStartTime,
-  setSurgeryEndTime,
-  setDiagnosis,
-  searchSurgeryProcedures,
-} from "../../../redux/ipd/otNotesSlice";
-import { createSurgery } from "../../../redux/surgicalSlice";
-import { useTemplateManagement } from "../../../hooks/useTemplateManagement";
-import { useVoiceAiRecordingComplete } from "../../../hooks/useVoiceAiRecordingComplete";
 import { defaultIcons as defaultAssetIcons } from "../../../assets/images/icons";
-import { isEmptyRichText } from "../../../utils/utils";
-import { useLocation } from "react-router-dom";
+import useSurgeryDetailsController from "./useSurgeryDetailsController";
+import {
+  ANAESTHESIA_TYPES,
+  buildGenxLookupOptions,
+  buildProcedureSelectOptions,
+} from "./otNotesHelpers";
 
 const CollapsibleWrapper = createRemoteComponent("CollapsibleWrapper");
 const RichTextEditWrapper = createRemoteComponent("RichTextEditWrapper");
 
 const SurgeryDetails = (props) => {
-  const { isEditable = true, sectionData } = props || {};
-  const { state } = useLocation();
-  const { patientDetails } = state || {};
-  const { surgeryDetails, surgeryProcedureOptions } = useSelector(
-    (state) => state.otNotes
-  );
-  const { profile } = useSelector((state) => state.doctors);
-  const initialValue = useMemo(() => surgeryDetails || {}, [surgeryDetails]);
-  const dispatch = useDispatch();
-  const [autoFillTextToAppend, setAutoFillTextToAppend] = useState([]);
-  const [searchQuery, setSearchQuery] = useState("");
-  const doctorId =
-    patientDetails?.doctor?.id || profile?.id || profile?.um_id || null;
-  const patientId = patientDetails?.details?.id || null;
-  const admissionId = patientDetails?.admissionId || null;
-  const { submitVoiceAiRecording } = useVoiceAiRecordingComplete({
+  // Behaviour (redux reads, option fetch, change handlers, templates, Voice AI) lives in
+  // useSurgeryDetailsController; option lists come from otNotesHelpers.
+  const {
+    isEditable,
+    sectionData,
+    surgeryProcedureOptions,
+    surgeryClassificationOptions,
+    surgeryGradeOptions,
+    showGenxSurgeryLookups,
+    isZydusSingleProcedureSelect,
+    initialValue,
+    autoFillTextToAppend,
+    setAutoFillTextToAppend,
+    searchQuery,
     patientId,
     admissionId,
-  });
-
-  useEffect(() => {
-    dispatch(searchSurgeryProcedures(""));
-  }, []);
-
-  const createCustomSurgery = async (name) => {
-    const masterId = await createSurgery({ name: name });
-    return masterId;
-  };
+    handleProcedureSearch,
+    handleProcedureChange,
+    handleGenxLookupChange,
+    selectSurgeryClassification,
+    selectSurgeryGrade,
+    handleAnaesthesiaTypeChange,
+    handleSurgeryDateChange,
+    handleSurgeryStartTimeChange,
+    handleSurgeryEndTimeChange,
+    diagnosisTemplates,
+    diagnosisTemplatesLoading,
+    handleDiagnosisTemplateSelected,
+    handleDiagnosisAddTemplate,
+    handleDiagnosisUpdateTemplate,
+    handleDiagnosisDeleteTemplate,
+    refreshDiagnosisTemplates,
+    handleAIRecordingComplete,
+    handleDiagnosisChange,
+    handleDiagnosisErase,
+  } = useSurgeryDetailsController(props);
 
   const renderSurgeryProcedureName = () => {
-    const options = (surgeryProcedureOptions || []).map((item) => ({
-      key: JSON.stringify(item),
-      value: item.name,
-      label: <div key={item.id || item.masterId}>{item.name}</div>,
-    }));
-
-    if (searchQuery) {
-      const trimmedQuery = searchQuery.trim();
-
-      if (trimmedQuery) {
-        const isItemExists = surgeryProcedureOptions.some(
-          (item) => item.name.toLowerCase() === trimmedQuery.toLowerCase()
-        );
-
-        if (!isItemExists) {
-          options.push({
-            key: JSON.stringify({
-              change: 1,
-              name: trimmedQuery,
-              isCustom: true,
-            }),
-            value: trimmedQuery,
-            label: trimmedQuery, // Use just the search term for display
-            customLabel: (
-              <>
-                <div>
-                  {trimmedQuery}
-                  <i className="icon-Add mx-1 text-primary fs-6"></i>{" "}
-                  <span className="fw-medium text-decoration-underline text-primary">
-                    {" "}
-                    Add Custom
-                  </span>
-                </div>
-              </>
-            ),
-          });
-        }
-      }
-    }
+    const options = buildProcedureSelectOptions({
+      surgeryProcedureOptions,
+      searchQuery,
+      isZydusSingleProcedureSelect,
+      renderLabel: (item) => (
+        <div key={item.id || item.masterId}>{item.name}</div>
+      ),
+      renderCustomLabel: (trimmedQuery) => (
+        <>
+          <div>
+            {trimmedQuery}
+            <i className="icon-Add mx-1 text-primary fs-6"></i>{" "}
+            <span className="fw-medium text-decoration-underline text-primary">
+              {" "}
+              Add Custom
+            </span>
+          </div>
+        </>
+      ),
+    });
 
     return (
       <div>
@@ -102,68 +82,90 @@ const SurgeryDetails = (props) => {
         <Select
           showSearch
           optionLabelProp="label"
-          mode="multiple"
+          mode={isZydusSingleProcedureSelect ? undefined : "multiple"}
           options={options}
-          value={initialValue?.procedureName || undefined}
-          className="multiple-select-custom autocomplete-custom w-100 popinput inputheight41"
+          value={
+            isZydusSingleProcedureSelect
+              ? (Array.isArray(initialValue?.procedureName)
+                  ? initialValue?.procedureName[0]
+                  : initialValue?.procedureName) || undefined
+              : initialValue?.procedureName || undefined
+          }
+          className={`${
+            isZydusSingleProcedureSelect ? "" : "multiple-select-custom "
+          }autocomplete-custom w-100 popinput inputheight41`}
           placeholder="Search and select Surgery/Procedure"
-          onSearch={(q) => {
-            setSearchQuery(q);
-            dispatch(searchSurgeryProcedures(q));
-          }}
+          onSearch={handleProcedureSearch}
           allowClear
           optionRender={(option) => {
             // Show custom label in dropdown if it exists, otherwise show regular label
             return option.data.customLabel || option.data.label;
           }}
-          onChange={async (value, option) => {
-            if (
-              value === undefined ||
-              value === null ||
-              (Array.isArray(value) && value.length === 0)
-            ) {
-              dispatch(setSurgeryProcedureName(""));
-              setSearchQuery(""); // Clear search query
-              return;
-            }
-
-            try {
-              // Handle multiple selections - check if the last selected option is custom
-              const options = Array.isArray(option) ? option : [option];
-              const lastOption = options[options.length - 1];
-              const parsed = lastOption?.key
-                ? JSON.parse(lastOption.key)
-                : null;
-
-              if (parsed?.isCustom) {
-                // Create custom surgery and update the options list
-                await createCustomSurgery(parsed.name);
-
-                // Refresh the surgery procedures list to include the new custom item
-                dispatch(searchSurgeryProcedures(""));
-
-                setSearchQuery(""); // Clear search query after adding custom
-              }
-
-              // For multiple selection, store the entire array of selected values
-              dispatch(setSurgeryProcedureName(value));
-            } catch (e) {
-              console.error("Error handling surgery selection:", e);
-              dispatch(setSurgeryProcedureName(value));
-            }
-          }}
+          onChange={handleProcedureChange}
         />
       </div>
     );
   };
+  // Single-select over a GenX lookup list — same look as the surgery name select, but not
+  // multi-select. Stores the full lookup entry so the OT request can send its lookUpId.
+  const renderGenxLookupSelect = ({
+    label,
+    placeholder,
+    options,
+    selected,
+    onSelect,
+  }) => {
+    const sortedOptions = buildGenxLookupOptions(options, (item) => (
+      <div key={item.lookUpId}>{item.lookupName}</div>
+    ));
+
+    return (
+      <div>
+        <label className="otNotes-label">{label}</label>
+        <Select
+          showSearch
+          optionLabelProp="label"
+          options={sortedOptions}
+          value={selected?.lookUpId ? String(selected.lookUpId) : undefined}
+          className="autocomplete-custom w-100 popinput inputheight41"
+          placeholder={placeholder}
+          allowClear
+          filterOption={(input, option) =>
+            String(option?.entry?.lookupName || "")
+              .toLowerCase()
+              .includes(String(input || "").toLowerCase())
+          }
+          onChange={(value, option) =>
+            handleGenxLookupChange(onSelect, value, option)
+          }
+        />
+      </div>
+    );
+  };
+
+  const renderSurgeryClassification = () =>
+    renderGenxLookupSelect({
+      label: "Surgery Classification",
+      placeholder: "Select Surgery Classification",
+      options: surgeryClassificationOptions,
+      selected: initialValue?.surgeryClassification,
+      onSelect: selectSurgeryClassification,
+    });
+
+  const renderSurgeryGrade = () =>
+    renderGenxLookupSelect({
+      label: "Surgery Grade",
+      placeholder: "Select Surgery Grade",
+      options: surgeryGradeOptions,
+      selected: initialValue?.surgeryGrade,
+      onSelect: selectSurgeryGrade,
+    });
+
   const renderAnaesthesiaType = (data) => {
-    const options = [
-      { value: "General", label: <div>General</div> },
-      { value: "Spinal", label: <div>Spinal</div> },
-      { value: "Epidural", label: <div>Epidural</div> },
-      { value: "Local", label: <div>Local</div> },
-      { value: "Sedation", label: <div>Sedation</div> },
-    ];
+    const options = ANAESTHESIA_TYPES.map((type) => ({
+      value: type,
+      label: <div>{type}</div>,
+    }));
     return (
       <div>
         <label className="otNotes-label">{data?.title}</label>
@@ -172,7 +174,7 @@ const SurgeryDetails = (props) => {
           placeholder="Select Anaesthesia Type"
           options={options}
           value={initialValue?.anaesthesiaType || undefined}
-          onChange={(val) => dispatch(setAnaesthesiaType(val))}
+          onChange={handleAnaesthesiaTypeChange}
         />
       </div>
     );
@@ -190,9 +192,7 @@ const SurgeryDetails = (props) => {
               ? dayjs(initialValue.surgeryDate, dateDisplayFormat)
               : null
           }
-          onChange={(date) =>
-            dispatch(setSurgeryDate(date ? date.format(dateDisplayFormat) : ""))
-          }
+          onChange={handleSurgeryDateChange}
           suffixIcon={null}
           prefix={<img src={defaultIcons.calendarPlainIcon} />}
           allowClear
@@ -215,9 +215,7 @@ const SurgeryDetails = (props) => {
               ? dayjs(initialValue.surgeryStartTime, timeFormat)
               : null
           }
-          onChange={(time) =>
-            dispatch(setSurgeryStartTime(time ? time.format(timeFormat) : ""))
-          }
+          onChange={handleSurgeryStartTimeChange}
           suffixIcon={null}
           prefix={<img src={defaultIcons.clockIcon} />}
           allowClear
@@ -241,9 +239,7 @@ const SurgeryDetails = (props) => {
               ? dayjs(initialValue.surgeryEndTime, timeFormat)
               : null
           }
-          onChange={(time) =>
-            dispatch(setSurgeryEndTime(time ? time.format(timeFormat) : ""))
-          }
+          onChange={handleSurgeryEndTimeChange}
           suffixIcon={null}
           prefix={<img src={defaultIcons.clockIcon} />}
           allowClear
@@ -253,56 +249,6 @@ const SurgeryDetails = (props) => {
       </div>
     );
   };
-  const getDiagnosisValue = useCallback(() => {
-    if (initialValue?.diagnosis && initialValue?.diagnosis.length) {
-      return initialValue.diagnosis;
-    }
-    return [
-      {
-        type: "paragraph",
-        children: [{ text: "" }],
-      },
-    ];
-  }, [initialValue?.diagnosis]);
-
-  const {
-    templates: diagnosisTemplates,
-    templatesLoading: diagnosisTemplatesLoading,
-    handleTemplateSelected: handleDiagnosisTemplateSelected,
-    handleAddTemplate: handleDiagnosisAddTemplate,
-    handleUpdateTemplate: handleDiagnosisUpdateTemplate,
-    handleDeleteTemplate: handleDiagnosisDeleteTemplate,
-    refreshTemplates: refreshDiagnosisTemplates,
-  } = useTemplateManagement({
-    moduleName: "otDiagnosis",
-    templateSite: "ipd",
-    doctorId,
-    isEditable,
-    moduleType: "richText",
-    getCurrentValue: getDiagnosisValue,
-    onValueChange: useCallback(
-      (data) => {
-        dispatch(setDiagnosis(data));
-      },
-      [dispatch]
-    ),
-  });
-
-  const handleAIRecordingComplete = useCallback(
-    (payload, callback) =>
-      submitVoiceAiRecording({
-        payload,
-        schemaKey: "OT_NOTES.surgeryDetails.diagnosis",
-        previousOutput: initialValue?.diagnosis,
-        onSuccess: (updatedData) => {
-          if (!isEmptyRichText(updatedData)) {
-            dispatch(setDiagnosis(updatedData));
-          }
-        },
-        callback,
-      }),
-    [dispatch, initialValue?.diagnosis, submitVoiceAiRecording]
-  );
 
   const renderDiagnosis = (data) => {
     if (!isEditable && !initialValue?.diagnosis) return null;
@@ -333,7 +279,7 @@ const SurgeryDetails = (props) => {
         updateTemplate={handleDiagnosisUpdateTemplate}
         onDeleteTemplateClicked={handleDiagnosisDeleteTemplate}
         loading={diagnosisTemplatesLoading}
-        onChange={(data) => dispatch(setDiagnosis(data))}
+        onChange={handleDiagnosisChange}
         initialValue={
           initialValue?.diagnosis
             ? initialValue?.diagnosis
@@ -348,17 +294,7 @@ const SurgeryDetails = (props) => {
           "Enter pre-operative diagnosis (primary condition, comorbidities if relevant)" // TODO: INTEL - PLACEHOLDERS CAN ALSO BECOME DYNAMIC
         }
         onSave={() => {}}
-        onErase={() => {
-          dispatch(
-            setDiagnosis([
-              {
-                type: "paragraph",
-                children: [{ text: "" }],
-              },
-            ])
-          );
-          setAutoFillTextToAppend(["clear"]);
-        }}
+        onErase={handleDiagnosisErase}
         newAutoFillTextToAppend={autoFillTextToAppend}
         setNewAutoFillTextToAppend={setAutoFillTextToAppend}
       />
@@ -405,14 +341,24 @@ const SurgeryDetails = (props) => {
 
     return (
       <>
-        {/* First row: Surgery Procedure Name and Anaesthesia Type */}
+        {/* First row: Surgery Procedure Name (+ GenX Classification/Grade) and Anaesthesia Type */}
         <div className="surgery-details-first-row">
           {sectionData?.children
             ?.filter(
               (field) => field.enabled && firstRowFields.includes(field.id)
             )
             .map((field) => (
-              <div key={field.id}>{renderFieldById(field)}</div>
+              <React.Fragment key={field.id}>
+                <div>{renderFieldById(field)}</div>
+                {field.id === "procedureName" && showGenxSurgeryLookups && (
+                  <>
+                    <div key="surgeryClassification">
+                      {renderSurgeryClassification()}
+                    </div>
+                    <div key="surgeryGrade">{renderSurgeryGrade()}</div>
+                  </>
+                )}
+              </React.Fragment>
             ))}
         </div>
 

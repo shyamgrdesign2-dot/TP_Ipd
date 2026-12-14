@@ -3,6 +3,9 @@ import { Button, Drawer, Radio, Select, Tag, message } from "antd";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchWards, transferWardBed } from "../../../../redux/ipd/ipdSlice";
 import "./TransferWardBedDrawer.scss";
+import { Button as TesseractButton, TPIcon } from "@dhspl-tatvacare/tesseract-ui";
+import popupStyles from "../../presentation/IpdPopup.module.scss";
+import styles from "./ListDrawer.module.scss";
 
 const TransferWardBedDrawer = ({ open, onClose, patientData, onSuccess }) => {
   const dispatch = useDispatch();
@@ -149,17 +152,18 @@ const TransferWardBedDrawer = ({ open, onClose, patientData, onSuccess }) => {
   return (
     <Drawer
       open={open}
-      width={760}
+      width="min(760px, 100vw)"
       closeIcon={false}
       onClose={onClose}
       destroyOnClose
-      className="transfer-ward-bed-drawer"
+      rootClassName={popupStyles.scope}
+      className={`transfer-ward-bed-drawer ${styles.drawer}`}
     >
       <div className="drawer-header">
         <div className="header-left">
-          <i className="icon-right cursor-pointer" onClick={onClose}></i>
           <span className="header-title">Transfer Ward/Bed</span>
         </div>
+        <div className={styles.actions}>
         <Button
           type="primary"
           onClick={handleSave}
@@ -168,6 +172,9 @@ const TransferWardBedDrawer = ({ open, onClose, patientData, onSuccess }) => {
         >
           Save
         </Button>
+          <TesseractButton variant="ghost" theme="neutral" size="sm" className={styles.close} aria-label="Close" title="Close"
+            icon={<TPIcon name="close-square" variant="bold" size={24} />} onClick={onClose} />
+        </div>
       </div>
 
       <div className="drawer-body">
@@ -187,8 +194,10 @@ const TransferWardBedDrawer = ({ open, onClose, patientData, onSuccess }) => {
         </div>
 
         <div className="field-block">
-          <p className="label">Select Ward</p>
+          <p className="label">Select Ward <span className={styles.required}>*</span></p>
           <Select
+            aria-label="Select Ward"
+            aria-required="true"
             placeholder="Search & Select by Ward name"
             showSearch
             optionFilterProp="label"
@@ -207,7 +216,7 @@ const TransferWardBedDrawer = ({ open, onClose, patientData, onSuccess }) => {
           <>
             <div className="beds-header">
               <p className="label">
-                Select a Bed in {selectedWard?.name || selectedWard?.wardName}
+                Select a Bed in {selectedWard?.name || selectedWard?.wardName} <span className={styles.required}>*</span>
               </p>
               <div className="bed-tags">
                 <Tag className="tag available">
@@ -245,6 +254,7 @@ const TransferWardBedDrawer = ({ open, onClose, patientData, onSuccess }) => {
                     }}
                   >
                     <Radio
+                      aria-label={room?.name || room?.title || "Bed"}
                       checked={isSelected}
                       disabled={disabled}
                       onChange={() => {

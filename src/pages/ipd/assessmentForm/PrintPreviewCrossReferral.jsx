@@ -19,6 +19,7 @@ import usePrintPreviewSetup from "../../../hooks/usePrintPreviewSetup";
 import useResolvedAssetUrl from "../../../hooks/useResolvedAssetUrl";
 import { useResolvedPatientInfo } from "../../../hooks/useTpmlReferenceId";
 import { sanitizePrintSettingsForPdf } from "../../../utils/printSettings";
+import { mapNotesForPrint } from "../tabRx/utils/tabRxExport";
 
 const PrintPreviewCrossReferral = () => {
   const navigate = useNavigate();
@@ -108,12 +109,12 @@ const PrintPreviewCrossReferral = () => {
 
   usePrintPreviewSetup();
 
+  const crossReferralList = Array.isArray(crossReferralData)
+    ? crossReferralData
+    : [];
+
   useEffect(() => {
-    if (
-      patientDetails?.details?.id &&
-      (!crossReferralData ||
-        (crossReferralData && !Object.keys(crossReferralData).length))
-    )
+    if (patientDetails?.details?.id && crossReferralList.length === 0)
       dispatch(
         getCrossReferralData({
           patientId: patientDetails?.details?.id,
@@ -131,17 +132,33 @@ const PrintPreviewCrossReferral = () => {
   }, []);
 
   useEffect(() => {
-    if (sanitizedWithFooterDimensions && Object.keys(crossReferralData).length && footerReady) {
+    if (
+      sanitizedWithFooterDimensions &&
+      crossReferralList.length > 0 &&
+      footerReady
+    ) {
       makePDFUrl();
     }
-  }, [sanitizedWithFooterDimensions, crossReferralData, footerReady, resolvedPatientInfo]);
+  }, [
+    sanitizedWithFooterDimensions,
+    crossReferralData,
+    footerReady,
+    resolvedPatientInfo,
+  ]);
 
   const makePDFUrl = async () => {
     try {
+      const list = Array.isArray(crossReferralData)
+        ? crossReferralData
+        : crossReferralData
+          ? [crossReferralData]
+          : [];
+      if (!list.length) return;
+      const mapped = await mapNotesForPrint(list, "crossReferral");
       const blob = await pdf(
         <PDFGenerator
           settings={sanitizedWithFooterDimensions}
-          data={crossReferralData}
+          data={mapped}
           documentType="crossReferral"
           patientData={resolvedPatientInfo}
         />

@@ -139,6 +139,7 @@ import {
   setShouldShowOpdBilling,
 } from "../redux/billingSlice";
 import { setMedicationData } from "../redux/prescriptionSlice";
+import { finishLatestNeoVoiceConsultationForPatient } from "../api/services/ApiNeoSapienVoice";
 import WelcomeModal from "./userOnboarding/welcomeModal/WelcomeModal";
 import { checkSymptomsCollectorTour } from "../api/services/ApiGenRx";
 import ExpiredSubModal from "../pages/monetization/components/ExpiredSubModal";
@@ -2577,6 +2578,9 @@ function AppointmentData({ locationPath, appointmentAgentsData }) {
     };
     const action = await dispatch(endVisit(sendData));
     if (action.meta.requestStatus === "fulfilled") {
+      void finishLatestNeoVoiceConsultationForPatient(
+        appointmentSelectedFromMenu?.patient_unique_id
+      );
       setEndVisitReason("");
       handleEndVisitReasonDrawer();
 

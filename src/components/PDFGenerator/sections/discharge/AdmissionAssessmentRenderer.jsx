@@ -3,7 +3,7 @@
  */
 
 import React from "react";
-import { View } from "@react-pdf/renderer";
+import { Image, View } from "@react-pdf/renderer";
 import { StyleSheet } from "@react-pdf/renderer";
 import SectionTitle from "../SectionTitle";
 import DiagnosisAndSurgery from "./components/DiagnosisAndSurgery";
@@ -15,7 +15,12 @@ import { getAllVisibleSections } from "../../utils/pdfUtils";
 import RichTextPrintRendererSection from "./components/RichTextPrintRendererSection";
 import { isValidMongoId } from "../../../../utils/utils";
 import CustomModuleRenderer from "../../components/CustomModuleRenderer";
+import { renderWrittenNotePages } from "../../components/WrittenNotePages";
 import { Text } from "../../components/MultilingualText";
+import { assessmentDigitalSections } from "../../../../utils/assessmentDigitalSections";
+
+const isLoadableImageSrc = (src) =>
+  typeof src === "string" && /^(https?:\/\/|data:image\/|blob:)/i.test(src);
 
 const styles = StyleSheet.create({
   sectionContainer: {
@@ -129,6 +134,58 @@ const renderTreatmentPlan = (data, formatSettings) => {
   );
 };
 
+const renderDigitizedLines = (items) => {
+  const lines = items || [];
+  const text = lines
+    .filter((item) => item.text)
+    .map((item) => `${item.label}: ${item.text}`)
+    .join(" | ");
+  const images = lines.filter((item) => item.image);
+  return (
+    <View>
+      {text ? <Text>{text}</Text> : null}
+      {images.map((item) => (
+        <View key={item.key} style={{ marginTop: 4, marginBottom: 4 }}>
+          <Text style={{ fontWeight: 600 }}>{item.label}</Text>
+          <Image
+            src={item.image}
+            style={{ maxWidth: 180, maxHeight: 90, marginTop: 4 }}
+          />
+        </View>
+      ))}
+    </View>
+  );
+};
+
+const renderDigitizedAssessment = (data) => {
+  const { dateTime, sections } = assessmentDigitalSections(data);
+
+  return (
+    <View>
+      {dateTime.length > 0 && (
+        <View style={styles.sectionContainer}>
+          {renderDigitizedLines(dateTime)}
+        </View>
+      )}
+      {sections.map((section) => (
+        <View key={section.id} style={styles.sectionContainer}>
+          <SectionTitle title={section.title} />
+          {(section.groups || [{ id: section.id, title: null, lines: section.lines }]).map(
+            (group) => (
+              <View key={group.id} style={{ padding: "4px 0" }}>
+                {group.title ? (
+                  <Text style={styles.subsectionTitle}>{group.title}</Text>
+                ) : null}
+                {renderDigitizedLines(group.lines || [])}
+              </View>
+            )
+          )}
+        </View>
+      ))}
+    </View>
+  );
+};
+
 const renderAdditionalNotes = (data, formatSettings) => {
   return (
     <RichTextPrintRendererSection
@@ -157,7 +214,28 @@ export const renderAdmissionAssessment = (
 
   if (!data || !formatSettings) return [];
 
-  // Get sorted sections
+  // Digitized note: print every filled value, in the typed section order.
+  // Typed assessments keep the format-settings path below.
+  if (data.isDigitized) {
+    return renderDigitizedAssessment(data);
+  }
+
+  // Write Form: handwritten page image(s) under Filled By.
+  if (
+    data?.isWritten &&
+    Array.isArray(data.writtenPageUrls) &&
+    data.writtenPageUrls.some(isLoadableImageSrc)
+  ) {
+    return (
+      renderWrittenNotePages({
+        noteId: data._id || "assessment",
+        noteIndex: 0,
+        filledBy: data.createdByName,
+        filledOn: data.date || data.time,
+        pageUrls: data.writtenPageUrls,
+      }) || []
+    );
+  }
 
   // Map section keys to render functions (using new array format IDs)
   const sectionRenderers = {
@@ -196,7 +274,7 @@ export const renderAdmissionAssessment = (
       if (renderer) {
         return renderer();
       }
-      return <Text>{""}</Text>;
+      return null;
     })
     .filter(Boolean);
 

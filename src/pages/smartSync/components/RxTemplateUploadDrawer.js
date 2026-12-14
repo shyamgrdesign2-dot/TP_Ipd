@@ -26,21 +26,7 @@ import alertIcon from '../../../assets/images/alertIcon.svg';
 import ArrowLeft from '../../../assets/images/Arrow-left.svg';
 import reuploadIcon from "../../../assets/images/reupload.svg";
 import { dataUrlToFileUsingFetch } from '../../../utils/utils';
-import {
-  validateCanvasFile,
-  validateCanvasFileAnySize,
-  detectPaperSize,
-  rotatePaperSize,
-  rotateImageDataUrl,
-  imageFileToPage,
-} from '../services/fileUtils';
-import {
-  Button as TpButton,
-  TesseractThemeProvider,
-  TPLibraryIcon,
-} from '@dhspl-tatvacare/tesseract-ui';
-import { Cropper } from 'react-cropper';
-import 'cropperjs/dist/cropper.css';
+import { validateCanvasFile } from '../services/fileUtils';
 import { 
   uploadCustomSyncPadTemplate, 
   updateCustomSyncPadTemplate,
@@ -54,32 +40,7 @@ import { useSelector } from 'react-redux';
 import { getDecodedToken } from '../../../utils/localStorage';
 import { CUSTOM_CANVAS_DOCTORS_USER_ID } from '../../../utils/constants';
 
-// Optional `source` tags uploads (e.g. 'tab-rx'); forwarded to the upload API.
-// `allowAnyPaperSize` (IPD Tab Form only): PDFs and images of any common paper size
-// (A5 to A2, Letter, Legal), size and orientation detected per page and shown on
-// the thumbnails, and pages can be rotated before upload. OPD leaves it off and
-// keeps the A4 PDF only flow unchanged.
-//
-// `submitMode="pages"` (Form Studio): same upload, preview, rotate and crop, but
-// Submit never calls the template APIs: the prepared pages go to onSubmitPages as
-// JPEG Files. Copy (`title`, `submitLabel`), page limit (`maxPages`) and AI
-// availability (`aiReady`, `aiOfflineNote`) can be set. Pages mode always allows any paper size.
-const RxTemplateUploadDrawer = ({
-  visible,
-  onClose,
-  onSave,
-  source,
-  allowAnyPaperSize = false,
-  submitMode = 'template',
-  submitLabel = 'Submit',
-  onSubmitPages = null,
-  title = null,
-  maxPages = null,
-  aiReady = true,
-  aiOfflineNote = '',
-}) => {
-  const pagesMode = submitMode === 'pages';
-  const anySize = allowAnyPaperSize || pagesMode;
+const RxTemplateUploadDrawer = ({ visible, onClose, onSave }) => {
   const [file, setFile] = useState(null);
   const [zoom, setZoom] = useState(1);
   const [isFileFormatModalOpen, setIsFileFormatModalOpen] = useState(false);
@@ -102,10 +63,7 @@ const RxTemplateUploadDrawer = ({
 
   const docID = getDecodedToken()?.result?.user_id;
   const isCustomCanvasMaxEnabled = CUSTOM_CANVAS_DOCTORS_USER_ID.includes(docID);
-  const MAX_PAGES = maxPages || (isCustomCanvasMaxEnabled ? 20 : 5);
-
-  const acceptTypes = anySize ? 'application/pdf,image/png,image/jpeg,image/webp' : 'application/pdf';
-  const validateFile = anySize ? validateCanvasFileAnySize : validateCanvasFile;
+  const MAX_PAGES = isCustomCanvasMaxEnabled ? 20 : 5;
 
   // Drag and drop sensors for page reordering
   const sensors = useSensors(
@@ -281,12 +239,7 @@ const RxTemplateUploadDrawer = ({
             throw new Error(`Failed to generate image for page ${i}`);
           }
           
-          // IPD: paper size from the page size in points (scale 1).
-          const paper = anySize
-            ? detectPaperSize(viewport.width / 1.5, viewport.height / 1.5, 'pt')
-            : undefined;
           images.push({
-            ...(paper ? { paper, baseImage: imageDataUrl, turns: 0 } : {}),
             image: imageDataUrl,
             crop: true,
             showFile: imageDataUrl,
@@ -337,148 +290,6 @@ const RxTemplateUploadDrawer = ({
     }
   };
 
-  // IPD: pages from a PDF (each page's size detected) or from one image file.
-  const loadPages = async (picked) => {
-    if (!anySize || picked?.type === 'application/pdf') {
-      return convertPdfToImages(picked);
-    }
-    const page = await imageFileToPage(picked);
-    return [
-      {
-        paper: page.paper,
-        baseImage: page.dataUrl,
-        turns: 0,
-        image: page.dataUrl,
-        crop: true,
-        showFile: page.dataUrl,
-        croppedImage: null,
-        hasBeenEdited: false,
-        isReady: true,
-        zoom: 1,
-        rotation: 0,
-        dimensions: { width: page.width, height: page.height },
-        name: '',
-      },
-    ];
-  };
-
-  // IPD: turn pages a quarter clockwise before upload. The stored image is turned
-  // too, so the canvas simply follows the new shape. `indexes` null = all pages.
-  const [isRotating, setIsRotating] = useState(false);
-  const rotatePages = async (indexes = null) => {
-    if (!file?.pages?.length || isRotating) return;
-    setIsRotating(true);
-    try {
-      const targets = file.pages
-        .map((page, i) => ({ page, i }))
-        .filter(({ i }) => indexes === null || indexes.includes(i));
-      const results = await Promise.all(
-        targets.map(async ({ page }) => {
-          const turns = ((page.turns || 0) + 1) % 4;
-          const turned = await rotateImageDataUrl(page.baseImage || page.image, turns);
-          return { id: page.id, turns, turned };
-        })
-      );
-      setFile((prev) => ({
-        ...prev,
-        pages: prev.pages.map((page) => {
-          const r = results.find((x) => x.id === page.id);
-          if (!r) return page;
-          return {
-            ...page,
-            baseImage: page.baseImage || page.image,
-            turns: r.turns,
-            image: r.turned.dataUrl,
-            showFile: r.turned.dataUrl,
-            croppedImage: null,
-            uploadFile: null,
-            dimensions: { width: r.turned.width, height: r.turned.height },
-            paper: rotatePaperSize(page.paper),
-          };
-        }),
-      }));
-      setCropRects((prev) => {
-        const next = { ...prev };
-        results.forEach((r) => delete next[r.id]);
-        return next;
-      });
-    } catch (error) {
-      console.error('Error rotating pages:', error);
-      message.error('Could not rotate the page. Please try again.');
-    } finally {
-      setIsRotating(false);
-    }
-  };
-
-  // ---- Crop (any-size mode) -----------------------------------------------------
-  // The page always shows a crop frame, locked to the page's detected paper size in
-  // its current orientation (a page of no standard size, like a phone photo, gets
-  // A size in its own orientation). The frame starts on the whole page, so an
-  // untouched page is uploaded as is. The doctor only drags or resizes the frame;
-  // there is no apply step: the frame of each page is kept here and cut out when
-  // the pages are submitted. Rotating a page starts its frame again.
-  const cropperRef = useRef(null);
-  const [cropRects, setCropRects] = useState({}); // pageId -> { x, y, width, height } in image px
-  const cropPage = file?.pages?.[selectedPageIndex];
-  const cropDetectedStandard = !!(cropPage?.paper && cropPage.paper.key && cropPage.paper.key !== 'Custom');
-  const cropLandscape = cropPage?.paper?.orientation === 'landscape';
-  // Cropper aspect is width / height; paper.aspect is height / width.
-  const cropAspect = cropDetectedStandard
-    ? 1 / cropPage.paper.aspect
-    : cropLandscape
-    ? Math.SQRT2
-    : 1 / Math.SQRT2;
-  useEffect(() => {
-    if (!visible) setCropRects({});
-  }, [visible]);
-  const onCropReady = () => {
-    const cropper = cropperRef.current?.cropper;
-    if (!cropper || !cropPage) return;
-    cropper.setAspectRatio(cropAspect);
-    const saved = cropRects[cropPage.id];
-    if (saved) cropper.setData(saved);
-  };
-  const onCropEnd = () => {
-    const cropper = cropperRef.current?.cropper;
-    if (!cropper || !cropPage) return;
-    const { x, y, width, height } = cropper.getData(true);
-    const { naturalWidth, naturalHeight } = cropper.getImageData();
-    // A frame that still covers (almost) the whole page is no crop at all.
-    const whole = width >= naturalWidth - 2 && height >= naturalHeight - 2;
-    setCropRects((prev) => {
-      const next = { ...prev };
-      if (whole) delete next[cropPage.id];
-      else next[cropPage.id] = { x, y, width, height };
-      return next;
-    });
-  };
-  // The image a page is uploaded with: its crop frame cut out, else the page as is.
-  const pageOutput = async (page) => {
-    const src = page.showFile || page.image;
-    const rect = cropRects[page.id];
-    if (!rect) return { src, dimensions: page.dimensions, cropped: false };
-    const img = await new Promise((resolve, reject) => {
-      const el = new Image();
-      el.onload = () => resolve(el);
-      el.onerror = reject;
-      el.src = src;
-    });
-    const scale = Math.min(1, 4096 / Math.max(rect.width, rect.height));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(rect.width * scale);
-    canvas.height = Math.round(rect.height * scale);
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(img, rect.x, rect.y, rect.width, rect.height, 0, 0, canvas.width, canvas.height);
-    return {
-      src: canvas.toDataURL('image/jpeg', 0.9),
-      dimensions: { width: canvas.width, height: canvas.height },
-      cropped: true,
-    };
-  };
-
   const handleFileChange = async (e) => {
     // ✅ Prevent multiple simultaneous uploads
     if (isProcessing || isValidating) {
@@ -494,7 +305,7 @@ const RxTemplateUploadDrawer = ({
       
       try {
         // Comprehensive validation using existing utility
-        const validationResult = await validateFile(fileUrl);
+        const validationResult = await validateCanvasFile(fileUrl);
         
         if (!validationResult.isValid) {
           // Handle different types of validation errors
@@ -515,7 +326,7 @@ const RxTemplateUploadDrawer = ({
         
         // Remove Add More logic from here
         // Only handle normal upload: Replace all pages
-        const images = await loadPages(fileUrl);
+        const images = await convertPdfToImages(fileUrl);
         const pages = images.map((img, index) => ({ 
           ...img, 
           hasBeenEdited: false,
@@ -640,40 +451,11 @@ const RxTemplateUploadDrawer = ({
       >
         <img src={page.showFile} alt={`Page ${index + 1}`} />
         <div className="drag-handle">⋮⋮</div>
-        {anySize && page.paper && (
-          <span className="page-paper-tag" title={page.paper.tag}>{page.paper.tag}</span>
-        )}
       </div>
     );
   };
 
-  // Pages mode: hand the prepared pages (after rotate / crop) to the host as JPEG
-  // Files. No template API is called.
-  const handleSubmitPages = async () => {
-    if (!file?.pages?.length || !onSubmitPages) return;
-    setIsProcessing(true);
-    try {
-      const stamp = Date.now();
-      const files = await Promise.all(
-        file.pages.map(async (page, index) => {
-          const { src } = await pageOutput(page);
-          return dataUrlToFileUsingFetch(src, `page-${stamp}-${index + 1}.jpg`, 'image/jpeg');
-        })
-      );
-      await onSubmitPages(files);
-    } catch (error) {
-      console.error('Error preparing pages:', error);
-      message.error('Could not prepare the pages. Please try again.');
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
   const handleSave = async () => {
-    if (pagesMode) {
-      handleSubmitPages();
-      return;
-    }
     // Validate canvas name
     if (!file?.name?.trim()) {
       message.error('Please enter a canvas name before submitting.');
@@ -719,15 +501,13 @@ const RxTemplateUploadDrawer = ({
     // Create proper file objects for each page
     const filesForUpload = await Promise.all(
       file.pages.map(async (page, index) => {
-        // Any-size: a page's crop frame is cut out here (see pageOutput).
-        const output = anySize ? await pageOutput(page) : null;
-        let fileToUpload = output?.cropped ? null : page.uploadFile;
+        let fileToUpload = page.uploadFile;
         
         // If no uploadFile exists, create one from the image data
         if (!fileToUpload) {
           if (page.showFile || page.image) {
             try {       
-              let imageData = output?.src || page.showFile || page.image;
+              let imageData = page.showFile || page.image;
                     
               // Convert image to File object with unique name
               const uniqueId = Date.now() + Math.random().toString(36).substr(2, 9);
@@ -749,16 +529,16 @@ const RxTemplateUploadDrawer = ({
           uploadFile: fileToUpload,
           order: page.order || index + 1,
           pageNumber: index + 1,
-          croppedImage: output?.cropped ? output.src : page.croppedImage || page.showFile,
+          croppedImage: page.croppedImage || page.showFile,
           cropBoxData: page.cropBoxData,
-          dimensions: output?.cropped ? output.dimensions : page.dimensions,
+          dimensions: page.dimensions,
           isCropped: !!page.croppedImage,
           hasBeenEdited: page.hasBeenEdited
         };
       })
     );
 
-    window.Moengage?.track_event?.("TP_CC_Submit_canvas", {
+    window.Moengage.track_event("TP_CC_Submit_canvas", {
       "Doctor_specialty": profile?.dp_name,
       "Doctor_unique_id": profile?.doctor_unique_id,
       "Doctor_Name": profile?.um_name,
@@ -767,8 +547,7 @@ const RxTemplateUploadDrawer = ({
     
     const templateData = {
       title: file.name.trim(),
-      files: filesForUpload,
-      ...(source ? { source } : {})
+      files: filesForUpload
     };
         
     // Upload template via API
@@ -876,7 +655,7 @@ const RxTemplateUploadDrawer = ({
       
       try {
         // Comprehensive validation using existing utility
-        const validationResult = await validateFile(fileUrl);
+        const validationResult = await validateCanvasFile(fileUrl);
         
         if (!validationResult.isValid) {
           // Handle different types of validation errors
@@ -897,7 +676,7 @@ const RxTemplateUploadDrawer = ({
         }
         
         // Reupload: Replace all pages (not add more)
-        const images = await loadPages(fileUrl);
+        const images = await convertPdfToImages(fileUrl);
         const pages = images.map((img, index) => ({ 
           ...img, 
           hasBeenEdited: false,
@@ -1180,7 +959,7 @@ const RxTemplateUploadDrawer = ({
       
       try {
         // Comprehensive validation using existing utility
-        const validationResult = await validateFile(fileUrl);
+        const validationResult = await validateCanvasFile(fileUrl);
         
         if (!validationResult.isValid) {
           // Handle different types of validation errors
@@ -1201,7 +980,7 @@ const RxTemplateUploadDrawer = ({
         }
         
         // Add More: Merge new pages with existing
-        const newImages = await loadPages(fileUrl);
+        const newImages = await convertPdfToImages(fileUrl);
         
         // ✅ Validate that adding new pages won't exceed the 5-page limit
         // const MAX_PAGES = 5;
@@ -1292,8 +1071,8 @@ const RxTemplateUploadDrawer = ({
       placement="right"
       onClose={onClose}
       open={visible}
-      width={anySize ? 'min(1080px, 94vw)' : 700}
-      className={`rx-upload-drawer${anySize ? ' rx-upload-drawer--any-size' : ''}`}
+      width={700}
+      className="rx-upload-drawer"
     >
       <div className="rx-upload-modal-bg">
         <div className="rx-upload-header">
@@ -1301,7 +1080,7 @@ const RxTemplateUploadDrawer = ({
             <i className="icon-right rx-upload-back" onClick={handleClose}></i>
           </div>
           <div className="rx-upload-header-title">
-            {title || (!file ? 'Upload Custom Rx Canvas' : 'Custom Rx Canvas Preview')}
+            {!file ? 'Upload Custom Rx Canvas' : 'Custom Rx Canvas Preview'}
           </div>
           <div className="rx-upload-header-actions">
             {/* <button className="rx-upload-tutorial">
@@ -1311,18 +1090,13 @@ const RxTemplateUploadDrawer = ({
             <button 
               type="default"
               className="rx-upload-submit" 
-              disabled={
-                pagesMode
-                  ? !file?.pages?.length || isProcessing || !aiReady || isRotating
-                  : !allPagesReady || !file?.name?.trim() || isProcessing
-              }
-              title={pagesMode && !aiReady ? aiOfflineNote || undefined : undefined}
+              disabled={!allPagesReady || !file?.name?.trim() || isProcessing}
               onClick={handleSave}
             >
               {/* {isProcessing ? 'Processing...' :
                !file?.name?.trim() ? 'Enter Canvas Name' : 
                !allPagesReady ? 'Complete Pages' : 'Submit'} */}
-               {isProcessing ? 'Processing...' : submitLabel}
+               {isProcessing ? 'Processing...' : 'Submit'}
             </button>
           </div>
         </div>
@@ -1335,8 +1109,7 @@ const RxTemplateUploadDrawer = ({
                 className="rx-upload-area" 
                 onClick={() => {
                   inputFileRef.current?.click()
-                  // Form Studio (pages mode) is not a template upload: not tracked.
-                  if (!pagesMode) window.Moengage?.track_event?.("TP_CC_Click to Upload", {
+                  window.Moengage.track_event("TP_CC_Click to Upload", {
                     "Doctor_specialty": profile?.dp_name,
                     "Doctor_unique_id": profile?.doctor_unique_id,
                     "Doctor_Name": profile?.um_name,
@@ -1354,21 +1127,11 @@ const RxTemplateUploadDrawer = ({
                 <input
                   ref={inputFileRef}
                   type="file"
-                  accept={acceptTypes}
+                  accept="application/pdf"
                   onChange={handleFileChange}
                   style={{ display: 'none' }}
                 />
               </div>
-              {anySize ? (
-                <div className="rx-upload-warning">
-                  <div className='d-flex'>
-                    <img src={alertIcon} alt="Info" className="rx-upload-warning-icon" />
-                    <span>
-                      Upload a <b>PDF or image</b> of any paper size (<b>A5 to A2, Letter, Legal</b>), portrait or landscape, under <b>8MB</b> and up to <b>{MAX_PAGES} pages</b>.
-                    </span>
-                  </div>
-                </div>
-              ) : (
               <div className="rx-upload-warning">
                 <div className='d-flex'>
                   <img src={alertIcon} alt="Warning" className="rx-upload-warning-icon" />
@@ -1380,7 +1143,6 @@ const RxTemplateUploadDrawer = ({
                   Note: Kindly upload a scanned copy of the A4 sheets (not a photo or screenshot) to ensure clarity and proper formatting.
                 </div>
               </div>
-              )}
               {/* <div className="rx-upload-warning" style={{ marginTop: '8px', background: '#fff7e6', border: '1px solid #ffd591' }}>
                 <img src={alertIcon} alt="Storage Warning" className="rx-upload-warning-icon" />
                 <span style={{ color: '#d46b08' }}>
@@ -1391,8 +1153,7 @@ const RxTemplateUploadDrawer = ({
           ) : (
             // ==================== PREVIEW STATE BODY ====================
             <div className="preview-state-body">
-              {/* Canvas Name Input (template uploads only) */}
-              {pagesMode ? null : (
+              {/* Canvas Name Input */}
               <div className="canvas-name-row">
                 <label className="canvas-name-label">Canvas Name <span className="required color-red">*</span></label>
                 <div style={{position: 'relative', width: '100%'}}>
@@ -1408,113 +1169,8 @@ const RxTemplateUploadDrawer = ({
                   <span className="canvas-name-count">{(file.name || '').length}/15</span>
                 </div>
               </div>
-              )}
               
               
-{anySize ? (
-<>
-              {/* Any-size preview: page chip top left, size tag top right, the page
-                  with its locked crop frame on a fixed light stage, and the action bar
-                  docked to the stage bottom (reupload, delete; rotate). */}
-              <TesseractThemeProvider colorScheme="light">
-              <div className="page-stage">
-                <div className="page-stage__top">
-                  <span className="page-stage__chip">
-                    Page {file?.pages && file.pages[selectedPageIndex] ? selectedPageIndex + 1 : 0}
-                  </span>
-                  {cropPage?.paper && (
-                    <span className="page-stage__chip page-stage__chip--size">{cropPage.paper.tag}</span>
-                  )}
-                </div>
-                <div className="page-stage__canvas">
-                  <div className="page-stage__fit">
-                    {cropPage && (
-                      // Always on: the frame keeps the page's paper ratio (see cropAspect).
-                      <div
-                        className="page-cropper"
-                        style={{
-                          // Exactly the page's shape, fitted to the fixed stage (cqw / cqh
-                          // are the stage size, see .page-stage__fit), so no empty bands
-                          // sit inside the cropper around the page.
-                          aspectRatio: `1 / ${cropPage.paper?.aspect || Math.SQRT2}`,
-                          width: `min(100cqw, calc(100cqh / ${cropPage.paper?.aspect || Math.SQRT2}))`,
-                        }}
-                      >
-                        <Cropper
-                          key={`crop-${cropPage.id}-${cropPage.turns || 0}`}
-                          ref={cropperRef}
-                          style={{ height: '100%', width: '100%' }}
-                          src={cropPage.showFile || cropPage.image}
-                          aspectRatio={cropAspect}
-                          viewMode={1}
-                          background={false}
-                          zoomable={false}
-                          rotatable={false}
-                          guides
-                          autoCropArea={1}
-                          dragMode="none"
-                          checkOrientation={false}
-                          ready={onCropReady}
-                          cropend={onCropEnd}
-                        />
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="page-bar" role="toolbar" aria-label="Page actions">
-                  <div className="page-bar__group">
-                    <TpButton
-                      variant="tonal"
-                      theme="neutral"
-                      size="sm"
-                      leftIcon={<TPLibraryIcon name="document-upload" variant="linear" size={16} />}
-                      onClick={handleReupload}
-                      disabled={isProcessing}
-                    >
-                      Reupload
-                    </TpButton>
-                    <TpButton
-                      variant="tonal"
-                      theme="error"
-                      size="sm"
-                      leftIcon={<TPLibraryIcon name="essential:trash" variant="linear" size={16} />}
-                      onClick={handleRemove}
-                      disabled={isProcessing}
-                    >
-                      Delete
-                    </TpButton>
-                  </div>
-                  <div className="page-bar__group">
-                    <TpButton
-                      variant="tonal"
-                      theme="neutral"
-                      size="sm"
-                      leftIcon={<TPLibraryIcon name="crop-rotate" variant="linear" size={16} />}
-                      onClick={() => rotatePages([selectedPageIndex])}
-                      disabled={isProcessing || isRotating}
-                    >
-                      Rotate
-                    </TpButton>
-                    {file.pages.length > 1 && (
-                      <TpButton
-                        variant="tonal"
-                        theme="neutral"
-                        size="sm"
-                        leftIcon={<TPLibraryIcon name="crop-rotate" variant="linear" size={16} />}
-                        onClick={() => rotatePages(null)}
-                        disabled={isProcessing || isRotating}
-                      >
-                        Rotate all
-                      </TpButton>
-                    )}
-                  </div>
-                </div>
-              </div>
-              </TesseractThemeProvider>
-</>
-) : (
-<>
               {/* Image Preview Area */}
               {/* In preview-state-body, show simple image preview for selected page */}
               <div className="image-preview-row">
@@ -1554,10 +1210,17 @@ const RxTemplateUploadDrawer = ({
                       Remove
                     </Button>
                   </div>
+                  {/* <div className="cropper-actions-right">
+                    <div className={`cropper-action-btn ${isProcessing ? 'disabled' : ''}`} onClick={isProcessing ? null : handleRotate}><RedoOutlined /></div>
+                    <div className={`cropper-action-btn ${isProcessing ? 'disabled' : ''}`} onClick={isProcessing ? null : () => handleZoom(-0.1)}><MinusOutlined /></div>
+                    <div className={`cropper-action-btn ${isProcessing ? 'disabled' : ''}`} onClick={isProcessing ? null : () => handleZoom(0.1)}><PlusOutlined /></div>
+                    <div className={`cropper-action-btn reset-btn ${isProcessing ? 'disabled' : ''}`} onClick={isProcessing ? null : handleResetPage}>
+                      <span>Reset</span>
+                    </div>
+                  </div> */}
                 </div>
               </div>
-</>
-)}
+              
               {/* Page Thumbnails with Drag and Drop */}
               <DndContext
                 sensors={sensors}
@@ -1596,7 +1259,7 @@ const RxTemplateUploadDrawer = ({
               <input
                 ref={inputFileRef}
                 type="file"
-                accept={acceptTypes}
+                accept="application/pdf"
                 onChange={handleFileChange}
                 style={{ display: 'none' }}
               />
@@ -1604,7 +1267,7 @@ const RxTemplateUploadDrawer = ({
               <input
                 ref={reuploadFileRef}
                 type="file"
-                accept={acceptTypes}
+                accept="application/pdf"
                 onChange={handleReuploadFileChange}
                 style={{ display: 'none' }}
               />
@@ -1612,7 +1275,7 @@ const RxTemplateUploadDrawer = ({
               <input
                 ref={addMoreFileRef}
                 type="file"
-                accept={acceptTypes}
+                accept="application/pdf"
                 onChange={handleAddMoreFileChange}
                 style={{ display: 'none' }}
               />
@@ -1634,11 +1297,7 @@ const RxTemplateUploadDrawer = ({
               }}>
                 <img className="me-3" src={alertIcon} alt="Warning" />
                 <div>
-                  {anySize ? (
-                    <>You can't upload this file format. Only <strong>PDF, PNG or JPG</strong> files are accepted.</>
-                  ) : (
-                    <>You can't upload this file format. Only <strong>PDF</strong> files are accepted.</>
-                  )}
+                  You can't upload this file format. Only <strong>PDF</strong> files are accepted.
                 </div>
               </div>
               <Button

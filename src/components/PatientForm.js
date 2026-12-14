@@ -7,13 +7,13 @@ import React, {
 } from "react";
 import { isMobile } from "react-device-detect";
 import { Col, Row } from "react-bootstrap";
-import { Form, Tabs, Button } from "antd";
+import { Form, Tabs, Button, message } from "antd";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { useFeatureIsOn } from "@growthbook/growthbook-react";
 
 import { ADD, EDIT, GB_ISCRIBE, GB_SNAP_RX } from "../utils/constants";
-import { errorMessage, getClinicName } from "../utils/utils";
+import { errorMessage, getClinicName, isParentLinkEnabled } from "../utils/utils";
 
 import TabHeader from "../components/tab_design/TabHeader";
 import PersonalDetails from "../components/PersonalDetails";
@@ -27,6 +27,31 @@ import smartPad from '../assets/images/smartPad.svg';
 import startConsultIcon from '../assets/images/startConsult.svg';
 import { updateDob } from "../pages/vaccination/service";
 import { getDecodedToken } from "../utils/localStorage";
+import ParentLinkSection, { EMPTY_PARENT_LINK } from "./patientForm/ParentLinkSection";
+import ApiPatientRelation from "../api/services/ApiPatientRelation";
+
+/** Resolve child id from add/edit patient API payload (shapes vary by env). */
+const readChildPatientId = (payload) => {
+    if (payload == null || typeof payload !== "object") return null;
+    const raw = payload.patient_unique_id
+        ?? payload.patientUniqueId
+        ?? payload.pm_patient_unique_id
+        ?? payload.data?.patient_unique_id
+        ?? payload.patient?.patient_unique_id;
+    const id = raw == null ? "" : String(raw).trim();
+    return id && id !== "undefined" && id !== "null" ? id : null;
+};
+
+// Body for Pm-Abha /patient-relation/link — always send relation_type.
+const buildLinkPayload = (childId, parentLink) => ({
+    child_patient_unique_id: String(childId),
+    is_newborn: parentLink.isNewborn ? 1 : 0,
+    ...(parentLink.birthOrder ? { birth_order: Number(parentLink.birthOrder) } : {}),
+    parents: parentLink.parents.map((p) => ({
+        parent_patient_unique_id: String(p.patient_unique_id),
+        relation_type: p.relation,
+    })),
+});
 
 const { TabPane } = Tabs;
 
@@ -47,6 +72,10 @@ function PatientForm({ mode = ADD, patient_data }) {
     );
     const isSnapRxAccessable = useFeatureIsOn(GB_SNAP_RX);
 
+    // Parent link on Add + Edit (retry / link later) for allowlisted hospitals.
+    const showParentLink = useMemo(() => isParentLinkEnabled(), []);
+    const [parentLink, setParentLink] = useState(EMPTY_PARENT_LINK);
+
     // Check if user came from all patients page
     const isFromAllPatients = location.state?.from === "/all_patients";
     const isFromAddAppointment = location.state?.from === "/add-appointment";
@@ -62,6 +91,19 @@ function PatientForm({ mode = ADD, patient_data }) {
         }
         mode === EDIT && getEditData()
     }, []);
+
+    // Prefill from the mother (or the first parent): a newborn has no own
+    // number. Only empty fields are filled; the user can still edit them.
+    useEffect(() => {
+        if (!showParentLink || !parentLink.enabled) return;
+        const source = parentLink.parents.find((p) => p.relation === "mother") || parentLink.parents.find((p) => p.relation);
+        if (!source) return;
+        const current = form.getFieldsValue(["pm_contact_no", "pm_fullname"]);
+        const patch = {};
+        if (!current.pm_contact_no && source.phone) patch.pm_contact_no = source.phone;
+        if (!current.pm_fullname && source.relation === "mother" && source.name) patch.pm_fullname = `Baby of ${source.name}`;
+        if (Object.keys(patch).length) form.setFieldsValue(patch);
+    }, [showParentLink, parentLink.enabled, parentLink.parents, form]);
 
     const showHideModal = useCallback(() => {
         setIsModalOpen(!isModalOpen);
@@ -81,6 +123,22 @@ function PatientForm({ mode = ADD, patient_data }) {
         const decodedToken = getDecodedToken();
         const hospital_bid = decodedToken?.result?.hospital_business_id;
         form.validateFields().then(async (values) => {
+            const shouldLink = showParentLink && parentLink.enabled && parentLink.parents.length > 0;
+            if (showParentLink && parentLink.enabled) {
+                if (!parentLink.parents.length) {
+                    message.error("Select at least one parent, or turn off Parent Link");
+                    return;
+                }
+                const pending = parentLink.parents.find((p) => !p.relation);
+                if (pending) {
+                    message.error(`Choose the relation for "${pending.name}" first`);
+                    return;
+                }
+                if (parentLink.isNewborn && !values.pm_dob) {
+                    message.error("Date of birth is required for a newborn");
+                    return;
+                }
+            }
             const finalValues = {
                 ...values,
                 pm_reference_id: values.pm_reference_id ? values.pm_reference_id : '',
@@ -112,6 +170,28 @@ function PatientForm({ mode = ADD, patient_data }) {
 
             const action = mode === EDIT ? await dispatch(editPatient(finalValues)) : await dispatch(addPatient(finalValues));
             if (action.meta.requestStatus === "fulfilled") {
+                // Patient exists now; a failed link must not block navigation.
+                if (shouldLink) {
+                    const childId = mode === EDIT
+                        ? (readChildPatientId(patient_data) || readChildPatientId(action.payload))
+                        : readChildPatientId(action.payload);
+                    if (!childId) {
+                        message.error(
+                            mode === ADD
+                                ? "Patient added, but parent link was skipped (missing patient id). Open Edit Patient to link parents."
+                                : "Patient saved, but parent link was skipped (missing patient id).",
+                        );
+                    } else {
+                        try {
+                            await ApiPatientRelation.link(buildLinkPayload(childId, parentLink));
+                            message.success(mode === ADD ? "Patient added and parent linked" : "Parent linked");
+                        } catch (e) {
+                            message.error(
+                                `${mode === ADD ? "Patient added" : "Patient saved"}, but parent link failed: ${e?.message || "Request failed"}. Open Edit Patient to try linking again.`,
+                            );
+                        }
+                    }
+                }
                 const clinic_name = getClinicName(profile?.hospital_data);
                 window.Moengage.track_event("TP_Patient_added", {
                     clinic_name,
@@ -226,12 +306,23 @@ function PatientForm({ mode = ADD, patient_data }) {
                                             <TabPane tab="Address Details" key="3">
                                                 <AddressDetails form={form} />
                                             </TabPane>
+                                            {showParentLink && (
+                                                <TabPane tab="Parent Link" key="4">
+                                                    <ParentLinkSection value={parentLink} onChange={setParentLink} />
+                                                </TabPane>
+                                            )}
                                         </Tabs>
                                     </div>
                                 ) : (
                                     <>
                                         <PersonalDetails form={form} mode={mode} patient_data={patient_data} />
                                         <hr className="mb-3 mt-3" />
+                                        {showParentLink && (
+                                            <>
+                                                <ParentLinkSection value={parentLink} onChange={setParentLink} />
+                                                <hr className="mb-3 mt-3" />
+                                            </>
+                                        )}
                                         <SecondaryDetails form={form} mode={mode} patient_data={patient_data} />
                                         <hr className="mb-3 mt-3" />
                                         <AddressDetails form={form} />

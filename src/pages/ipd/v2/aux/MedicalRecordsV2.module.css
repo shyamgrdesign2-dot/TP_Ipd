@@ -1,0 +1,112 @@
+/* Medical Records tab wrapper: full width, like the legacy readable container. */
+.root {
+  width: 100%;
+  min-width: 0;
+}
+
+.bridge {
+  width: 100%;
+  min-width: 0;
+}
+
+/*
+ * Tesseract geometry for the bridged VisitMedicalRecords (owner, 07-Dec-2026: padding, spacing and
+ * corner radius only, no other UI change). The legacy component is untouched; these rules only
+ * apply inside this v2 bridge.
+ *
+ *   - The shell card is already the container (16 radius, 12 inside), so the legacy AntD card
+ *     drops its own frame and 24px body padding (the double padding), and its inner fixed-height
+ *     scroller gives way to the shell's one scroll owner.
+ *   - Category pills: radius 10, 8 between pills, no 24px band around them.
+ *   - Thumbnail grid: 12 between cards, flush with the shell's content edge.
+ *   - Thumbnails: radius 12, footer corners matching the card, 12 inside.
+ */
+
+.bridge :global(.appointment-wrap) {
+  margin: 0 !important;
+}
+
+.bridge :global(.appointment-wrap) > :global(.ant-card) {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.bridge :global(.appointment-wrap) > :global(.ant-card) > :global(.ant-card-body) {
+  padding: 0;
+  border-radius: 0;
+}
+
+.bridge :global(.ant-card-body) > :global(.d-flex.flex-column) {
+  height: auto !important;
+  overflow: visible !important;
+  padding-bottom: 0 !important;
+  gap: 0;
+}
+
+.bridge :global(.medical-records) {
+  gap: var(--tesseract-space-3);
+  min-width: 0;
+}
+
+/* Category pills row. */
+.bridge :global(.medical-records) > :global(.d-flex.flex-wrap) {
+  padding: 0 !important;
+  column-gap: var(--tesseract-space-2) !important;
+  row-gap: var(--tesseract-space-2);
+}
+
+.bridge :global(.medical-records) :global(.category-btn) {
+  height: var(--v2-tap, var(--tesseract-size-36));
+  padding: 0 var(--tesseract-space-3);
+  border-radius: var(--tesseract-radius-10);
+}
+
+/* Thumbnail grid: Bootstrap gutters at 12, no inline 24px indent. */
+.bridge :global(.medical-records) > :global(.row) {
+  --bs-gutter-x: var(--tesseract-space-3);
+  --bs-gutter-y: var(--tesseract-space-3);
+  width: auto !important;
+  margin: calc(var(--tesseract-space-3) * -1) calc(var(--tesseract-space-3) * -0.5) 0 !important;
+  padding-left: 0 !important;
+}
+
+.bridge :global(.medical-records) > :global(.row) > :global(.col) {
+  --bs-gutter-x: var(--tesseract-space-3);
+  --bs-gutter-y: var(--tesseract-space-3);
+  min-width: 0;
+}
+
+/* Thumbnail card. */
+.bridge :global(.image-container) {
+  border-radius: var(--tesseract-radius-12);
+}
+
+.bridge :global(.image-container) :global(.notes-style) {
+  top: var(--tesseract-space-2);
+  right: var(--tesseract-space-2);
+}
+
+.bridge :global(.document-details) {
+  padding: var(--tesseract-space-2) var(--tesseract-space-3);
+  border-radius: 0 0 var(--tesseract-radius-12) var(--tesseract-radius-12);
+}
+
+.bridge :global(.document-details) :global(.btn-more) {
+  border-radius: var(--tesseract-radius-10);
+}
+
+/* Kebab: the owner's glyph (straight / bold / settings / 3-dots-more, turned vertical) replaces
+   the legacy icon-font dots. Same trigger, same menu. */
+.bridge :global(.document-details) :global(.btn-more) :global(.icon-More)::before {
+  content: "";
+  display: inline-block;
+  width: var(--tesseract-size-18);
+  height: var(--tesseract-size-18);
+  vertical-align: middle;
+  background: currentColor;
+  -webkit-mask: url("https://pmdoctorportal.tatvacare.in/tp-icons/straight/bold/settings/3-dots-more.svg") center / contain no-repeat;
+  mask: url("https://pmdoctorportal.tatvacare.in/tp-icons/straight/bold/settings/3-dots-more.svg") center / contain no-repeat;
+  transform: rotate(90deg);
+}

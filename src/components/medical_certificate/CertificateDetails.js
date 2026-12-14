@@ -22,7 +22,7 @@ import imgCloseVisit from '../../assets/images/close-visit.svg';
 import { EVENTS } from "../../utils/events";
 import { renderCertificatePayloadToBlob } from "../../utils/certificatePrintPayload";
 
-function CertificateDetails({ patient_data, patientDetails, openCreateDrawer, onCreateDrawerOpened }) {
+function CertificateDetails({ patient_data, openCreateDrawer, onCreateDrawerOpened }) {
 
     const navigate = useNavigate();
 
@@ -94,10 +94,7 @@ function CertificateDetails({ patient_data, patientDetails, openCreateDrawer, on
                 throw new Error("Certificate payload missing.");
             }
 
-            const blob = await renderCertificatePayloadToBlob(payload, {
-                patient_data,
-                patientDetails,
-            });
+            const blob = await renderCertificatePayloadToBlob(payload);
             if (!blob) {
                 throw new Error("Failed to generate certificate PDF blob.");
             }
@@ -193,7 +190,7 @@ function CertificateDetails({ patient_data, patientDetails, openCreateDrawer, on
                                     return (
                                         <div key={index} className="certificate-box border me-4 mb-4">
                                             <div className="pfd-box d-flex justify-content-center align-items-center cursor-pointer"
-                                                onClick={() => navigate('/certificate_print_view', { state: { ...item, patient_data, patientDetails } })}>
+                                                onClick={() => navigate('/certificate_print_view', { state: { ...item, viewable: true } })}>
                                                 {/* <img src={certificatepdf} alt="Certificate PDF" /> */}
                                                 <PdfThumbnail pdfUrl={item?.certificate} index={index} thumbnailUrl={item?.thumbnailUrl} />
                                             </div>

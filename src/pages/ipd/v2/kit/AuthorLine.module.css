@@ -1,0 +1,50 @@
+/* AuthorLine: name + role tag on the left, record facts on the right. One size, weight / colour
+   carry the hierarchy. */
+.line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--tesseract-space-1) var(--tesseract-space-2);
+  width: 100%;
+  min-width: 0;
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--tesseract-space-1) var(--tesseract-space-2);
+  min-width: 0;
+  margin: 0;
+}
+
+.label {
+  font-size: var(--tesseract-text-caption);
+  line-height: var(--tesseract-text-caption-lh);
+  color: var(--tesseract-fg-secondary) !important;
+}
+
+.name {
+  font-size: var(--tesseract-text-caption);
+  line-height: var(--tesseract-text-caption-lh);
+  font-weight: var(--tesseract-weight-medium);
+  color: var(--tesseract-fg-heading) !important;
+}
+
+.role {
+  align-self: center;
+}
+
+.end {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tesseract-space-1-5);
+  margin-left: auto;
+  font-size: var(--tesseract-text-caption);
+  line-height: var(--tesseract-text-caption-lh);
+  color: var(--tesseract-fg-secondary) !important;
+}
+
+.end [data-tp-icon] {
+  color: var(--tesseract-violet-500) !important;
+}

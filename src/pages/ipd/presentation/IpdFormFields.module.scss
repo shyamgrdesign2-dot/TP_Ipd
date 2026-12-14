@@ -1,0 +1,139 @@
+/* Fields shared by the seven editable clinical forms. The card, heading band and
+ * inset come from IpdSectionCards; the repeated class only outranks that layer. */
+@media screen {
+  // Workspace restyle gate (docs/ipd-v2/SPEC.md 12): applies only under [data-ipd-workspace-restyle="on"], which nothing sets.
+  :global([data-ipd-workspace-restyle="on"]) {
+  .scope.scope.scope.scope.scope.scope.scope.scope.scope.scope[data-ipd-clinical-form="editable"] {
+    // Temp / Save / Clear: text buttons on the title line.
+    :global(.temp-action-buttons) :global(.right-content) { display: flex; align-items: center; gap: 4px; margin: 0 !important; }
+    :global(.temp-action-buttons) :is(:global(.template-button), :global(.save-button), :global(.erase-button)) {
+      display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 8px; border-radius: 8px; cursor: pointer;
+      img { width: 16px; height: 16px; filter: brightness(0) invert(16%) sepia(55%) saturate(3600%) hue-rotate(236deg) brightness(88%); } // blue-700
+      &:hover { background: var(--tesseract-blue-50); }
+      &, > * { font: 500 13px/20px var(--tesseract-font-body) !important; color: var(--tesseract-blue-700) !important; text-decoration: none !important; }
+    }
+    :global(.temp-action-buttons) :global(.erase-btn-opacity) {
+      opacity: 1; cursor: default; background: none !important;
+      img { filter: grayscale(1) opacity(.5); }
+      &, > * { color: var(--tesseract-slate-500) !important; }
+    }
+
+    // A section that opens with its own collapsible band needs only that chevron.
+    :global(.patient-section):has(> [data-ipd-section-body] > :global(.cw)) > button[aria-controls] { display: none; }
+
+    // Rich text: one toolbar line, the autofill chip drops below it on phones.
+    :global(.rich-text-editor-wrapper) { gap: 0; }
+    :global(.slate-editable-wrapper) { margin: 10px 12px !important; }
+    [contenteditable="true"] { min-height: 64px; font: 400 14px/22px var(--tesseract-font-body) !important; scroll-margin-block: 80px; }
+    [data-slate-placeholder] { font-family: var(--tesseract-font-body) !important; }
+    :global(.examination-rich-container) [contenteditable="true"] { min-height: 44px; }
+    :global(.rich-text-editor-toolbar) { display: flex; flex-wrap: wrap; align-items: center; padding: 4px 8px !important; }
+    :global(.toolbar-container) { flex: 1 1 0; flex-wrap: wrap; gap: 4px 8px; width: auto; min-width: 0; }
+    :global(.toolbar-right-actions) { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+    :global(.auto-fill-container) {
+      box-sizing: border-box; min-width: 0; max-width: 100%; padding: 4px 10px; border-radius: 8px;
+      > img { flex: none; }
+    }
+    :global(.auto-fill-title) {
+      min-width: 0; white-space: normal; overflow-wrap: anywhere;
+      font: 500 12px/16px var(--tesseract-font-body) !important; color: var(--tesseract-violet-700) !important;
+    }
+    :global(.auto-fill-container.undo) :global(.auto-fill-title) { color: var(--tesseract-blue-700) !important; }
+
+    // Number and unit fields.
+    :is(:global(.ipdaf-vitals-container), :global(.ipdpn-vitals-container), :global(.ipdcn-vitals-container)) {
+      display: grid !important; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)) !important; gap: 12px 16px !important;
+      :global(.input-container), :global(.ui-field) { width: 100% !important; min-width: 0; max-width: none !important; margin: 0 !important; }
+    }
+    :global(.ui-head) { min-width: 0; min-height: 0; margin-bottom: 4px; }
+    :global(.ui-head):has(> :global(.ui-label):empty):not(:has(:global(.ui-info))) { display: none; }
+    :is(:global(.ui-label), :global(.otNotes-label), :global(.followup-label)) {
+      font: 500 13px/18px var(--tesseract-font-body) !important; color: var(--tesseract-slate-600) !important;
+    }
+    :is(:global(.otNotes-label), :global(.followup-label)) { display: block; margin: 0 0 4px !important; }
+    :global(.ipdff-required) { margin-left: 2px; color: var(--tesseract-red-600, #b42318) !important; }
+    :global(.ui-wrap) { height: 36px; border-radius: 8px; box-shadow: none; }
+    :global(.ui-wrap):focus-within:not(:global(.is-error)) { border-color: var(--tesseract-blue-500); box-shadow: 0 0 0 2px var(--tesseract-blue-100); }
+    :global(.ui-input) { width: 0; padding: 0 12px; font: 400 14px/20px var(--tesseract-font-body) !important; }
+
+    // Examination radios.
+    :global(.examination-header) { color: var(--tesseract-slate-700) !important; font: inherit !important; overflow-wrap: anywhere; }
+    :global(.exam-radio-text), :global(.assessment-radio-group) { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+    :global(.ant-radio-wrapper) { align-items: center; min-height: 28px; margin-inline-end: 0; }
+
+    // Section links ("Add Lab Results") and lab tables share the 16px inset.
+    :global(.rich-text-editor-wrapper) > :global(.ipdaf-generic-card-container) { padding: 0 16px 12px !important; }
+    :global(.ipdaf-generic-card-container) { table { margin: 0 0 8px !important; } }
+    :global(.generic-card) {
+      display: flex; align-items: center; gap: 8px; height: auto; min-height: 36px; padding: 0 !important; cursor: pointer;
+      :global(.generic-card__icon) { width: 20px; height: 20px; }
+      :global(.generic-card__title) { font: 500 14px/20px var(--tesseract-font-body) !important; color: var(--tesseract-blue-700) !important; }
+    }
+
+    // Meds (Rx): toolbar, table and search on one inset; the table scrolls, not the page.
+    :global(.ipdaf-medication-box-container) {
+      padding: 0 16px 16px !important;
+      :global(.p-14-pb0) { flex-wrap: wrap; gap: 4px 12px; min-height: 48px; padding: 4px 0 !important; > div { flex-wrap: wrap; } }
+      :global(.p-14) { padding: 12px 0 0 !important; }
+      :global(.title-common) { font: 500 14px/20px var(--tesseract-font-body) !important; color: var(--tesseract-slate-700) !important; }
+      :global(.btn-text) {
+        min-height: 32px; padding: 0 8px !important; border-radius: 8px;
+        &, > * { color: var(--tesseract-blue-700) !important; text-decoration: none !important; }
+        > span { font: 500 13px/20px var(--tesseract-font-body) !important; }
+        > i { font-size: 18px; margin-right: 4px !important; }
+        > img { width: 18px; height: 18px; margin-right: 4px !important; }
+        &:hover { background: var(--tesseract-blue-50); }
+      }
+      > div > div:has(> :global(.ant-row.border-top)) { overflow-x: auto; > * { min-width: 760px; } > :global(.mt-14) { margin-top: 0 !important; } }
+    }
+    :global(.ant-table-content) { overflow-x: auto; }
+    :is(:global(.ipd-provisional-diagnosis-container), :global(.ipd-final-diagnosis-container)) { gap: 12px; padding: 0 16px 16px !important; }
+    :global(.dx-search) :global(.dx-search-input) { height: 36px; padding: 0; :global(.ant-select-selector) { border-radius: 8px !important; padding: 0 12px; } }
+
+    // One six-dot grip for every draggable row.
+    :global(.drag-handle) {
+      svg { display: none; }
+      &::before {
+        content: ""; display: inline-block; width: 16px; height: 16px; background: var(--tesseract-slate-500);
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='5.5' cy='3.5' r='1.3'/%3E%3Ccircle cx='10.5' cy='3.5' r='1.3'/%3E%3Ccircle cx='5.5' cy='8' r='1.3'/%3E%3Ccircle cx='10.5' cy='8' r='1.3'/%3E%3Ccircle cx='5.5' cy='12.5' r='1.3'/%3E%3Ccircle cx='10.5' cy='12.5' r='1.3'/%3E%3C/svg%3E") center / contain no-repeat;
+      }
+    }
+
+    // Inner title says the same as the section title: only its actions stay.
+    :global(.ipdff-same-title) :global(.rich-text-editor-wrapper-header) {
+      min-height: 32px; padding-block: 0 4px !important;
+      :global(.left-content) { display: none; }
+    }
+
+    // Add Custom Module: one dashed row on the card edge.
+    :global(.cta-container) {
+      flex-wrap: wrap; min-height: 44px; padding: 4px 16px; border-color: var(--tesseract-violet-200); box-shadow: none;
+      :global(.add-custom-module-link), :global(.add-custom-module-link) *, :global(.module-count) { color: var(--tesseract-violet-700) !important; }
+      :global(.module-info), :global(.module-info) * { font: 400 12px/16px var(--tesseract-font-body) !important; }
+      :global(.add-custom-module-link), :global(.add-custom-module-link) > span { font: 500 14px/20px var(--tesseract-font-body) !important; }
+    }
+
+    :is(input, textarea, button, [contenteditable="true"]):focus-visible { outline: 2px solid var(--tesseract-blue-500); outline-offset: 2px; }
+    :is(:global(.ui-input), :global(.ant-select-selection-search-input)):focus-visible { outline: 0; } // the box around it shows focus
+
+    @media (max-width: 640px) {
+      :global(.toolbar-container):has(:global(.auto-fill-container)) { flex-basis: 100%; max-width: 100%; }
+      :global(.p-14-pb0.justify-content-between):has(> div > :global(.btn-text)) {
+        flex-wrap: wrap;
+        gap: 4px 8px;
+        > div:has(> :global(.btn-text)) {
+          min-width: 0;
+          max-width: 100%;
+          flex-wrap: wrap;
+        }
+      }
+    }
+    @media (pointer: coarse) {
+      :global(.ui-wrap) { height: 44px; }
+      :global(.ant-picker), :global(.ant-select-selector), :global(.ant-input), :global(.ant-radio-wrapper), :global(.generic-card) { min-height: 44px; }
+      :global(.temp-action-buttons) :is(:global(.template-button), :global(.save-button), :global(.erase-button)) { height: 44px; }
+      :is(:global(.ui-input), :global(.ant-picker-input) > input, :global(.ant-select-selection-search-input), [contenteditable="true"]) { font-size: 16px !important; } // no iOS zoom
+    }
+  }
+  }
+}

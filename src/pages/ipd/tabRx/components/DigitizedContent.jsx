@@ -1,155 +1,68 @@
 import React from "react";
+import { defaultIcons } from "../../../../assets/images/assessmentIcons/index";
+import { imageSrcOf } from "../utils/digitizedDisplay";
+import {
+  humanize,
+  isPrimitive,
+  slateToText,
+  isOptionCoded,
+  optionCodedText,
+  isEmptyValue,
+  formatPrimitive,
+  isDataImage,
+  visibleEntries,
+  formatField,
+  fieldLabel,
+  sectionTitle,
+  describeItem,
+  unwrap,
+} from "./digitizedContentHelpers";
 
-// Read-only render of the AI digitization response. The response shape differs per
-// schemaKey (ASSESSMENTS, CONSULTANT_NOTES, ...), so this walks it generically:
-// objects become titled sections, flat objects become "Key: value | Key: value"
-// rows (like the existing IPD vitals line), arrays become bullet lists.
 
-const SKIP_KEYS = new Set([
-  "_id",
-  "id",
-  "grounding",
-  "groundingData",
-  "structuralMedicationData",
-  "tmmhst_id",
-  "confidence",
-  "createdAt",
-  "updatedAt",
-]);
+// Read-only render of digitized values. Every section is a row like the typed
+// cards: a generic icon, a title, then "Label: value | Label: value".
 
-const LABEL_OVERRIDES = {
-  cvs: "CVS",
-  cns: "CNS",
-  bp: "BP",
-  spo2: "SpO2",
-  rbs: "RBS",
-  hpi: "HPI",
-  investigation_name: "Investigation",
-};
+export { humanize, isEmptyValue };
 
-const NAME_KEYS = [
-  "name",
-  "title",
-  "lineItem",
-  "refinedName",
-  "medicineName",
-  "drugName",
-  "investigation_name",
-  "testName",
-  "complaint",
-  "diagnosis",
-  "label",
-];
 
-export const humanize = (key = "") => {
-  if (LABEL_OVERRIDES[key]) return LABEL_OVERRIDES[key];
-  return String(key)
-    .replace(/_/g, " ")
-    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/^./, (c) => c.toUpperCase());
-};
+const SignatureImage = ({ src, alt = "Signature" }) => (
+  <img className="tabrx-dg-sign" src={src} alt={alt} />
+);
 
-const isPrimitive = (v) =>
-  v === null || ["string", "number", "boolean"].includes(typeof v);
 
-// Slate rich text ([{ type, children: [{ text }] }]) -> plain lines.
-const slateToText = (value) => {
-  if (!Array.isArray(value)) return null;
-  const looksLikeSlate = value.every(
-    (node) => node && typeof node === "object" && Array.isArray(node.children)
-  );
-  if (!looksLikeSlate) return null;
-  const walk = (node) =>
-    typeof node?.text === "string"
-      ? node.text
-      : (node?.children || []).map(walk).join("");
-  const text = value.map(walk).join("\n").trim();
-  return text;
-};
-
-// Option-coded fields ({ title, value, notes }, e.g. examination "Pallor") carry a
-// numeric option code; the readable label is `title`, and value 0 means unset.
-const isOptionCoded = (v) =>
-  v && typeof v === "object" && !Array.isArray(v) && "title" in v && "value" in v;
-
-const optionCodedText = (v) => {
-  const notes = slateToText(v.notes) || (typeof v.notes === "string" ? v.notes.trim() : "");
-  return [v.title, notes].filter(Boolean).join(". ");
-};
-
-// Checklist items (e.g. medical-history tags { name: "DM", enable: "N" }) that are
-// switched off are not findings; hide them rather than listing "Enable: N".
-const TOGGLE_KEY = /^(enable|enabled|isenabled|selected|isselected|checked|ischecked)$/i;
-const isSwitchedOff = (v) => {
-  if (!v || typeof v !== "object" || Array.isArray(v)) return false;
-  const key = Object.keys(v).find((k) => TOGGLE_KEY.test(k));
-  if (!key) return false;
-  return [false, 0, "N", "n", "No", "false", "0"].includes(v[key]);
-};
-
-export const isEmptyValue = (value) => {
-  if (value === null || value === undefined) return true;
-  if (typeof value === "string") return value.trim() === "";
-  if (typeof value === "boolean") return false;
-  if (typeof value === "number") return false;
-  const slate = slateToText(value);
-  if (slate !== null) return slate === "";
-  if (isOptionCoded(value)) return optionCodedText(value) === "";
-  if (isSwitchedOff(value)) return true;
-  if (Array.isArray(value)) return value.every(isEmptyValue);
-  if (typeof value === "object") {
-    return Object.entries(value)
-      .filter(([k]) => !SKIP_KEYS.has(k))
-      .every(([, v]) => isEmptyValue(v));
-  }
-  return false;
-};
-
-const formatPrimitive = (v) => {
-  if (typeof v === "boolean") return v ? "Yes" : "No";
-  return String(v);
-};
-
-const visibleEntries = (obj) =>
-  Object.entries(obj || {}).filter(
-    ([k, v]) => !SKIP_KEYS.has(k) && !isEmptyValue(v)
-  );
-
-const InlineRow = ({ obj }) => {
+const InlineRow = ({ obj, meta }) => {
   const entries = visibleEntries(obj);
   return (
     <p className="tabrx-dg-inline">
-      {entries.map(([k, v], i) => (
-        <React.Fragment key={k}>
-          {i > 0 && <span className="tabrx-dg-sep"> | </span>}
-          <strong>{humanize(k)}:</strong> {formatPrimitive(v)}
-        </React.Fragment>
-      ))}
+      {entries.map(([k, v], i) => {
+        const image = imageSrcOf(v);
+        return (
+          <React.Fragment key={k}>
+            {i > 0 && <span className="tabrx-dg-sep"> | </span>}
+            <strong>{fieldLabel(k, meta)}:</strong>{" "}
+            {image ? (
+              <SignatureImage src={image} alt={fieldLabel(k, meta)} />
+            ) : (
+              formatField(k, v, obj, meta)
+            )}
+          </React.Fragment>
+        );
+      })}
     </p>
   );
 };
 
-const describeItem = (item) => {
-  if (isPrimitive(item)) return { name: formatPrimitive(item), rest: [] };
-  const slate = slateToText(item);
-  if (slate !== null) return { name: slate, rest: [] };
-  const entries = visibleEntries(item);
-  const nameKey = NAME_KEYS.find(
-    (k) => item[k] !== undefined && isPrimitive(item[k]) && !isEmptyValue(item[k])
-  );
-  const rest = entries.filter(
-    ([k, v]) => k !== nameKey && isPrimitive(v) && !TOGGLE_KEY.test(k)
-  );
-  return {
-    name: nameKey ? formatPrimitive(item[nameKey]) : null,
-    rest,
-    nested: entries.filter(([k, v]) => k !== nameKey && !isPrimitive(v)),
-  };
-};
+const GENERIC_ICON = defaultIcons.othersPc;
 
-const ListValue = ({ items, depth }) => (
+const SectionHead = ({ title }) =>
+  title ? (
+    <div className="tabrx-dg-section-head">
+      <img className="tabrx-dg-section-icon" src={GENERIC_ICON} alt="" />
+      <div className="tabrx-dg-section-title">{title}</div>
+    </div>
+  ) : null;
+
+const ListValue = ({ items, depth, meta }) => (
   <ul className="tabrx-dg-list">
     {items
       .filter((item) => !isEmptyValue(item))
@@ -162,12 +75,20 @@ const ListValue = ({ items, depth }) => (
               <span className="tabrx-dg-meta">
                 {name ? " " : ""}
                 {rest
-                  .map(([k, v]) => `${humanize(k)}: ${formatPrimitive(v)}`)
+                  .map(([k, v]) =>
+                    isDataImage(v) ? "" : `${fieldLabel(k, meta)}: ${formatPrimitive(v, k)}`
+                  )
+                  .filter(Boolean)
                   .join(" | ")}
+                {rest
+                  .filter(([, v]) => isDataImage(v))
+                  .map(([k, v]) => (
+                    <SignatureImage key={k} src={imageSrcOf(v)} alt={fieldLabel(k, meta)} />
+                  ))}
               </span>
             )}
             {nested.map(([k, v]) => (
-              <Value key={k} label={humanize(k)} value={v} depth={depth + 1} />
+              <Value key={k} fieldKey={k} label={fieldLabel(k, meta)} value={v} depth={depth + 1} meta={meta} />
             ))}
           </li>
         );
@@ -175,17 +96,26 @@ const ListValue = ({ items, depth }) => (
   </ul>
 );
 
-const Value = ({ label, value, depth = 0 }) => {
+const Value = ({ label, value, depth = 0, meta, fieldKey }) => {
   if (isEmptyValue(value)) return null;
 
   const slate = slateToText(value);
+  const image = imageSrcOf(value);
+  if (image && typeof value === "string") {
+    return (
+      <div className={`tabrx-dg-field depth-${depth}`}>
+        {label && <div className="tabrx-dg-label">{label}</div>}
+        <SignatureImage src={image} alt={label || "Signature"} />
+      </div>
+    );
+  }
   if (slate !== null || isPrimitive(value) || isOptionCoded(value)) {
     const text =
       slate !== null
         ? slate
         : isOptionCoded(value)
         ? optionCodedText(value)
-        : formatPrimitive(value);
+        : formatPrimitive(value, fieldKey);
     if (isOptionCoded(value) && label) {
       return (
         <p className={`tabrx-dg-inline depth-${depth}`}>
@@ -205,7 +135,7 @@ const Value = ({ label, value, depth = 0 }) => {
     return (
       <div className={`tabrx-dg-field depth-${depth}`}>
         {label && <div className="tabrx-dg-label">{label}</div>}
-        <ListValue items={value} depth={depth} />
+        <ListValue items={value} depth={depth} meta={meta} />
       </div>
     );
   }
@@ -216,41 +146,23 @@ const Value = ({ label, value, depth = 0 }) => {
     return (
       <div className={`tabrx-dg-field depth-${depth}`}>
         {label && <div className="tabrx-dg-label">{label}</div>}
-        <InlineRow obj={value} />
+        <InlineRow obj={value} meta={meta} />
       </div>
     );
   }
 
   return (
     <div className={`tabrx-dg-group depth-${depth}`}>
-      {label && <div className="tabrx-dg-group-title">{label}</div>}
+      <SectionHead title={label} />
       {entries.map(([k, v]) => (
-        <Value key={k} label={humanize(k)} value={v} depth={depth + 1} />
+        <Value key={k} fieldKey={k} label={fieldLabel(k, meta)} value={v} depth={depth + 1} meta={meta} />
       ))}
     </div>
   );
 };
 
-// Some schemas wrap everything in one form-level key (e.g. { consultationNotes: {...} }).
-const WRAPPER_KEYS = new Set([
-  "consultationNotes",
-  "consultantNotes",
-  "progressNotes",
-  "assessment",
-  "assessments",
-  "otNotes",
-  "crossReferral",
-]);
 
-const unwrap = (data) => {
-  const entries = visibleEntries(data);
-  if (entries.length === 1 && WRAPPER_KEYS.has(entries[0][0]) && typeof entries[0][1] === "object") {
-    return entries[0][1];
-  }
-  return data;
-};
-
-const DigitizedContent = ({ data }) => {
+const DigitizedContent = ({ data, meta = null }) => {
   const root = unwrap(data);
   const sections = visibleEntries(root);
   if (!sections.length) {
@@ -264,8 +176,10 @@ const DigitizedContent = ({ data }) => {
     <div className="tabrx-dg">
       {sections.map(([key, value]) => (
         <section key={key} className="tabrx-dg-section">
-          <h4 className="tabrx-dg-section-title">{humanize(key)}</h4>
-          <Value value={value} depth={1} />
+          <SectionHead title={sectionTitle(key, value, meta)} />
+          <div className="tabrx-dg-section-body">
+            <Value value={value} depth={1} meta={meta} />
+          </div>
         </section>
       ))}
     </div>

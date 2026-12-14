@@ -9,7 +9,6 @@ import shareIcon from "../../../assets/images/onboard-page-icons/Share.svg";
 import desktopIcon from "../../../assets/images/onboard-page-icons/monitor-mobile.svg";
 import { CloseOutlined } from "@ant-design/icons";
 import { Link } from "react-router-dom";
-import config from "../../../config";
 
 const VideoCarousel = () => {
   const [currentVideo, setCurrentVideo] = useState(0);
@@ -62,8 +61,6 @@ const VideoCarousel = () => {
 };
 
 const WelcomeModal = ({ modalOpen, setModalOpen, profile }) => {
-  const doctorPortalUrl = `${config.doctor_portal_url.replace(/\/$/, "")}/`;
-
   return (
     <div className="welcome-modals-wrapper">
       <Modal
@@ -167,7 +164,7 @@ const WelcomeModal = ({ modalOpen, setModalOpen, profile }) => {
             }}
           >
             <a
-              href={doctorPortalUrl}
+              href="https://tatvapractice.tatvacare.in/"
               className="platform-link"
               style={{
                 color: "white",
@@ -180,7 +177,7 @@ const WelcomeModal = ({ modalOpen, setModalOpen, profile }) => {
                 whiteSpace: "nowrap",
               }}
             >
-              {doctorPortalUrl}
+              https://tatvapractice.tatvacare.in/
             </a>
 
             <div
@@ -196,7 +193,7 @@ const WelcomeModal = ({ modalOpen, setModalOpen, profile }) => {
                   cursor: "pointer",
                 }}
                 onClick={() => {
-                  navigator.clipboard.writeText(doctorPortalUrl)
+                  navigator.clipboard.writeText("https://tatvapractice.tatvacare.in/")
                     .then(() => {
                       // Optional: Add a toast or notification here
                       alert("Link copied to clipboard!");
@@ -220,14 +217,14 @@ const WelcomeModal = ({ modalOpen, setModalOpen, profile }) => {
                     navigator.share({
                       title: 'TatvaPractice',
                       text: 'Check out TatvaPractice',
-                      url: doctorPortalUrl,
+                      url: 'https://tatvapractice.tatvacare.in/',
                     })
                       .catch(err => {
                         console.error('Share failed:', err);
                       });
                   } else {
                     // Fallback for browsers that don't support Web Share API
-                    navigator.clipboard.writeText(doctorPortalUrl)
+                    navigator.clipboard.writeText("https://tatvapractice.tatvacare.in/")
                       .then(() => {
                         alert("Link copied to clipboard! You can now share it manually.");
                       })

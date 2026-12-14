@@ -64,12 +64,31 @@
   .discharge-remarks-editor {
     width: 100%;
 
-    .discharge-rich-text-wrapper {
+    .discharge-remarks-input {
       width: 100%;
+      height: 139px;
+      min-height: 139px;
+      padding: 14px 12px;
+      font-size: 14px;
+      line-height: 24px;
+      color: #3d3d3d;
       background: #ffffff;
+      border: 1px solid #d9dce7;
       border-radius: 8px;
-      gap: 0 !important;
-      padding: 0 !important;
+      resize: none;
+
+      &::placeholder {
+        color: #a2a2a8;
+      }
+
+      &:hover,
+      &:focus {
+        border-color: #6366f1;
+      }
+
+      &:focus {
+        box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.1);
+      }
     }
   }
 }

@@ -31,7 +31,7 @@ export const getMedicalRecordsDocuments = createAsyncThunk(
 // Async thunk for uploading/updating a document
 export const uploadMedicalRecordDocument = createAsyncThunk(
   "medicalRecords/uploadMedicalRecordDocument",
-  async ({ _id, patientId, admissionId, category, subCategory, file, name, thumbnail, notes, date }, { rejectWithValue }) => {
+  async ({ _id, patientId, admissionId, category, subCategory, file, name, thumbnail, notes, date, authToken, genxAccessToken }, { rejectWithValue }) => {
     try {
       const result = await ApiMedicalRecords.putDocument({
         _id,
@@ -43,7 +43,9 @@ export const uploadMedicalRecordDocument = createAsyncThunk(
         name,
         thumbnail,
         notes,
-        date
+        date,
+        authToken,
+        genxAccessToken
       });
       return result;
     } catch (error) {

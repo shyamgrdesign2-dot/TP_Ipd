@@ -1,6 +1,7 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 
 import ApiMedication from "../api/services/ApiMedication";
+import { convertGenxMedicationSearchResults } from "../utils/genxMedicationUtils";
 
 const initialState = {
   selectedMedicationList: [],
@@ -115,6 +116,21 @@ export const searchMedication = createAsyncThunk(
   }
 );
 
+export const fetchGenxAccessToken = createAsyncThunk(
+  "medication/fetchGenxAccessToken",
+  async () => {
+    return ApiMedication.getGenxAccessToken();
+  }
+);
+
+export const searchGenxMedication = createAsyncThunk(
+  "medication/searchGenxMedication",
+  async (data) => {
+    const result = await ApiMedication.searchGenxMedication(data.searchQuery);
+    return convertGenxMedicationSearchResults(result);
+  }
+);
+
 export const getLoadPreviousRx = createAsyncThunk(
   "medication/getLoadPreviousRx",
   async (data) => {
@@ -225,6 +241,10 @@ const medicationSlice = createSlice({
     clearGenericList: (state, action) => {
       state.genericList = []
     },
+    clearMedicationOptions: (state) => {
+      state.parentOptionsList = [];
+      state.childOptionsList = [];
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -316,6 +336,21 @@ const medicationSlice = createSlice({
           state.childOptionsList = [];
         }
       })
+      .addCase(fetchGenxAccessToken.rejected, () => {})
+      .addCase(searchGenxMedication.fulfilled, (state, action) => {
+        if (action.meta.arg.type == "parent") {
+          state.parentOptionsList = action.payload;
+        } else {
+          state.childOptionsList = action.payload;
+        }
+      })
+      .addCase(searchGenxMedication.rejected, (state, action) => {
+        if (action.meta.arg.type == "parent") {
+          state.parentOptionsList = [];
+        } else {
+          state.childOptionsList = [];
+        }
+      })
       .addCase(searchGeneric.pending, (state) => { })
       .addCase(searchGeneric.fulfilled, (state, action) => {
         state.genericList = action.payload;
@@ -358,5 +393,5 @@ const medicationSlice = createSlice({
   },
 });
 
-export const { updateFrequentlyMedication, clearGenericList } = medicationSlice.actions
+export const { updateFrequentlyMedication, clearGenericList, clearMedicationOptions } = medicationSlice.actions
 export default medicationSlice.reducer;

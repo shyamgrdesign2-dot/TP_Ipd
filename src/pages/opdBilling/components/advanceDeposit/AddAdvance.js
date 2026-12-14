@@ -20,7 +20,7 @@ import {
   message,
   Drawer,
 } from "antd";
-import { PlusOutlined } from "@ant-design/icons";
+import { CloseOutlined, PlusOutlined } from "@ant-design/icons";
 import moment from "moment";
 import dayjs from "dayjs";
 import "./AddAdvance.scss";
@@ -960,13 +960,15 @@ function AddAdvance({
       <Card bordered={false} className="search-modalCard add-advance-wrapper">
         <div className="modalCard-header align-items-center justify-content-between d-flex">
           <div className="align-items-center d-flex justify-content-center">
-            <Button
-              type="text"
-              className="btn px-3 focus-none h-100"
-              onClick={handleAddAdvanceDrawer}
-            >
-              <i className="icon-Cross fs-3" />
-            </Button>
+            {(!isReceptionist || isReceptionistDashboard) && (
+              <Button
+                type="text"
+                className="btn px-3 focus-none h-100"
+                onClick={handleAddAdvanceDrawer}
+              >
+                <CloseOutlined className="fs-3" />
+              </Button>
+            )}
             <div
               className={`modal-title ${
                 isReceptionist && !isReceptionistDashboard ? "mx-4 p-2" : ""

@@ -1,0 +1,62 @@
+/* Explicit IPD billing host opt-in; OPD uses the shared component unchanged. */
+@media screen {
+  .scope {
+    :global(.billing-table-wrapper), :global(.advance-table-wrapper) {
+      > :global(.ant-row):first-child {
+        gap: var(--tesseract-space-3);
+        padding-inline: var(--tesseract-space-4) !important;
+        > div { min-width: 0; }
+        // One line (godbook toolbar): search left max 350px, filters hug their content.
+        flex-wrap: nowrap !important;
+        > div:first-child { flex: 1 1 180px; min-width: 180px; max-width: 350px; }
+        > div:last-child { flex: none; width: auto; max-width: none; flex-wrap: nowrap; }
+      }
+
+      // Filters hug their label (owner, 09-Dec-2026).
+      :global(.doctor-select-container), :global(.doctor-select) {
+        width: auto !important;
+        min-width: 0;
+        max-width: 15rem;
+      }
+      :global(.doctor-select .ant-select-selection-item) { flex: none; padding-inline-end: var(--tesseract-space-6) !important; }
+      :global(.massage-date-wrapper) { width: auto !important; min-width: 0 !important; flex: none; }
+      :global(.massage-date-wrapper) > div:first-child { white-space: nowrap; }
+
+      :global(.doctor-select .ant-select-selector),
+      :global(.massage-date-wrapper) {
+        // 36px like every IPD toolbar control; 44px on touch.
+        height: 36px !important;
+        min-height: 36px;
+        @media (pointer: coarse) { height: 44px !important; min-height: 44px; }
+        border: 1px solid transparent !important;
+        border-radius: var(--tesseract-radius-10);
+        background: var(--tesseract-bg-page-subtle) !important;
+        box-shadow: none;
+        color: var(--tesseract-fg-secondary);
+        font-family: var(--tesseract-font-body) !important;
+        font-size: var(--tesseract-text-body-sm);
+        font-weight: var(--tesseract-weight-regular);
+      }
+
+      :global(.doctor-select .ant-select-selector) {
+        min-width: 0; max-width: 100%; padding: 0 12px !important; align-items: center;
+        * { font: 400 14px/20px var(--tesseract-font-body) !important; }
+      }
+
+      :global(.doctor-select .ant-select-arrow) {
+        color: var(--tesseract-fg-tertiary);
+      }
+
+      :global(.massage-date-wrapper) > div:first-child {
+        gap: var(--tesseract-space-2);
+        padding: 0 var(--tesseract-space-3);
+      }
+
+      :global(.ipd-search-input) { max-width: 100%; }
+      // Download: DS tonal neutral icon button, same 36px square as the toolbar (44px on touch).
+      :global(.download-modal-container) { display: inline-flex; }
+      [data-ipd-download] { width: 36px; min-width: 36px; height: 36px !important; min-height: 36px; padding: 0 !important; }
+      @media (pointer: coarse) { [data-ipd-download] { width: 44px; min-width: 44px; height: 44px !important; } }
+    }
+  }
+}

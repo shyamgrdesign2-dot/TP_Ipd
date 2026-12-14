@@ -1,5 +1,6 @@
 import config from "../../../config";
 import api from "../axiosService";
+import { isGenxIntegratedIpdHospital } from "../../../utils/utils";
 
 const baseUrl = { customBaseUrl: config.ipd_api_url };
 
@@ -11,8 +12,12 @@ ApiConsultantNotes.getConsultantNotes = function ({
   filterStartDate,
   filterEndDate,
 }) {
+  const endpoint = isGenxIntegratedIpdHospital()
+    ? "/genx2/consultant-notes"
+    : "/consultant-notes";
+
   return api.get(
-    `/consultant-notes?patientId=${patientId}&admissionId=${admissionId}${
+    `${endpoint}?patientId=${patientId}&admissionId=${admissionId}${
       filterStartDate ? `&filterStartDate=${filterStartDate}` : ""
     }${filterEndDate ? `&filterEndDate=${filterEndDate}` : ""}`,
     baseUrl

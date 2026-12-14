@@ -12,7 +12,6 @@ import {
 } from "../../../utils/pdfUtils";
 import RichTextPrintRenderer from "./richTextPrintRenderer";
 import { Text } from "../../../components/MultilingualText";
-import { isZydus } from "../../../../../utils/utils";
 
 const styles = StyleSheet.create({
   // Main container
@@ -96,7 +95,7 @@ const OTNotes = ({ data, title, formatSettings }) => {
   if (!surgeries?.length) return <Text>{""}</Text>;
 
   return (
-    <View style={styles.sectionContainer} break={isZydus()}>
+    <View style={styles.sectionContainer} break>
       <SectionTitle title={title} />
       <View style={styles.mainContainer}>
         {surgeries.map((surgery, index) => {

@@ -1,21 +1,201 @@
 .ipd-toolbar-edit-custom-print-download {
   position: fixed;
   bottom: 7px;
-  left: 50%;
-  transform: translateX(-50%);
-  right: auto;
+  left: calc(50dvw - 95px);
+  &:not(.no-edit) {
+    left: calc(50dvw - 209px);
+  }
+  // Do not set `right` here: with `left` it stretches a full bottom strip and
+  // blocks Digitize / Print / Edit on timeline card footers under the bar.
   z-index: 100;
   width: fit-content;
-  max-width: calc(100vw - 24px);
+  // Only the glass pill captures clicks; empty space beside it passes through.
+  pointer-events: none;
+
+  .toolbar,
+  .toolbar__inner {
+    pointer-events: auto;
+  }
 }
 .ipd-toolbar-edit-custom-print-download-discharge {
   &:not(.no-edit) {
-    left: 50% !important;
-    transform: translateX(-50%) !important;
+    left: calc(60dvw) !important;
   }
 }
 .ipd-adm-assess-container-readable {
   width: 100%;
+}
+
+.ipd-assessment-scroll {
+  // Keep the last section above the fixed print toolbar, including on a tablet.
+  padding-bottom: calc(160px + env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+}
+.ipd-discharge-summary-container-readable {
+  height: calc(100dvh - 218px);
+  max-height: calc(100dvh - 218px);
+  min-height: 0;
+  overflow: hidden;
+}
+
+// Written summary fills this pane. The page image scrolls inside the preview,
+// not by growing past the pane (the page itself does not scroll here).
+.ipd-discharge-summary-container-readable:has(.ds-written) {
+  display: flex;
+  flex-direction: column;
+}
+
+.ipd-ds-shared-header-slot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  width: 100%;
+  min-width: 0;
+}
+
+.ipd-ds-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  margin-bottom: 0;
+  padding: 4px 0;
+  flex-wrap: nowrap;
+  // width: 100vw;
+  &-inner {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    margin-bottom: 0;
+    padding: 4px 0;
+    flex-wrap: wrap;
+  }
+}
+
+.ipd-ds-version-select {
+  width: 64px;
+  min-width: 64px;
+}
+
+.ipd-ds-version-select-dropdown {
+  width: max-content;
+  min-width: 180px;
+
+  .ant-select-item-option-content {
+    white-space: nowrap;
+  }
+}
+
+.ipd-ds-header-primary-cta {
+  white-space: nowrap;
+  height: 38px !important;
+  min-height: 38px;
+  max-width: none;
+  padding: 0 28px !important;
+  text-align: center;
+}
+
+// Header CTA cluster: primary button + the overflow (⋮) trigger, sitting in the top-right header.
+.ipd-ds-header-cta-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+// Plain ⋮ trigger — no glass/backdrop shade (unlike the bottom toolbar). White icon on the dark
+// header, subtle hover only.
+.ipd-ds-header-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.15s ease;
+
+  .anticon,
+  .anticon svg {
+    font-size: 20px;
+    color: #fff !important;
+    fill: #fff !important;
+  }
+
+  &:hover,
+  &:focus-visible {
+    background: rgba(255, 255, 255, 0.14);
+    outline: none;
+  }
+}
+
+.ipd-ds-status-tag {
+  min-height: 30px;
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  margin-inline-end: 0;
+}
+
+html:has(.ipd-discharge-summary-container-readable),
+body:has(.ipd-discharge-summary-container-readable) {
+  overflow: hidden !important;
+}
+
+body:has(.ipd-discharge-summary-container-readable) {
+  .content-header.with-add-cta {
+    align-items: flex-start;
+    justify-content: flex-start;
+    gap: 18px;
+  }
+
+  .content-header-title-row {
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+    min-width: 0;
+    position: relative;
+    z-index: 2;
+  }
+
+  .content-title {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .content-header-actions {
+    flex: 1 1 auto;
+    min-width: 0;
+    position: relative;
+    z-index: 2;
+  }
+
+  .ipd-ds-shared-header-slot {
+    flex: 1 1 auto;
+  }
+
+  .add-cta-container {
+    margin-left: auto;
+    position: relative;
+    z-index: 2;
+    padding-bottom: 18px;
+  }
+
+  .patient-details-menu-container,
+  .patient-details-content,
+  .patient-details-content > .sections,
+  .patient-section,
+  .pd-ipd-right-content,
+  .overflow-y-auto {
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
 }
 
 .ipd-progress-notes-view-container {
@@ -26,6 +206,8 @@
 .pd-ipd-right-content {
 }
 .pd-ipd-right-content:has(.ipd-discharge-summary-container-readable) {
+  height: calc(100dvh - 80px);
+  max-height: calc(100dvh - 80px);
   overflow: hidden !important;
 }
 .patient-details-form-loader {
@@ -34,4 +216,38 @@
   display: flex;
   justify-content: center;
   align-items: center;
+}
+
+/* Red dots near sidebar icons for Neo Sapien modules that have data.
+   Works with shared-ui `.pd-menu-data-dot` and as nth-child fallback. */
+.patient-details-neo-menu-dots {
+  aside.menu .pd-menu-item {
+    position: relative;
+  }
+
+  &.neo-dot-assessment aside.menu .pd-menu-item:nth-child(1)::after,
+  &.neo-dot-progress aside.menu .pd-menu-item:nth-child(2)::after,
+  &.neo-dot-consultantNotes aside.menu .pd-menu-item:nth-child(3)::after,
+  &.neo-dot-otNotes aside.menu .pd-menu-item:nth-child(4)::after,
+  &.neo-dot-crossReferral aside.menu .pd-menu-item:nth-child(5)::after,
+  &.neo-dot-dischargeSummary aside.menu .pd-menu-item:nth-child(10)::after {
+    content: "";
+    position: absolute;
+    top: 4px;
+    left: 50%;
+    margin-left: 8px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #ef4444;
+    border: 1.5px solid #fff;
+    box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.15);
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* Prefer shared-ui icon-adjacent dots when present; hide CSS fallback twin */
+  aside.menu .pd-menu-item:has(.pd-menu-data-dot)::after {
+    display: none;
+  }
 }

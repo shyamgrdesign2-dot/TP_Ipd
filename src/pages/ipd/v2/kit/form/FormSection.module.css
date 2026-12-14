@@ -1,0 +1,107 @@
+/* FormSection on the DS RxPadSection (the VoiceRx Rx pad section shell) with the v2 skin.
+   `section.section` outranks the DS card class regardless of stylesheet order. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--v2-space-tight, var(--tesseract-space-2));
+  min-width: 0;
+}
+
+/* Shell (owner, 07-Dec-2026): the Rx pad section look, plus
+   - a neutral 1px stroke, full on the top and bottom edges and fading toward the middle of the
+     left and right edges (border-box gradient, so the 16px radius is kept), never violet;
+   - a soft violet glow leaking from the header's top-left corner. */
+section.section {
+  position: relative;
+  min-width: 0;
+  border: 1px solid transparent !important;
+  border-radius: var(--tesseract-radius-16);
+  background:
+    radial-gradient(
+        ellipse 70% 160px at 0 0,
+        color-mix(in srgb, var(--tesseract-violet-100) 70%, transparent) 0%,
+        color-mix(in srgb, var(--tesseract-violet-50) 35%, transparent) 45%,
+        transparent 100%
+      )
+      padding-box,
+    linear-gradient(var(--tesseract-bg-surface), var(--tesseract-bg-surface)) padding-box,
+    linear-gradient(
+        180deg,
+        var(--tesseract-slate-200) 0%,
+        color-mix(in srgb, var(--tesseract-slate-200) 30%, transparent) 50%,
+        var(--tesseract-slate-200) 100%
+      )
+      border-box !important;
+  box-shadow: none;
+}
+
+/* HMS compact rhythm over the DS 18px: header 12 / 12 / 0, body 10 / 12 / 12. */
+section.section > header {
+  gap: var(--tesseract-space-3);
+  padding: var(--tesseract-space-3) var(--tesseract-space-3) 0 !important;
+}
+
+section.section > header + div {
+  gap: var(--tesseract-space-2-5);
+  padding: var(--tesseract-space-2-5) var(--tesseract-space-3) var(--tesseract-space-3) !important;
+}
+
+section.section > header h3 {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Collapse chevron (owner, 07-Dec-2026): a tonal button at the far right end of the header, after
+   the section actions, not before the icon. The DS renders it inside the title group, so it is
+   lifted out with absolute positioning and the header reserves its slot on the right. */
+section.section:has(> header button[aria-expanded]) > header {
+  position: relative;
+  padding-right: calc(var(--tesseract-space-3) + var(--tesseract-size-32) + var(--tesseract-space-2)) !important;
+}
+
+section.section > header button[aria-expanded] {
+  position: absolute;
+  top: var(--tesseract-space-3);
+  right: var(--tesseract-space-3);
+  margin: 0 !important;
+  width: var(--tesseract-size-32);
+  height: var(--tesseract-size-32);
+  border-radius: var(--tesseract-radius-10);
+  background: var(--tesseract-slate-100);
+  color: var(--tesseract-slate-700);
+}
+
+section.section > header button[aria-expanded]:focus-visible {
+  outline: 2px solid var(--tesseract-border-focus);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  section.section > header button[aria-expanded]:hover {
+    background: var(--tesseract-slate-200);
+  }
+}
+
+@media (pointer: coarse) {
+  section.section > header button[aria-expanded] {
+    width: var(--tesseract-size-36);
+    height: var(--tesseract-size-36);
+  }
+
+  section.section:has(> header button[aria-expanded]) > header {
+    padding-right: calc(var(--tesseract-space-3) + var(--tesseract-size-36) + var(--tesseract-space-2)) !important;
+  }
+}
+
+.footer {
+  min-width: 0;
+}
+
+/* Remote rich-text editor inside a v2 section (owner: keep the remote editor, frame only).
+   The section is the frame, so the remote wrapper goes flat: no box inside a box. */
+section.section :global(.rich-text-editor-wrapper) {
+  border: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}

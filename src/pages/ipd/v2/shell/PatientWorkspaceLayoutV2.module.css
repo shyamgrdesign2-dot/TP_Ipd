@@ -1,0 +1,435 @@
+/*
+ * v2 patient workspace shell, on the same architecture as the IPD home pages:
+ *
+ *   DS Header (52px, outline back arrow + divider, patient identity, admission chips)
+ *   body: white rail (80px, home rail geometry) | main (the one scroll owner)
+ *     main: IpdPageHeader hero banner, then a white content card overlapping it by 36px
+ *
+ * Tokens only. No shadows.
+ */
+
+.shell {
+  --shell-inline: var(--tesseract-space-4);
+  /* Compact hero (kit PageHero compact): 96px band, card from 64px. */
+  --shell-hero-overlap: var(--tesseract-space-8);
+  --shell-toolbar-clearance: calc(var(--tesseract-space-12) * 2);
+
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--tesseract-bg-surface);
+}
+
+@media (width > 1180px) {
+  .shell {
+    --shell-inline: var(--tesseract-space-4);
+  }
+}
+
+/* ---- Header (DS Header) ------------------------------------------------------------------- */
+
+.header {
+  flex-shrink: 0;
+}
+
+/* Neutral tonal initials avatar (owner, 07-Dec-2026: neutral, not blue). */
+.avatar [role="img"] {
+  background: var(--tesseract-slate-100) !important;
+  color: var(--tesseract-slate-700) !important;
+  font-size: var(--tesseract-text-body-xs) !important;
+  font-weight: var(--tesseract-weight-semibold) !important;
+}
+
+.name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tesseract-space-1-5);
+  min-width: 0;
+  font-family: var(--tesseract-font-heading);
+  font-size: var(--tesseract-text-body-sm);
+  line-height: var(--tesseract-text-body-sm-lh, 20px);
+  font-weight: var(--tesseract-weight-semibold);
+  color: var(--tesseract-fg-primary);
+}
+
+.nameText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: inherit !important;
+}
+
+.abha {
+  width: var(--tesseract-size-16);
+  height: var(--tesseract-size-16);
+  flex-shrink: 0;
+}
+
+.idLine {
+  font-family: var(--tesseract-font-body);
+  font-size: var(--tesseract-text-body-xs);
+  line-height: var(--tesseract-text-body-xs-lh);
+  color: var(--tesseract-fg-secondary) !important;
+  white-space: nowrap;
+}
+
+/* Admission chips: neutral tonal, same height and radius as the home header's clinic control. */
+.chips {
+  display: flex;
+  align-items: center;
+  gap: var(--tesseract-space-2);
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+
+/* Admission facts: tonal blocks (no stroke), same height and radius as the home header's
+   clinic control. Text truncates with the full value in a tooltip. */
+.fact {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tesseract-space-1-5);
+  min-width: 0;
+  max-width: min(260px, 24vw);
+  height: var(--tesseract-size-36);
+  padding-inline: var(--tesseract-space-3);
+  border-radius: var(--tesseract-radius-10);
+  background: var(--tesseract-bg-page-subtle);
+  color: var(--tesseract-fg-secondary);
+  font-family: var(--tesseract-font-body);
+  font-size: var(--tesseract-text-body-xs);
+  line-height: var(--tesseract-text-body-xs-lh);
+  font-weight: var(--tesseract-weight-medium);
+}
+
+.fact [data-tp-icon] {
+  flex-shrink: 0;
+  color: var(--tesseract-fg-tertiary) !important;
+}
+
+.factText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--tesseract-fg-heading) !important;
+}
+
+/* Label quiet, value strong (owner, 07-Dec-2026). */
+.factLabel {
+  font-weight: var(--tesseract-weight-regular);
+  color: var(--tesseract-fg-secondary) !important;
+}
+
+.factValue {
+  font-weight: var(--tesseract-weight-medium);
+  color: var(--tesseract-fg-heading) !important;
+}
+
+@media (pointer: coarse) {
+  .fact {
+    height: 44px;
+  }
+}
+
+/* ---- Body: rail + main -------------------------------------------------------------------- */
+
+.body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* ---- Main: hero banner + overlapping card (the one scroll owner) --------------------------- */
+
+.main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--tesseract-bg-page);
+}
+
+.main > :first-child {
+  flex-shrink: 0;
+}
+
+.card {
+  position: relative;
+  z-index: 1;
+  /* The one scroll owner: the hero above it never moves. */
+  flex: 1 1 auto;
+  min-height: 0 !important;
+  overflow: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  margin: calc(var(--shell-hero-overlap) * -1) var(--shell-inline) var(--shell-inline);
+  padding: var(--tesseract-space-2) var(--tesseract-space-2) calc(var(--shell-toolbar-clearance) + env(safe-area-inset-bottom, 0px));
+  min-height: calc(100% - 64px - var(--shell-inline));
+  background: var(--tesseract-bg-surface);
+  border: 1px solid var(--tesseract-border-soft);
+  border-radius: var(--tesseract-radius-20);
+  corner-shape: squircle;
+}
+
+/* Compact outer card at every width (owner, 07-Dec-2026): 8px all round. */
+.card {
+  --shell-card-pad: var(--tesseract-space-2);
+}
+
+/* ---- Certificate tab (legacy CertificateDetails, rendered unchanged by the host) ---------- */
+/* Owner, 07-Dec-2026: padding, spacing and corner radius only, no other UI change. The shell card
+   is already the container (16 radius, 12 inside), so the legacy Bootstrap card drops its frame,
+   its 20px padding (the double padding) and its fixed-height inner scroller; certificate tiles
+   take the card radius (12) with 12 between them and a compact 8/12 footer. */
+.main[data-active-tab="certificate"] :global(.appointment-wrap) {
+  margin: 0 !important;
+}
+
+.main[data-active-tab="certificate"] :global(.appointment-wrap) > :global(.card) {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.main[data-active-tab="certificate"] :global(.appointment-wrap) > :global(.card) > :global(.p-20) {
+  height: auto !important;
+  padding: 0 !important;
+  overflow: visible !important;
+}
+
+.main[data-active-tab="certificate"] :global(.p-20) > :global(.d-flex.flex-wrap) {
+  gap: var(--tesseract-space-3);
+}
+
+.main[data-active-tab="certificate"] :global(.certificate-box) {
+  margin: 0 !important;
+  border-radius: var(--tesseract-radius-12);
+}
+
+.main[data-active-tab="certificate"] :global(.certificate-box) :global(.leave-ui) {
+  gap: var(--tesseract-space-2);
+  padding: var(--tesseract-space-2) var(--tesseract-space-3);
+}
+
+.main[data-active-tab="certificate"] :global(.certificate-box) :global(.btn-more) {
+  border-radius: var(--tesseract-radius-10);
+}
+
+/* Kebab: the owner's glyph (straight / bold / settings / 3-dots-more, turned vertical) replaces
+   the legacy icon-font dots. Same trigger, same menu. */
+.main[data-active-tab="certificate"] :global(.certificate-box) :global(.btn-more) :global(.icon-More)::before {
+  content: "";
+  display: inline-block;
+  width: var(--tesseract-size-18);
+  height: var(--tesseract-size-18);
+  vertical-align: middle;
+  background: currentColor;
+  -webkit-mask: url("https://pmdoctorportal.tatvacare.in/tp-icons/straight/bold/settings/3-dots-more.svg") center / contain no-repeat;
+  mask: url("https://pmdoctorportal.tatvacare.in/tp-icons/straight/bold/settings/3-dots-more.svg") center / contain no-repeat;
+  transform: rotate(90deg);
+}
+
+/* ---- Narrow: chips give way to the identity first ----------------------------------------- */
+
+@media (width < 900px) {
+  .fact {
+    max-width: 18vw;
+  }
+}
+
+@media (width < 600px) {
+  .shell {
+    --shell-inline: var(--tesseract-space-2);
+  }
+
+  .chips {
+    max-width: 48vw;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+}
+
+/* ---- Floating glass toolbar (ToolbarActions), v2 only ------------------------------------ */
+/* The component is unchanged; inside the v2 workspace it is compact (shorter bar, smaller
+   targets, tighter gaps) and frosted: a translucent brand-to-white tint, a real backdrop blur, an
+   inner highlight and a soft brand shadow, so the content scrolling under it reads through. */
+.shell :global(.ipd-toolbar-edit-custom-print-download) :global(.toolbar) {
+  padding: var(--tesseract-space-3);
+}
+
+.shell :global(.ipd-toolbar-edit-custom-print-download) :global(.toolbar__inner) {
+  gap: var(--tesseract-space-3);
+  padding: var(--tesseract-space-2) var(--tesseract-space-3);
+  border-radius: var(--tesseract-radius-16);
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--tesseract-blue-500) 16%, transparent),
+    color-mix(in srgb, var(--tesseract-bg-surface) 48%, transparent)
+  );
+  box-shadow:
+    0 8px 24px color-mix(in srgb, var(--tesseract-blue-700) 22%, transparent),
+    inset 0 1px 0 color-mix(in srgb, var(--tesseract-bg-surface) 70%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+}
+
+.shell :global(.ipd-toolbar-edit-custom-print-download) :global(.toolbar__divider) {
+  height: var(--tesseract-size-28);
+}
+
+.shell :global(.ipd-toolbar-edit-custom-print-download) :global(.action-btn) {
+  min-height: var(--tesseract-size-40);
+  padding: var(--tesseract-space-2) var(--tesseract-space-2-5);
+  border-radius: var(--tesseract-radius-12);
+  font-size: var(--tesseract-text-body-sm);
+}
+
+.shell :global(.ipd-toolbar-edit-custom-print-download) :global(.action-btn.is-square) {
+  width: var(--tesseract-size-40);
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+}
+
+.shell :global(.ipd-toolbar-edit-custom-print-download) :global(.action-btn__icon) img {
+  width: var(--tesseract-size-20) !important;
+  height: var(--tesseract-size-20) !important;
+}
+
+/* Written | Digital switch inside the bar: the legacy frosted track and brand active pill. */
+.shell :global(.toolbar__leading) [role="radiogroup"] {
+  height: var(--tesseract-size-40);
+  padding: var(--tesseract-space-1);
+  border-radius: var(--tesseract-radius-12);
+  background: color-mix(in srgb, var(--tesseract-bg-surface) 56%, transparent) !important;
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--tesseract-bg-surface) 60%, transparent),
+    0 2px 8px color-mix(in srgb, var(--tesseract-blue-500) 24%, transparent);
+  -webkit-backdrop-filter: blur(8px) saturate(140%);
+  backdrop-filter: blur(8px) saturate(140%);
+}
+
+.shell :global(.toolbar__leading) [role="radiogroup"] > span[aria-hidden="true"] {
+  border-radius: var(--tesseract-radius-10) !important;
+  background: var(--tesseract-blue-500) !important;
+}
+
+.shell :global(.toolbar__leading) [role="radiogroup"] > button[role="radio"] {
+  padding: 0 var(--tesseract-space-3-5) !important;
+}
+
+.shell :global(.toolbar__leading) [role="radiogroup"] > button[role="radio"] span {
+  font-size: var(--tesseract-text-body-sm) !important;
+  font-weight: var(--tesseract-weight-medium) !important;
+  color: var(--tesseract-slate-600) !important;
+}
+
+.shell :global(.toolbar__leading) [role="radiogroup"] > button[aria-checked="true"] span {
+  color: var(--tesseract-fg-inverse) !important;
+}
+
+/* Toolbar icons (v2 only, component unchanged): the legacy buttons load local /static/media SVGs
+   that stall when the bundle server is busy, leaving blank squares (owner, 07-Dec-2026). Each img
+   is painted with the same Tesseract CDN glyph every other v2 icon uses: the img's own pixels are
+   pushed out of its box and its box is masked with the glyph in the button colour, so the icon
+   shows whether or not the local file loads. */
+.shell :global(.action-btn__icon) img {
+  object-position: -9999px 0;
+  color: transparent;
+  font-size: 0;
+  background: var(--tesseract-blue-500);
+}
+
+.shell :global(.action-btn__icon) img[alt="edit"] {
+  -webkit-mask: url("https://pmdoctorportal.tatvacare.in/tp-icons/rounded/linear/content-edit/edit.svg") center / contain no-repeat;
+  mask: url("https://pmdoctorportal.tatvacare.in/tp-icons/rounded/linear/content-edit/edit.svg") center / contain no-repeat;
+}
+
+.shell :global(.action-btn__icon) img[alt="add to discharge"] {
+  -webkit-mask: url("https://pmdoctorportal.tatvacare.in/tp-icons/straight/linear/essential/add.svg") center / contain no-repeat;
+  mask: url("https://pmdoctorportal.tatvacare.in/tp-icons/straight/linear/essential/add.svg") center / contain no-repeat;
+}
+
+.shell :global(.action-btn__icon) img[alt="preview"] {
+  -webkit-mask: url("https://pmdoctorportal.tatvacare.in/tp-icons/rounded/linear/security/eye.svg") center / contain no-repeat;
+  mask: url("https://pmdoctorportal.tatvacare.in/tp-icons/rounded/linear/security/eye.svg") center / contain no-repeat;
+}
+
+.shell :global(.action-btn__icon) img[alt="print"] {
+  -webkit-mask: url("https://pmdoctorportal.tatvacare.in/tp-icons/rounded/linear/computers-devices-electronics/printer.svg") center / contain no-repeat;
+  mask: url("https://pmdoctorportal.tatvacare.in/tp-icons/rounded/linear/computers-devices-electronics/printer.svg") center / contain no-repeat;
+}
+
+.shell :global(.action-btn__icon) img[alt="settings"] {
+  -webkit-mask: url("https://pmdoctorportal.tatvacare.in/tp-icons/rounded/linear/settings/setting-2.svg") center / contain no-repeat;
+  mask: url("https://pmdoctorportal.tatvacare.in/tp-icons/rounded/linear/settings/setting-2.svg") center / contain no-repeat;
+}
+
+.shell :global(.action-btn__icon) img[alt="download"] {
+  -webkit-mask: url("https://pmdoctorportal.tatvacare.in/tp-icons/straight/linear/arrow/download-arrow.svg") center / contain no-repeat;
+  mask: url("https://pmdoctorportal.tatvacare.in/tp-icons/straight/linear/arrow/download-arrow.svg") center / contain no-repeat;
+}
+
+.shell :global(.action-btn__icon) img[alt="more actions"] {
+  -webkit-mask: url("https://pmdoctorportal.tatvacare.in/tp-icons/straight/bold/settings/3-dots-more.svg") center / contain no-repeat;
+  mask: url("https://pmdoctorportal.tatvacare.in/tp-icons/straight/bold/settings/3-dots-more.svg") center / contain no-repeat;
+  transform: rotate(90deg);
+}
+
+/* Unmapped icons (e.g. WhatsApp) keep their own image. */
+.shell :global(.action-btn__icon) img:not([alt="edit"], [alt="add to discharge"], [alt="preview"], [alt="print"], [alt="settings"], [alt="download"], [alt="more actions"]) {
+  object-position: center;
+  background: none;
+  color: inherit;
+}
+
+/* ---- OPD Visit History tab (legacy OPD PatientDetails, rendered unchanged by the host) ------ */
+/* Owner, 07-Dec-2026: the legacy page brings its own grey ant-layout background and a vh-100
+   inner scroller. Inside the v2 white card both go: backgrounds transparent, no fixed height, so
+   the shell card is the only scroller. Otherwise padding and radius only: 12 between the columns
+   and cards, card radius 12. */
+.main[data-active-tab="opd"] :global(.ipd-patient-details-layout),
+.main[data-active-tab="opd"] :global(.ipd-patient-details-layout) > :global(.ant-layout-content) {
+  height: auto;
+  min-height: 0;
+  border-radius: 0;
+  background: transparent !important;
+}
+
+.main[data-active-tab="opd"] :global(.ipd-patient-details-layout) :global(.vh-100.overflow-y-auto) {
+  height: auto !important;
+  overflow: visible !important;
+}
+
+.main[data-active-tab="opd"] :global(.ipd-patient-details-page-wrap) {
+  margin: 0 !important;
+  background: transparent !important;
+}
+
+.main[data-active-tab="opd"] :global(.ipd-patient-details-page-wrap) > :global(.row) {
+  --bs-gutter-x: var(--tesseract-space-3);
+  --bs-gutter-y: var(--tesseract-space-3);
+}
+
+.main[data-active-tab="opd"] :global(.ipd-patient-details-page-wrap) :global(.PatientDetailswrap) > :global(.card) {
+  margin-bottom: var(--tesseract-space-3);
+  border-radius: var(--tesseract-radius-12);
+}
+
+.main[data-active-tab="opd"] :global(.ipd-patient-details-page-wrap) :global(.PatientDetailswrap) > :global(.card) > :global(.card-header) {
+  border-radius: var(--tesseract-radius-12) var(--tesseract-radius-12) 0 0;
+}
+
+/* Glass toolbar dividers (owner, 07-Dec-2026): visible, a soft brand-blue hairline. */
+.shell :global(.toolbar__divider) {
+  width: 1px !important;
+  background: color-mix(in srgb, var(--tesseract-blue-500) 28%, transparent) !important;
+}

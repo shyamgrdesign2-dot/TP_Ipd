@@ -1,0 +1,197 @@
+/* InfoStrip: one thin tonal row, no stroke, no avatar art. 40px tall (controls may grow it). */
+.strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--tesseract-space-2) var(--tesseract-space-3);
+  min-height: var(--tesseract-size-40);
+  margin: 0;
+  padding: var(--tesseract-space-1) var(--tesseract-space-3);
+  border: 0;
+  border-radius: var(--tesseract-radius-12);
+  /* Violet (owner, 07-Dec-2026: the filled-by strip is violet, not blue). */
+  background: linear-gradient(90deg, var(--tesseract-violet-50) 0%, color-mix(in srgb, var(--tesseract-violet-50) 45%, var(--tesseract-bg-surface)) 70%, var(--tesseract-bg-surface) 100%);
+  font-family: var(--tesseract-font-body);
+}
+
+/* The darker box on the left that holds the user icon. */
+.lead {
+  display: grid;
+  place-items: center;
+  flex: 0 0 var(--tesseract-size-32, 32px);
+  width: var(--tesseract-size-32, 32px);
+  height: var(--tesseract-size-32, 32px);
+  border-radius: var(--tesseract-radius-10);
+  background: var(--tesseract-violet-100);
+  color: var(--tesseract-violet-600);
+}
+
+.lead [data-tp-icon] {
+  color: inherit !important;
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--tesseract-space-1) var(--tesseract-space-2);
+  min-width: 0;
+  margin: 0;
+}
+
+/* One font size across the strip (owner, 07-Dec-2026); only weight and colour change: labels
+   regular secondary, the name and fact values semibold heading colour. */
+.label {
+  font-size: var(--tesseract-text-body-sm);
+  line-height: 20px;
+  font-weight: var(--tesseract-weight-regular);
+  color: var(--tesseract-fg-secondary) !important;
+}
+
+.name {
+  font-size: var(--tesseract-text-body-sm);
+  line-height: 20px;
+  font-weight: var(--tesseract-weight-medium);
+  color: var(--tesseract-fg-heading) !important;
+  overflow-wrap: anywhere;
+}
+
+/* Role tag ("Doctor"): the DS soft tonal badge, violet fill, no ring (owner, 09-Dec-2026). */
+.role {
+  align-self: center;
+  background: var(--tesseract-violet-100) !important;
+  box-shadow: none;
+  color: var(--tesseract-violet-700) !important;
+}
+
+.end {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--tesseract-space-1) 0;
+  margin-left: auto;
+  min-width: 0;
+}
+
+.fact {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--tesseract-space-1);
+  font-size: var(--tesseract-text-body-sm);
+  line-height: 20px;
+  color: var(--tesseract-fg-secondary) !important;
+  white-space: nowrap;
+}
+
+/* Facts are separated by a thin vertical text divider, like the preview values. */
+.fact + .fact {
+  margin-left: var(--tesseract-space-3);
+  padding-left: var(--tesseract-space-3);
+  border-left: 1px solid var(--tesseract-violet-200, var(--tesseract-slate-200));
+}
+
+.factLabel {
+  font-weight: var(--tesseract-weight-regular);
+  color: var(--tesseract-fg-secondary) !important;
+}
+
+.factValue {
+  font-size: var(--tesseract-text-body-sm);
+  line-height: 20px;
+  font-weight: var(--tesseract-weight-medium);
+  color: var(--tesseract-fg-heading) !important;
+}
+
+@media (width < 600px) {
+  .end {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
+/* Band: glued under a header, full width, square, a hairline below. */
+.strip[data-variant="band"] {
+  border-radius: 0;
+  padding: var(--tesseract-space-1-5) var(--tesseract-space-3);
+  border-bottom: 1px solid var(--tesseract-border-soft);
+}
+
+/* Card (previews, owner 07-Dec-2026): a violet strip that does not fade to white, with the
+   section card's thin violet stroke (fading on the sides). */
+.strip[data-variant="card"] {
+  min-height: var(--tesseract-size-44, 44px);
+  border: 1px solid transparent;
+  background:
+    linear-gradient(90deg, var(--tesseract-violet-50) 0%, color-mix(in srgb, var(--tesseract-violet-50) 55%, var(--tesseract-bg-surface)) 100%) padding-box,
+    linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--tesseract-violet-200) 70%, transparent) 0%,
+        color-mix(in srgb, var(--tesseract-violet-200) 20%, transparent) 50%,
+        color-mix(in srgb, var(--tesseract-violet-200) 70%, transparent) 100%
+      )
+      border-box;
+}
+
+/* Fade (owner, 07-Dec-2026): a layer across the top of the workspace card, violet at the top
+   fading to the card below, no stroke, square sides; it scrolls away with the content. The host
+   sets the bleed margins (see AssessmentPreview.module.css). */
+.strip[data-variant="fade"] {
+  min-height: var(--tesseract-size-48, 48px);
+  padding: var(--tesseract-space-3) var(--tesseract-space-4) var(--tesseract-space-4);
+  border: 0;
+  border-radius: var(--tesseract-radius-16) var(--tesseract-radius-16) 0 0;
+  background: linear-gradient(180deg, var(--tesseract-violet-50) 0%, color-mix(in srgb, var(--tesseract-violet-50) 45%, transparent) 55%, transparent 100%);
+}
+
+/* Owner, 07-Dec-2026: the card strip reads as a coloured info card. A clear violet gradient, the
+   "Filled by" label in violet, and the role tag lifted off the strip (white, violet edge). */
+.strip[data-variant="card"] {
+  background:
+    linear-gradient(90deg, var(--tesseract-violet-100) 0%, color-mix(in srgb, var(--tesseract-violet-100) 45%, var(--tesseract-bg-surface)) 55%, var(--tesseract-violet-50) 100%) padding-box,
+    linear-gradient(90deg, var(--tesseract-violet-200), color-mix(in srgb, var(--tesseract-violet-200) 40%, transparent)) border-box;
+}
+
+.strip[data-variant="card"] .label {
+  font-weight: var(--tesseract-weight-medium);
+  color: var(--tesseract-violet-700) !important;
+}
+
+/* Owner, 09-Dec-2026: tags are tonal everywhere, never white with an outline. */
+.strip[data-variant="card"] .role {
+  background: var(--tesseract-violet-100) !important;
+  box-shadow: none;
+  color: var(--tesseract-violet-700) !important;
+}
+
+/* One line everywhere (owner, 09-Dec-2026: the strip must not break into two rows). The "who"
+   part and the end part both shrink; a long name or fact ends in an ellipsis instead of wrapping.
+   Phones (< 600px) keep the stacked layout above. */
+@media (width >= 600px) {
+  .strip {
+    flex-wrap: nowrap;
+  }
+  .who {
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+  .name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    overflow-wrap: normal;
+  }
+  .role {
+    flex: none;
+  }
+  .end {
+    flex: 0 1 auto;
+    flex-wrap: nowrap;
+  }
+  .fact {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+

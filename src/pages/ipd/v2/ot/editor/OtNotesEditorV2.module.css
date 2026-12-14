@@ -1,0 +1,52 @@
+/* v2 OT Notes editor page (SPEC.md 4, 5, 6, 7).
+   The editable form lives in the kit EditorShell (DS Header + ModuleRail + one scroll owner);
+   this file styles only what sits inside it and the sections-only branches (read-only, embedded,
+   loading). No shadows; the only fills are the page canvas and the white section cards. */
+
+.page {
+  --ot-head-h: var(--tesseract-space-16);
+  min-height: 100%;
+  background: var(--tesseract-slate-50);
+}
+
+/* ---- Header CTAs -------------------------------------------------------------------------- */
+
+/* The autofill label carries the previous note's date; it may wrap, never overflows. */
+.autofill {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}
+
+/* ---- Body --------------------------------------------------------------------------------- */
+
+.form {
+  width: 100%;
+  /* Full width at every size (owner, 07-Dec-2026: forms must use the available space). */
+  margin-inline: auto;
+}
+
+.footer {
+  min-width: 0;
+}
+
+.footer:empty {
+  display: none;
+}
+
+/* Save hint under the Filled By strip: which required fields still block Save (legacy rule,
+   shown instead of a toast). */
+/* Lines up with the "Being filled by" strip text above it (same 12px inset), not the rail edge. */
+.hint {
+  margin: 0;
+  padding: 0 var(--tesseract-space-3) var(--tesseract-space-2);
+  font-size: var(--v2-meta-size, var(--tesseract-text-caption));
+  line-height: var(--v2-meta-lh, var(--tesseract-text-caption-lh));
+  color: var(--v2-fg-meta, var(--tesseract-slate-600)) !important;
+  overflow-wrap: anywhere;
+}
+
+/* Read-only route branch and the embedded (hideLayoutWithMenu) branch: sections only. */
+.plain {
+  padding: var(--v2-space, var(--tesseract-space-3)) var(--tesseract-space-3) calc(var(--tesseract-space-16) + var(--tesseract-space-8));
+}

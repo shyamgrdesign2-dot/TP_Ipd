@@ -573,8 +573,7 @@ export const updateAdvancedSettings = async function (payload) {
 export const fetchBillDetailsByBillNumber = async function (
   billNumber,
   admissionId = null,
-  billType = "opd",
-  cacheBust = false
+  billType = "opd"
 ) {
   let res = {};
   try {
@@ -584,10 +583,6 @@ export const fetchBillDetailsByBillNumber = async function (
 
     if (admissionId && billType === "ipd") {
       queryParams.admissionId = admissionId;
-    }
-
-    if (cacheBust) {
-      queryParams._t = Date.now();
     }
 
     const queryString = new URLSearchParams(queryParams).toString();

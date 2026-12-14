@@ -17,11 +17,16 @@ import { useInfiniteScroll } from "./hooks/useInfiniteScroll";
 import { usePatientsData } from "./hooks/usePatientsData";
 import { useFiltersData } from "./hooks/useFiltersData";
 import { isDischargedByDischargeInfo } from "./dischargeStatusUtils";
+import { filterPatients, resolveSearchTerm } from "./patientListFilters";
 import {
   loadIPDFilters,
   saveIPDFilters,
   clearIPDFilters,
 } from "../../../utils/localStorage";
+import {
+  getIpdShowOnlyDoctorIds,
+  shouldShowOnlyCurrentDoctorInIpd,
+} from "../../../utils/utils";
 import "./InPatients.scss";
 
 const dateFormat = "YYYY-MM-DD";
@@ -68,6 +73,13 @@ function DischargedPatients() {
   );
   const [filterResetKey, setFilterResetKey] = useState(0);
   const lastFetchParamsRef = useRef(null);
+  const shouldRestrictDoctorFilter = useMemo(
+    () => shouldShowOnlyCurrentDoctorInIpd(),
+    []
+  );
+  const showOnlyDoctorIds = useMemo(() => getIpdShowOnlyDoctorIds(), []);
+  const showDoctorFilter = !shouldRestrictDoctorFilter;
+  const showOnlyDoctorIdsFilter = showOnlyDoctorIds.join(",");
 
   // const [stateValue, funcToUpdateState] = useState(initialState)
 
@@ -77,7 +89,7 @@ function DischargedPatients() {
       dateStatus,
       dateRange,
       inputSearchQuery,
-      selectedDoctors,
+      selectedDoctors: showDoctorFilter ? selectedDoctors : [],
       selectedWards,
     };
 
@@ -86,7 +98,7 @@ function DischargedPatients() {
       dateStatus !== null ||
       dateRange !== null ||
       inputSearchQuery !== "" ||
-      selectedDoctors.length > 0 ||
+      (showDoctorFilter && selectedDoctors.length > 0) ||
       selectedWards.length > 0;
 
     if (hasActiveFilters) {
@@ -94,7 +106,14 @@ function DischargedPatients() {
     } else {
       clearIPDFilters();
     }
-  }, [dateStatus, dateRange, inputSearchQuery, selectedDoctors, selectedWards]);
+  }, [
+    dateStatus,
+    dateRange,
+    inputSearchQuery,
+    selectedDoctors,
+    selectedWards,
+    showDoctorFilter,
+  ]);
 
   // Custom hooks
   const debouncedSearchQuery = useDebounce(inputSearchQuery, 500);
@@ -133,18 +152,40 @@ function DischargedPatients() {
     saveFiltersToSession();
   }, [saveFiltersToSession]);
 
+  useEffect(() => {
+    if (!showDoctorFilter && selectedDoctors.length > 0) {
+      setSelectedDoctors([]);
+    }
+  }, [showDoctorFilter, selectedDoctors.length]);
+
   // Data fetching effects - only run when filters actually change
+  // Search, ward and date are applied client-side (see dischargedPatientsData),
+  // so they are deliberately not sent to the API. Only the doctor scope is,
+  // because it also carries the caller's visibility permission.
   const fetchParams = useMemo(
     () => ({
       ...filterParams,
-      startDate: dateRange ? dateRange.startDate : "",
-      endDate: dateRange ? dateRange.endDate : "",
+      page: 1,
+      limit: 100,
+      search: "",
+      startDate: "",
+      endDate: "",
       doctorIdsFilter:
-        selectedDoctors.length > 0 ? selectedDoctors.join(",") : allDoctorIds,
-      ward: selectedWards.length > 0 ? selectedWards.join(",") : "",
+        !showDoctorFilter
+          ? showOnlyDoctorIdsFilter
+          : selectedDoctors.length > 0
+          ? selectedDoctors.join(",")
+          : allDoctorIds,
+      ward: "",
       isDischarged: true,
     }),
-    [filterParams, dateRange, selectedDoctors, selectedWards, allDoctorIds]
+    [
+      filterParams,
+      selectedDoctors,
+      allDoctorIds,
+      showOnlyDoctorIdsFilter,
+      showDoctorFilter,
+    ]
   );
 
   useEffect(() => {
@@ -157,11 +198,6 @@ function DischargedPatients() {
     lastFetchParamsRef.current = paramsString;
     fetchData(fetchParams);
   }, [fetchParams, fetchData, loadingMore, patientsLoading]);
-
-  useEffect(() => {
-    resetData();
-    updateFilters({ search: debouncedSearchQuery });
-  }, [debouncedSearchQuery, resetData, updateFilters]);
 
   // Event handlers
   const onSearch = useCallback((query) => {
@@ -253,21 +289,16 @@ function DischargedPatients() {
     setPickerModal(false);
   }, []);
 
-  const handleDoctorFilterChange = useCallback(
-    (doctorIds) => {
-      setSelectedDoctors(doctorIds);
-      resetData();
-    },
-    [resetData]
-  );
+  // Ward and date no longer form part of fetchParams, so resetting the store
+  // here would empty the table without triggering a refetch. The doctor scope
+  // still changes fetchParams, which refetches on its own.
+  const handleDoctorFilterChange = useCallback((doctorIds) => {
+    setSelectedDoctors(doctorIds);
+  }, []);
 
-  const handleWardFilterChange = useCallback(
-    (wardIds) => {
-      setSelectedWards(wardIds);
-      resetData();
-    },
-    [resetData]
-  );
+  const handleWardFilterChange = useCallback((wardIds) => {
+    setSelectedWards(wardIds);
+  }, []);
 
   const handleClearAllFilters = useCallback(() => {
     setSelectedDoctors([]);
@@ -277,18 +308,34 @@ function DischargedPatients() {
     setInputSearchQuery("");
     setFilterResetKey((prev) => prev + 1);
     clearIPDFilters(); // Clear session storage
-    resetData();
-  }, [resetData]);
+  }, []);
 
   // Computed values
   const hasActiveFilters =
-    selectedDoctors.length > 0 ||
+    (showDoctorFilter && selectedDoctors.length > 0) ||
     selectedWards.length > 0 ||
     dateRange !== null ||
     inputSearchQuery !== "";
   const dischargedPatientsData = useMemo(
-    () => patientsData.filter((patient) => isDischargedByDischargeInfo(patient)),
-    [patientsData]
+    () =>
+      filterPatients({
+        patients: patientsData,
+        search: resolveSearchTerm(inputSearchQuery, debouncedSearchQuery),
+        selectedDoctors,
+        selectedWards,
+        wards,
+        dateRange,
+        basePredicate: isDischargedByDischargeInfo,
+      }),
+    [
+      patientsData,
+      inputSearchQuery,
+      debouncedSearchQuery,
+      selectedDoctors,
+      selectedWards,
+      wards,
+      dateRange,
+    ]
   );
 
   return (
@@ -299,6 +346,7 @@ function DischargedPatients() {
           <Row className="justify-content-between align-items-center filters">
             <FilterControls
               searchQuery={inputSearchQuery}
+              appliedSearchQuery={resolveSearchTerm(inputSearchQuery, debouncedSearchQuery)}
               onSearchChange={onSearch}
               onSearchClear={() => onSearch("")}
               doctors={doctors}
@@ -317,10 +365,12 @@ function DischargedPatients() {
               filterResetKey={filterResetKey}
               hasActiveFilters={hasActiveFilters}
               onClearAllFilters={handleClearAllFilters}
+              showDoctorFilter={showDoctorFilter}
             />
           </Row>
 
           <PatientsTable
+            tableFilters={{ doctors, wards, selectedDoctors, selectedWards, showDoctorFilter, showWardFilter: true, onDoctorFilterChange: handleDoctorFilterChange, onWardFilterChange: handleWardFilterChange }}
             data={dischargedPatientsData}
             loading={patientsLoading}
             error={patientsError}

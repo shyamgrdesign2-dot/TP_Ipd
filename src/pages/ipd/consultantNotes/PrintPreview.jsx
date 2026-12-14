@@ -19,6 +19,10 @@ import usePrintPreviewSetup from "../../../hooks/usePrintPreviewSetup";
 import useResolvedAssetUrl from "../../../hooks/useResolvedAssetUrl";
 import { useResolvedPatientInfo } from "../../../hooks/useTpmlReferenceId";
 import { sanitizePrintSettingsForPdf } from "../../../utils/printSettings";
+import {
+  hydrateWrittenImagesForPdf,
+  mapNotesForPrint,
+} from "../tabRx/utils/tabRxExport";
 
 const PrintPreview = () => {
   const navigate = useNavigate();
@@ -28,7 +32,11 @@ const PrintPreview = () => {
   const [printBlob, setPrintBlob] = useState(null);
   const [pdfUrl, setPdfUrl] = useState(null);
   const { state } = useLocation();
-  const { patientDetails, fromTab } = state || {};
+  const { patientDetails, fromTab, printMode: statePrintMode } = state || {};
+  const previewPrintMode =
+    statePrintMode === "written" || statePrintMode === "digital"
+      ? statePrintMode
+      : "auto";
   const resolvedPatientInfo = useResolvedPatientInfo(patientDetails);
 
   const dispatch = useDispatch();
@@ -131,10 +139,25 @@ const PrintPreview = () => {
 
   const makePDFUrl = useCallback(async () => {
     try {
+      // Same Write Form mapping as printModule so digitized notes keep reviewed fields
+      // when typed notes are also present.
+      const mapOptions =
+        previewPrintMode === "auto" ? {} : { mode: previewPrintMode };
+      const mapped = await mapNotesForPrint(
+        consultantNotes,
+        "consultantNotes",
+        mapOptions
+      );
+      if (!mapped.length) {
+        setPdfUrl(null);
+        setPrintBlob(null);
+        return;
+      }
+      const data = await hydrateWrittenImagesForPdf(mapped);
       const blob = await pdf(
         <PDFGenerator
           settings={sanitizedWithFooterDimensions}
-          data={consultantNotes}
+          data={data}
           documentType="consultationNotes"
           patientData={resolvedPatientInfo}
           frequencyList={frequencyList}
@@ -145,13 +168,26 @@ const PrintPreview = () => {
     } catch (error) {
       console.error("Error generating PDF:", error);
     }
-  }, [consultantNotes, sanitizedWithFooterDimensions, frequencyList, timingList, patientDetails, resolvedPatientInfo]);
+  }, [
+    consultantNotes,
+    sanitizedWithFooterDimensions,
+    frequencyList,
+    timingList,
+    resolvedPatientInfo,
+    previewPrintMode,
+  ]);
 
   useEffect(() => {
     if (sanitizedWithFooterDimensions && consultantNotes.length > 0 && footerReady) {
       makePDFUrl();
     }
-  }, [sanitizedWithFooterDimensions, consultantNotes, makePDFUrl, footerReady]);
+  }, [
+    sanitizedWithFooterDimensions,
+    consultantNotes,
+    makePDFUrl,
+    footerReady,
+    previewPrintMode,
+  ]);
 
   const handleDrawerConfigureSettings = () => {
     navigate("/ipd/consultant-notes/configure-print-settings", {

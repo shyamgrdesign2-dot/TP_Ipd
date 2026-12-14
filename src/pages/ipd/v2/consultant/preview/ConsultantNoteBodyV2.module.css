@@ -1,0 +1,12 @@
+/* ConsultantNoteBodyV2: examination rows. Meds (Rx) and Lab Investigation are kit RxRows. */
+.examRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tesseract-space-2);
+  min-width: 0;
+}
+
+/* General Examination note in brackets after its finding: quieter than the finding. */
+.examNote {
+  color: var(--tesseract-fg-secondary) !important;
+}

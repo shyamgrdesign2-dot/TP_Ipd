@@ -3,6 +3,11 @@ import ApiConsultantNotes from "../../api/services/ipd/ApiConsultantNotes";
 import ApiOrderManagement from "../../api/services/ApiOrderManagement";
 import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
+import {
+  isGenxIntegratedIpdHospital,
+  mapCurrentMedicationToPrescription,
+} from "../../utils/utils";
+import { showZydusMedicineFrequency } from "../doctorsSlice";
 dayjs.extend(customParseFormat);
 
 const initialState = {
@@ -23,13 +28,218 @@ const initialState = {
   success: false,
 };
 
+const generateObjectIdLike = () => {
+  const timestampHex = Math.floor(Date.now() / 1000)
+    .toString(16)
+    .padStart(8, "0")
+    .slice(-8);
+  const randomHex = Array.from({ length: 16 }, () =>
+    Math.floor(Math.random() * 16).toString(16)
+  ).join("");
+
+  return `${timestampHex}${randomHex}`;
+};
+
+const getMedicationFrequencyId = (medication = {}) => {
+  const frequencyId =
+    medication?.genx_frequency_id ||
+    medication?.tmm_freq_type ||
+    medication?.frequencyId;
+  return frequencyId && String(frequencyId) !== "0" ? frequencyId : "";
+};
+
+const normalizeMedicationRow = (medication = {}, frequencyTitleById = {}) => {
+  const itemId =
+    medication?.genx_item_id || medication?.tmm_id || medication?.itemId;
+  const medicineName =
+    medication?.tmm_medicine_name ||
+    medication?.genx_item_name ||
+    medication?.name ||
+    "";
+  const genericName =
+    medication?.tmm_generic ||
+    medication?.genx_generic_profile?.genericName ||
+    medication?.unitPerDose ||
+    "";
+  const frequencyId = getMedicationFrequencyId(medication);
+  const isGenxMedicine = medication?.is_genx_medicine ?? Boolean(itemId);
+  // GenX rows only carry frequencyId; resolve its label from the GenX master.
+  const genxFrequencyFields =
+    isGenxMedicine && frequencyId
+      ? {
+          tmm_freq_type_name:
+            frequencyTitleById[String(frequencyId)] ||
+            medication?.frequencyName ||
+            medication?.tmm_freq_type_name ||
+            "",
+          tmf_block: 1,
+          tmf_block_val: frequencyId,
+        }
+      : {};
+  const duration =
+    medication?.tmm_days_duration_type || medication?.duration || "";
+  const notes = medication?.tmm_remarks || medication?.notes || "";
+
+  return {
+    ...medication,
+    is_genx_medicine: isGenxMedicine,
+    genx_item_id: medication?.genx_item_id || itemId,
+    genx_item_name: medication?.genx_item_name || medicineName,
+    tmm_id: medication?.tmm_id || itemId || 0,
+    tmm_medicine_name: medicineName,
+    tmm_generic: genericName,
+    tmm_freq_type: frequencyId || 0,
+    ...genxFrequencyFields,
+    genx_frequency_id: frequencyId || "",
+    tmm_days_duration_type: duration,
+    tmm_remarks: notes,
+    itemId: itemId ? String(itemId) : "",
+    frequencyId: frequencyId ? String(frequencyId) : "",
+    duration,
+    notes,
+  };
+};
+
+const normalizeLabInvestigationRow = (investigation = {}) => {
+  const serviceId =
+    investigation?.genx_service_master_id ||
+    investigation?.serviceId ||
+    investigation?.serviceMasterId ||
+    investigation?.service_master_id;
+  const serviceName =
+    investigation?.name ||
+    investigation?.genx_service_name ||
+    investigation?.investigation_name ||
+    "";
+  const serviceCode =
+    investigation?.service_code || investigation?.genx_service_code || "";
+  const notes = investigation?.notes || investigation?.note || "";
+
+  return {
+    ...investigation,
+    name: serviceName,
+    investigation_name: investigation?.investigation_name || serviceName,
+    notes,
+    note: investigation?.note || notes,
+    service_code: serviceCode,
+    genx_service_master_id: investigation?.genx_service_master_id || serviceId,
+    genx_service_code: investigation?.genx_service_code || serviceCode,
+    genx_service_name: investigation?.genx_service_name || serviceName,
+    is_genx_investigation:
+      investigation?.is_genx_investigation ?? Boolean(serviceId),
+    serviceId: investigation?.serviceId || (serviceId ? String(serviceId) : ""),
+  };
+};
+
+const isMeaningfulLabInvestigationRow = (investigation = {}) =>
+  [
+    investigation?.investigation_name,
+    investigation?.name,
+    investigation?.genx_service_name,
+    investigation?.service_code,
+    investigation?.genx_service_code,
+    investigation?.genx_service_master_id,
+    investigation?.serviceId,
+    investigation?.note,
+    investigation?.notes,
+  ].some((value) => String(value || "").trim());
+
+const normalizeConsultantNote = (note = {}, frequencyTitleById = {}) => {
+  const consultationNotes = note?.consultationNotes || {};
+  const hasServerId = Boolean(note?._id);
+  const savedMedication =
+    [consultationNotes?.medication, consultationNotes?.medications].find(
+      (items) => Array.isArray(items) && items.length > 0
+    ) || null;
+  const medication = (
+    savedMedication ||
+    mapCurrentMedicationToPrescription(
+      consultationNotes?.currentMedication ||
+        consultationNotes?.currentMedications ||
+        []
+    )
+  ).map((row) => normalizeMedicationRow(row, frequencyTitleById));
+  const labInvestigation = Array.isArray(consultationNotes?.labInvestigation)
+    ? consultationNotes.labInvestigation
+        .map(normalizeLabInvestigationRow)
+        .filter(isMeaningfulLabInvestigationRow)
+    : [];
+
+  return {
+    ...note,
+    _id: hasServerId ? note._id : generateObjectIdLike(),
+    isGeneratedConsultantNoteId: !hasServerId,
+    updates: Array.isArray(note?.updates) ? note.updates : [],
+    consultationNotes: {
+      clinicalAssessmentPlan: [],
+      vitals: {},
+      currentMedication: [],
+      examination: {},
+      fluidBalance: {},
+      additionalRemarks: [],
+      customModules: [],
+      ...consultationNotes,
+      medication,
+      labInvestigation,
+    },
+  };
+};
+
+// GenX frequency master is static per session; share one request across fetches.
+let genxFrequencyTitlesPromise = null;
+
+const getGenxFrequencyTitleById = (dispatch) => {
+  if (!genxFrequencyTitlesPromise) {
+    genxFrequencyTitlesPromise = dispatch(showZydusMedicineFrequency())
+      .unwrap()
+      .then((list) =>
+        (Array.isArray(list) ? list : []).reduce((titles, frequency) => {
+          const id = frequency?.genx_frequency_id ?? frequency?.tmf_id;
+          if (id !== undefined && id !== null && frequency?.tmf_title) {
+            titles[String(id)] = frequency.tmf_title;
+          }
+          return titles;
+        }, {})
+      )
+      .catch((error) => {
+        genxFrequencyTitlesPromise = null;
+        console.error("Failed to load GenX frequency master:", error);
+        return {};
+      });
+  }
+  return genxFrequencyTitlesPromise;
+};
+
+const hasMedicationFrequencyId = (note = {}) => {
+  const consultationNotes = note?.consultationNotes || {};
+  return [
+    consultationNotes?.medication,
+    consultationNotes?.medications,
+    consultationNotes?.currentMedication,
+    consultationNotes?.currentMedications,
+  ].some(
+    (items) =>
+      Array.isArray(items) &&
+      items.some((item) => Boolean(getMedicationFrequencyId(item)))
+  );
+};
+
 // Async thunks
 export const getConsultantNotes = createAsyncThunk(
   "consultantNotes/getConsultantNotes",
-  async (data, { rejectWithValue }) => {
+  async (data, { dispatch, rejectWithValue }) => {
     try {
       const result = await ApiConsultantNotes.getConsultantNotes(data);
-      const notes = Array.isArray(result) ? result : [];
+      const rawNotes = Array.isArray(result) ? result : [];
+      let notes = rawNotes;
+      if (isGenxIntegratedIpdHospital()) {
+        const frequencyTitleById = rawNotes.some(hasMedicationFrequencyId)
+          ? await getGenxFrequencyTitleById(dispatch)
+          : {};
+        notes = rawNotes.map((note) =>
+          normalizeConsultantNote(note, frequencyTitleById)
+        );
+      }
       const isFiltered = !!data.filterStartDate || !!data.filterEndDate;
       return { notes, isFiltered };
     } catch (error) {
@@ -63,6 +273,7 @@ export const placeZydusIpdOrderMedicineAndInvestigation = createAsyncThunk(
       patientId,
       admissionId,
       consultationId,
+      type,
       isCreated,
       medication,
       labInvestigation,
@@ -71,10 +282,11 @@ export const placeZydusIpdOrderMedicineAndInvestigation = createAsyncThunk(
   ) => {
     try {
       const result =
-        await ApiOrderManagement.zyIpdOrderMedicineAndInvestigation({
+        await ApiOrderManagement.genx2CpoeOrders({
           patientId,
           admissionId,
           consultationId,
+          type,
           isCreated,
           medication,
           labInvestigation,

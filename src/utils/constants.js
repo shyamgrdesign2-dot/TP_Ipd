@@ -16,6 +16,8 @@ export const PERSISTANT_STORAGE_KEY_AUTH_TOKEN =
   "persistant.storage.key.auth-token";
 export const PERSISTANT_STORAGE_KEY_ZYDUS_TOKEN =
   "persistant.storage.key.zydus-token";
+export const PERSISTANT_STORAGE_KEY_GENX_TOKEN =
+  "persistant.storage.key.genx-token";
 export const PERSISTANT_STORAGE_KEY_MEDECO_TOKEN =
   "persistant.storage.key.medeco-token";
 export const PERSISTANT_STORAGE_KEY_EXTRA = "persistant.storage.key.extra";
@@ -88,8 +90,8 @@ export const GB_PILLUP_MEDICINE = "pillup-medicine-switch";
 export const GB_APOLLO_DISABLE_FEATURE = "apollo-disable-feature";
 export const GB_IPD_DYNAMIC_DISCHARGE_HEADING = "ipd-dynamic-discharge-heading";
 export const GB_IPD_ENABLE_WARD_BED_MANAGEMENT = "ipd-enable-ward-management";
-export const GB_IPD_ENABLE_SNAP_RX = "ipd-enable-snap-rx";
-export const GB_IPD_ENABLE_VOICE_RX = "ipd-enable-voice-rx";
+export const GB_IPD_ENABLE_WRITE_NOTES = "ipd-enable-presco";
+export const GB_IPD_TESSERACT_UI = "ipd-tesseract-ui";
 export const GB_IPD_CERTIFICATE = "ipd-certificate";
 
 export const GYNAECOLOGY = "Gynaecology";
@@ -103,7 +105,7 @@ export const GB_CARE_PLAN = "care-plan-dropdown";
 export const GB_NEW_IPD = "new-ipd";
 export const GB_NEW_IPD_HOS_BUSINESS_ID = "new-ipd-hos-business-id";
 export const GB_NEW_IPD_ZYDUS = "new-ipd-zydus";
-export const GB_ZYDUS_ACCOUNT_USERS = "zydus-account-users";
+export const GB_CMS_CARETEAM = "cms-careteam";
 
 export const FREE = "FREE";
 export const TRIAL = "TRIAL";
@@ -442,7 +444,15 @@ export const CUSTOM_CANVAS_DOCTORS_USER_ID = [
   524,25734
 ];
 
+/**
+ * Logged-in user ids that see the IPD NHCX nav item.
+ * Same allowlist also enables the In-Patients "Discharge Patient" action
+ * (isolated override; all other users keep the CTA hidden).
+ */
+export const NHCX_NAV_USER_IDS = [790];
+
 // Set when the portal is embedded in the Kea receptionist dashboard iframe
 // (entry URL carries `receptionist=dashboard`). Latched in sessionStorage
 // because the query string does not survive in-app navigation.
 export const RECEPTIONIST_DASHBOARD_MODE = "receptionist_dashboard_mode";
+export const RECEPTIONIST_DASHBOARD_DOCTORS = "receptionist_dashboard_doctors";

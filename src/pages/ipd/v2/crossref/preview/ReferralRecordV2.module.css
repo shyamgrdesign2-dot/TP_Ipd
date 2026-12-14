@@ -1,0 +1,82 @@
+/* ReferralRecordV2: one typed cross referral. Tokens only, no shadows, no inner boxes
+   (SPEC.md 3). Classed span / p elements carry `!important` colours (legacy global rule). */
+
+.card {
+  min-width: 0;
+}
+
+/* Person value: name (value style) with the speciality as a quieter second line. */
+.person {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--tesseract-space-0-5);
+  min-width: 0;
+}
+
+.personName {
+  font-size: var(--v2-value-size);
+  line-height: var(--v2-value-lh);
+  color: var(--v2-fg-value) !important;
+  overflow-wrap: anywhere;
+}
+
+/* One size for every value line; the speciality is quieter by colour only. */
+.personRole {
+  font-size: var(--v2-value-size);
+  line-height: var(--v2-value-lh);
+  color: var(--v2-fg-meta) !important;
+  overflow-wrap: anywhere;
+}
+
+/* Relatives informed: one clinical sentence, values at medium weight (never bold). */
+.sentence {
+  margin: 0;
+  font-size: var(--v2-body-size);
+  line-height: var(--v2-body-lh);
+  color: var(--v2-fg-body) !important;
+  overflow-wrap: anywhere;
+}
+
+.strong {
+  font-weight: var(--tesseract-weight-regular);
+  color: var(--v2-fg-value);
+}
+
+/* Awaiting consultant notes: a quiet status line, not a box. */
+.awaiting {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--tesseract-space-2);
+  margin: 0;
+  font-size: var(--v2-value-size);
+  line-height: var(--v2-value-lh);
+  color: var(--v2-fg-meta) !important;
+  overflow-wrap: anywhere;
+}
+
+.awaitingIcon {
+  display: inline-flex;
+  flex-shrink: 0;
+  padding-top: var(--tesseract-space-0-5);
+  color: var(--tesseract-warning-600) !important;
+}
+
+/* "Add Consultant Notes": a left-aligned outline CTA under the notes. */
+.cta {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+/* Consultant Notes section: its Edit / Cancel sit at the right end of the section tag row (the tag
+   itself is a 24px pill; the 32px actions are centred on it and never cover the content below). */
+.response {
+  position: relative;
+}
+
+.responseActions {
+  position: absolute;
+  top: calc(-1 * var(--tesseract-space-1));
+  right: 0;
+  display: inline-flex;
+}

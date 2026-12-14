@@ -2,7 +2,7 @@ import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import ApiLabResults from "../../api/services/ipd/ApiLabResults";
 import { ictAuthToken } from "../appointmentsSlice";
 import { PERSISTANT_STORAGE_KEY_ZYDUS_TOKEN } from "../../utils/constants";
-import { isZydus } from "../../utils/utils";
+import { isGenxIntegratedIpdHospital } from "../../utils/utils";
 import moment from "moment";
 
 export const getPathologyResults = createAsyncThunk(
@@ -10,7 +10,7 @@ export const getPathologyResults = createAsyncThunk(
   async (data, { dispatch }) => {
     try {
       let result = {};
-      const apiMethod = isZydus()
+      const apiMethod = isGenxIntegratedIpdHospital()
         ? ApiLabResults.getZydusLabResults
         : ApiLabResults.getPathologyResults;
 
@@ -79,7 +79,7 @@ export const getScanResults = createAsyncThunk(
   async (data) => {
     try {
       let result = {};
-      const apiMethod = isZydus()
+      const apiMethod = isGenxIntegratedIpdHospital()
         ? ApiLabResults.getZydusRadiologyOrders
         : ApiLabResults.getScanResults;
 
@@ -592,7 +592,7 @@ const labResultsSlice = createSlice({
       .addCase(getScanResults.fulfilled, (state, action) => {
         state.scanLoading = false;
 
-        state.scanResults = isZydus()
+        state.scanResults = isGenxIntegratedIpdHospital()
           ? mapZydusScanResults(action.payload?.data, action.meta.arg?.um_id)
           : mapDefaultScanResults(action.payload);
       })

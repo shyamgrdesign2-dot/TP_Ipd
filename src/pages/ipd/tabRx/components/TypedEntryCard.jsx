@@ -9,6 +9,7 @@ import "@dhspl-tatvacare/tesseract-ui/styles.css";
 import TabRxAuthorStrip from "./TabRxAuthorStrip";
 import PeriodTitle from "./PeriodTitle";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "./TpMenu";
+import DismissOnClickTooltip from "./DismissOnClickTooltip";
 import toast from "./tabRxToast";
 import "./TabRxEntryCard.scss";
 import "./TabRxCardFooter.scss";
@@ -102,7 +103,11 @@ const TypedEntryCard = ({
               )
             )}
             {onPrint && (
-              <Tooltip content="Print" side={tipSide}>
+              <DismissOnClickTooltip
+                content="Print"
+                side={tipSide}
+                disabled={busy}
+              >
                 <Button
                   variant="tonal"
                   theme="primary"
@@ -111,9 +116,11 @@ const TypedEntryCard = ({
                   loading={busy}
                   disabled={busy}
                   icon={<TPLibraryIcon name="printer" variant="bulk" size={18} />}
-                  onClick={() => run(onPrint, "Could not open the print view. Try again.")}
+                  onClick={() =>
+                    run(onPrint, "Could not open the print view. Try again.")
+                  }
                 />
-              </Tooltip>
+              </DismissOnClickTooltip>
             )}
             {onDownload && downloadInline && (
               <Tooltip content="Download PDF" side={tipSide}>
@@ -155,13 +162,12 @@ const TypedEntryCard = ({
     </>
   );
 
-  // Timeline cards: sticky action bar at the bottom, the main action labelled on
-  // the left ("Edit typed", or the lock reason), Print and More as icons on the right.
+  // Timeline footer: Edit + Print outside; Download in More.
   const footerBar = (
     <div className="tabrx-card__actionbar">
-      <div className="tabrx-card__actionbar-main">
+      <div className="tabrx-card__actionbar-icons">
         {onEdit ? (
-          <Tooltip content="Edit typed" side="top">
+          <Tooltip content={editLabel || "Edit"} side="top">
             <Button
               variant="tonal"
               theme="primary"
@@ -187,10 +193,8 @@ const TypedEntryCard = ({
             </Tooltip>
           )
         )}
-      </div>
-      <div className="tabrx-card__actionbar-icons">
         {onPrint && (
-          <Tooltip content="Print" side="top">
+          <DismissOnClickTooltip content="Print" side="top" disabled={busy}>
             <Button
               variant="tonal"
               theme="primary"
@@ -199,9 +203,11 @@ const TypedEntryCard = ({
               loading={busy}
               disabled={busy}
               icon={<TPLibraryIcon name="printer" variant="bulk" size={18} />}
-              onClick={() => run(onPrint, "Could not open the print view. Try again.")}
+              onClick={() =>
+                run(onPrint, "Could not open the print view. Try again.")
+              }
             />
-          </Tooltip>
+          </DismissOnClickTooltip>
         )}
         {onDownload && (
           <Menu>
@@ -212,12 +218,24 @@ const TypedEntryCard = ({
                   theme="primary"
                   size={size}
                   aria-label="More actions"
-                  icon={<TPLibraryIcon name="3-dots-more" corner="straight" variant="bold" size={18} />}
+                  icon={
+                    <TPLibraryIcon
+                      name="3-dots-more"
+                      corner="straight"
+                      variant="bold"
+                      size={18}
+                    />
+                  }
                 />
               </MenuTrigger>
             </Tooltip>
             <MenuContent side="top" align="end">
-              <MenuItem disabled={busy} onSelect={() => run(onDownload, "Could not create the PDF. Try again.")}>
+              <MenuItem
+                disabled={busy}
+                onSelect={() =>
+                  run(onDownload, "Could not create the PDF. Try again.")
+                }
+              >
                 Download PDF
               </MenuItem>
             </MenuContent>

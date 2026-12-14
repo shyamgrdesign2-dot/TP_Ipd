@@ -1,11 +1,7 @@
 import React from "react";
-import { useSelector, useDispatch } from "react-redux";
 import { Card, Tabs, Typography, Space } from "antd";
 import "./styles.scss";
-import {
-  setActiveTab,
-  selectActiveTab,
-} from "../../../redux/ipd/labResultsSlice";
+import useLabResultsController from "./useLabResultsController";
 import ScanResults from "./ScanResults";
 import Pathologyresults from "./PathologyResults";
 import { defaultIcons } from "../../../assets/images/labResultsIcons";
@@ -14,15 +10,14 @@ const { TabPane } = Tabs;
 const { Text } = Typography;
 
 const LabResults = () => {
-  const activeTab = useSelector(selectActiveTab);
-  const dispatch = useDispatch();
+  const { activeTab, onTabChange } = useLabResultsController();
 
   return (
     <div className="lab-results-container">
       <Card className="lab-results-card">
         <Tabs
           activeKey={activeTab}
-          onChange={(key) => dispatch(setActiveTab(key))}
+          onChange={onTabChange}
           className="lab-results-tabs"
         >
           <TabPane

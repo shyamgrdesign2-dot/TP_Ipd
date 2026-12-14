@@ -61,11 +61,22 @@
     overflow: hidden;
   }
 
-  .tabrx-author__name {
+  .tabrx-author__name-block {
     min-width: 0;
+  }
+
+  .tabrx-author__name {
+    // Let the flex footer give the name remaining space (global author strip
+    // still caps at 160px; that was truncating doctors on tablet cards).
+    min-width: 0;
+    max-width: none;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .tabrx-author__role {
+    max-width: 100%;
   }
 }
 
@@ -81,5 +92,25 @@
     display: flex;
     align-items: center;
     gap: 8px;
+  }
+}
+
+// Header-mode cards (non-footer): on narrow viewports Print / Repeat can still
+// collapse into More via these helpers (footer timeline cards keep Edit+Print out).
+.tabrx-card__menu-item--narrow-only {
+  display: none !important;
+}
+
+@media (max-width: 900px) {
+  .tabrx-card__icon--collapse-on-narrow {
+    display: none !important;
+  }
+
+  .tabrx-card__menu-item--narrow-only {
+    display: flex !important;
+  }
+
+  .tp-menu__divider.tabrx-card__menu-item--narrow-only {
+    display: block !important;
   }
 }
