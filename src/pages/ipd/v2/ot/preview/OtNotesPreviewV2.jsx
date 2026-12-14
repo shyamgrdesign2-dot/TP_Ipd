@@ -350,13 +350,16 @@ export default function OtNotesPreviewV2({ lockedBanner, toolbar }) {
           <EmptyState title={EMPTY_TEXT} icon={RECORD_ICON} />
         ) : (
           <div className={styles.days}>
-            {days.map(({ day, records }) => (
+            {days.map(({ day, records }, dayIndex) => (
               <DayGroup
                 key={day}
                 title={dayTitle(day)}
                 count={records.length}
                 noun={["OT note", "OT notes"]}
                 icon="calendar"
+                timeline
+                collapsible
+                defaultCollapsed={dayIndex > 0}
                 countIcon="note-2"
               >
                 <CardRail className={styles.cards} label={`${dayTitle(day)} OT notes`}>

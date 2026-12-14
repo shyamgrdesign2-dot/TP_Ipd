@@ -298,7 +298,7 @@
    "Label: ( ) Present ( ) Absent" on one line with its notes editor at full width below. */
 .shell :global(.examinations-parent-container) {
   display: grid !important;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)) !important;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)) !important;
   gap: var(--tesseract-space-4) var(--tesseract-space-4) !important;
   align-items: start !important;
   width: 100% !important;

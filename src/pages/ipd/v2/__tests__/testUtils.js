@@ -10,7 +10,6 @@
  *     state: { patientDetails },            // location.state (legacy screens read it)
  *     preloadedState: { progressNotes: {...} },   // redux state slices (plain objects)
  *     features: { "ipd-enable-presco": true },    // GrowthBook features that are ON
- *     ipdUi: "v2",                           // localStorage "ipd-ui" for the test
  *   });
  *
  * Remote shared_ui components (createRemoteComponent) cannot load under Jest. Mock the module at
@@ -104,16 +103,10 @@ export function AllProviders({ children, route = "/ipd/patient-details", state, 
  */
 export function renderV2(
   ui,
-  { route, state, preloadedState, reducers, store, features, ipdUi, mediaMatches = false, ...options } = {},
+  { route, state, preloadedState, reducers, store, features, mediaMatches = false, ...options } = {},
 ) {
   installMatchMedia(mediaMatches);
   installResizeObserver();
-  try {
-    if (ipdUi) window.localStorage.setItem("ipd-ui", ipdUi);
-    else window.localStorage.removeItem("ipd-ui");
-  } catch {
-    /* ignore */
-  }
   const theStore = store || makeStore(preloadedState, reducers);
   const growthbook = makeGrowthBook(features);
   const view = render(ui, {

@@ -180,13 +180,16 @@ export default function CrossReferralPreviewV2({ lockedBanner, lockState, toolba
           />
         ) : (
           <div className={styles.days}>
-            {days.map(({ key, items }) => (
+            {days.map(({ key, items }, dayIndex) => (
               <DayGroup
                 key={key}
                 title={dayTitle(key)}
                 count={items.length}
                 noun={["referral", "referrals"]}
                 icon="calendar"
+                timeline
+                collapsible
+                defaultCollapsed={dayIndex > 0}
                 countIcon="note-2"
                 headerEnd={<DayActions groupKey={key} items={items} controller={controller} />}
               >

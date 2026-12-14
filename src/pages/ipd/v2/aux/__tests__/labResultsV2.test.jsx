@@ -38,7 +38,6 @@ import ApiLabResults from "../../../../../api/services/ipd/ApiLabResults";
 import { saveAs } from "file-saver";
 import { base64ToPdfBlob, buildLabReportBase64 } from "../../../labResults/labReportPdf";
 import LabResultsV2 from "../LabResultsV2";
-import GenxLabResults from "../../../labResults/GenxLabResults";
 /* eslint-enable import/first */
 
 const PATIENT = { patientDetails: { mrno: "UH-1001" } };
@@ -127,10 +126,4 @@ describe("LabResultsV2", () => {
     expect(await screen.findByText("Complete Blood Count")).toBeInTheDocument();
   });
 
-  test("legacy view makes the same request through the shared controller", async () => {
-    ApiLabResults.getGenx2LabResults.mockResolvedValueOnce(page0);
-    renderV2(<GenxLabResults />, { state: PATIENT });
-    expect((await screen.findAllByText("Complete Blood Count")).length).toBeGreaterThan(0);
-    expect(ApiLabResults.getGenx2LabResults).toHaveBeenCalledWith({ uhid: "UH-1001", page: 0 });
-  });
 });

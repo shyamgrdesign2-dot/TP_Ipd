@@ -640,7 +640,7 @@ describe("AssessmentDigitalPreviewV2", () => {
   });
 
   test("nothing digitized: renders nothing (as legacy)", () => {
-    const { container } = renderV2(<AssessmentDigitalPreviewV2 data={{}} />, { ipdUi: "v2" });
+    const { container } = renderV2(<AssessmentDigitalPreviewV2 data={{}} />);
     expect(container.querySelector('[data-part="digital-assessment"]')).toBeNull();
   });
 });
@@ -671,19 +671,13 @@ describe("assessment preview model", () => {
   });
 });
 
-/* ---- Legacy switch point (tabRx/components/AssessmentDigitalPreview.jsx) ------------------- */
-describe("AssessmentDigitalPreview switch", () => {
+/* ---- tabRx/components/AssessmentDigitalPreview.jsx: v2 only (owner, 14-Dec-2026) ------------ */
+describe("AssessmentDigitalPreview", () => {
   const AssessmentDigitalPreview = require("../../../../tabRx/components/AssessmentDigitalPreview").default;
   const DATA = { functionalAssessment: { bedActivity: "Independent" } };
 
-  test("flag off: the legacy markup (unchanged run-on rows)", () => {
-    const { container } = renderV2(<AssessmentDigitalPreview data={DATA} />, { ipdUi: "legacy" });
-    expect(container.querySelector(".assessment-digital-preview")).toBeTruthy();
-    expect(container.querySelector('[data-ipd-v2="assessment-digital"]')).toBeNull();
-  });
-
-  test("flag on: the v2 rebuild", async () => {
-    const { container } = renderV2(<AssessmentDigitalPreview data={DATA} />, { ipdUi: "v2" });
+  test("always renders the v2 rebuild", async () => {
+    const { container } = renderV2(<AssessmentDigitalPreview data={DATA} />);
     expect(await screen.findByText("Independent", undefined, { timeout: 10000 })).toBeInTheDocument();
     expect(container.querySelector('[data-ipd-v2="assessment-digital"]')).toBeTruthy();
     expect(container.querySelector(".assessment-digital-preview")).toBeNull();

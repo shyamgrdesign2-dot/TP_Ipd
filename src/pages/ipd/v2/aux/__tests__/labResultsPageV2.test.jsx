@@ -42,7 +42,6 @@ import labResultsReducer from "../../../../../redux/ipd/labResultsSlice";
 import LabResultsPageV2 from "../LabResultsPageV2";
 import PathologyResultsV2, { ReferenceRangeContent, rangeText, toFilterRange } from "../PathologyResultsV2";
 import ScanResultsV2 from "../ScanResultsV2";
-import Pathologyresults from "../../../labResults/PathologyResults";
 /* eslint-enable import/first */
 
 const ROUTE_STATE = { patientDetails: { details: { id: "P1" }, admissionId: "A1", mrno: "M1" } };
@@ -139,30 +138,6 @@ describe("PathologyResultsV2", () => {
     fireEvent.click(toggle);
     expect(store.getState().labResults.expandedCategories).toContain("2");
     expect(await screen.findByText("Creatinine")).toBeInTheDocument();
-  });
-
-  test("selection rules and Add to Discharge Summary send the same payload as legacy", async () => {
-    const v2 = renderWith(<PathologyResultsV2 />);
-    // Selecting the last unselected test of a category also selects the category (legacy rule).
-    fireEvent.click(await screen.findByRole("checkbox", { name: "Select WBC" }));
-    expect(v2.store.getState().labResults.selectedTests).toEqual(["1-1-1", "1-1-2"]);
-    expect(v2.store.getState().labResults.selectedCategories).toEqual(["1"]);
-    // The toolbar keeps the legacy wrapper class and gets the v2 fixed dock (legacy placement).
-    const dock = v2.container.querySelector("[data-v2-toolbar-dock]");
-    expect(dock).toHaveClass("ipd-toolbar-lab-results");
-    expect(dock).toContainElement(screen.getByRole("button", { name: /Add to Discharge Summary/ }));
-    fireEvent.click(screen.getByRole("button", { name: /Add to Discharge Summary/ }));
-    await waitFor(() => expect(ApiLabResults.updatePathologyResults).toHaveBeenCalledTimes(1));
-    const v2Args = ApiLabResults.updatePathologyResults.mock.calls[0][0];
-    v2.unmount();
-
-    ApiLabResults.updatePathologyResults.mockClear();
-    const legacy = renderWith(<Pathologyresults />, { selectedTests: ["1-1-1", "1-1-2"], selectedCategories: ["1"] });
-    fireEvent.click(await screen.findByText("Add to Discharge Summary"));
-    await waitFor(() => expect(ApiLabResults.updatePathologyResults).toHaveBeenCalledTimes(1));
-    expect(ApiLabResults.updatePathologyResults.mock.calls[0][0]).toEqual(v2Args);
-    expect(v2Args).toMatchObject({ patientId: "P1", admissionId: "A1" });
-    legacy.unmount();
   });
 
   test("select all follows the legacy toggle (indeterminate becomes all)", async () => {

@@ -14,7 +14,6 @@ import fs from "fs";
 import path from "path";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import OtNotesEditorV2, { BACK_DIALOG, patientLineOf } from "../OtNotesEditorV2";
-import OtNotes from "../../../../otNotes/OtNotes";
 import { ALL_OT_EDITOR_ICON_NAMES } from "../otEditorIcons";
 import { dateToLegacyPick, parseSurgeryDate, parseSurgeryTime, pickedTimeOnBase, timeToLegacyPick } from "../otEditorFormat";
 import { getOtAutoFillTitle } from "../../../../otNotes/otNotesHelpers";
@@ -310,7 +309,7 @@ const baseState = (over = {}, root = {}) => ({
 const routeState = (over = {}) => ({ patientDetails, patient_data, fromTab: "inpatients", isEditable: true, activeOtNoteId: "OT-7", ...over });
 
 const renderEditor = (ui = <OtNotesEditorV2 />, { state = routeState(), preloadedState = baseState() } = {}) =>
-  renderV2(ui, { route: "/ipd/patient-details/ot-notes", state, preloadedState, ipdUi: "v2" });
+  renderV2(ui, { route: "/ipd/patient-details/ot-notes", state, preloadedState });
 
 const sectionIds = (container) => Array.from(container.querySelectorAll("[data-ot-section]")).map((n) => n.getAttribute("data-ot-section"));
 
@@ -601,58 +600,6 @@ describe("save", () => {
     expect(screen.queryByText(/Required to save/)).not.toBeInTheDocument();
   });
 
-  test("payload identity: v2 Save sends exactly what the legacy Save sends", async () => {
-    const legacy = renderEditor(<OtNotes />);
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "legacy Save" }));
-    });
-    await waitFor(() => expect(updateOtNotesData).toHaveBeenCalledTimes(1));
-    const legacyArgs = updateOtNotesData.mock.calls[0][0];
-    const legacyNav = mockNavigate.mock.calls[0];
-    legacy.unmount();
-    [updateOtNotesData, getOtNotesData, mockNavigate].forEach((fn) => fn.mockClear());
-
-    renderEditor();
-    const save = screen.getByRole("button", { name: "Save" });
-    expect(save).not.toBeDisabled();
-    await act(async () => {
-      fireEvent.click(save);
-    });
-    await waitFor(() => expect(updateOtNotesData).toHaveBeenCalledTimes(1));
-    const v2Args = updateOtNotesData.mock.calls[0][0];
-
-    // filledDate / filledAtTime start at `new Date()` on each mount: same shape, compared apart.
-    expect(v2Args.data.date).toBeInstanceOf(Date);
-    expect(Math.abs(v2Args.data.time - legacyArgs.data.time)).toBeLessThan(60000);
-    expect(stripClock(v2Args)).toEqual(stripClock(legacyArgs));
-    expect(stripClock(v2Args)).toEqual({
-      patientId: "PAT-1",
-      admissionId: "ADM-1",
-      _id: "OT-7",
-      data: {
-        surgeryDetails: { ...completeOtState().surgeryDetails },
-        surgeryTeam: { ...completeOtState().surgeryTeam },
-        operativeNotes: { operativeFindings: richText("Inflamed appendix") },
-        intraOperativeNotes: {
-          complicationsSeverity: [],
-          specimensSent: richText("Appendix"),
-          implantsUsed: [],
-          estimatedBloodLoss: 50,
-          swabCount: 4,
-          fluidCount: 0,
-          sutureType: null,
-        },
-        postOperativeNotes: { postOpDestination: "Ward A", additionalInstructions: richText("NPO 6 hours") },
-        customModules: [],
-      },
-    });
-    expect(getOtNotesData).toHaveBeenCalledWith({ patientId: "PAT-1", admissionId: "ADM-1", _id: "OT-7" });
-    expect(mockNavigate.mock.calls[0]).toEqual(legacyNav);
-    expect(mockNavigate).toHaveBeenCalledWith("/ipd/patient-details", {
-      state: { isEditable: false, patient_data, patientDetails, fromTab: "inpatients", activeTab: "otNotes" },
-      replace: true,
-    });
-  });
 });
 
 /* ---- Keyboard, helpers, icons ------------------------------------------------------------- */

@@ -94,7 +94,7 @@ test("send for approval: the v2 drawer submits exactly the legacy payload", asyn
   legacy.unmount();
 
   const v2Submit = jest.fn();
-  renderV2(<DischargeConfirmationModal {...approvalProps(v2Submit)} />, { route: WORKSPACE, ipdUi: "v2" });
+  renderV2(<DischargeConfirmationModal {...approvalProps(v2Submit)} />, { route: WORKSPACE });
   await screen.findByRole("heading", { name: "Add Discharge Details" });
   // The lazy v2 chunk mounts outside act, so wait for its mount effects (props -> form state).
   await waitFor(() => expect(screen.getAllByText("LAMA").length).toBeGreaterThan(0));
@@ -122,7 +122,7 @@ test("mark discharged: missing reason raises the legacy toast and does not submi
       dischargeSummaryType="Normal"
       apiToCall="markPatientAsDischarged"
     />,
-    { route: WORKSPACE, ipdUi: "v2" },
+    { route: WORKSPACE },
   );
   await flush();
   fireEvent.click(screen.getByRole("button", { name: "Discharge" }));
@@ -133,7 +133,7 @@ test("mark discharged: missing reason raises the legacy toast and does not submi
 test("drawer fields per flow: labels, required marks, planning fields gate", async () => {
   renderV2(
     <DischargeConfirmationDrawerV2 open closeClick={jest.fn()} submitClick={jest.fn()} apiToCall="markIntimationDischarge" />,
-    { route: WORKSPACE, ipdUi: "v2" },
+    { route: WORKSPACE },
   );
   await flush();
   expect(screen.getByRole("heading", { name: "Add Intimate Discharge Details" })).toBeInTheDocument();
@@ -148,7 +148,7 @@ test("drawer fields per flow: labels, required marks, planning fields gate", asy
 test("send for approval shows every legacy field", async () => {
   renderV2(
     <DischargeConfirmationDrawerV2 open closeClick={jest.fn()} submitClick={jest.fn()} apiToCall="sendForDischargeApproval" />,
-    { route: WORKSPACE, ipdUi: "v2" },
+    { route: WORKSPACE },
   );
   await flush();
   ["Discharge Date", "Discharge Time", "Discharge Summary Type", "Reason for Discharge", "Discharge Priority", "Additional Remarks"].forEach(
@@ -162,7 +162,7 @@ test("the forwarded ref exposes the legacy clearFormData", async () => {
   const ref = createRef();
   renderV2(
     <DischargeConfirmationDrawerV2 ref={ref} open closeClick={jest.fn()} submitClick={jest.fn()} apiToCall="initiateDischarge" />,
-    { route: WORKSPACE, ipdUi: "v2" },
+    { route: WORKSPACE },
   );
   await flush();
   expect(typeof ref.current.clearFormData).toBe("function");
@@ -213,7 +213,7 @@ test("popup: legacy copy, go back cancels once, confirm only confirms", async ()
   const onConfirm = jest.fn();
   renderV2(
     <DischargeConfirmationPopupV2 isModalOpen apiToCall="markPatientAsDischarged" onCancel={onCancel} onConfirm={onConfirm} />,
-    { route: WORKSPACE, ipdUi: "v2" },
+    { route: WORKSPACE },
   );
   const copy = getDischargeConfirmationCopy("markPatientAsDischarged");
   expect(screen.getByText(copy.confirmTitle)).toBeInTheDocument();
@@ -229,7 +229,7 @@ test("popup: go back does nothing while the confirm is loading", () => {
   const onCancel = jest.fn();
   renderV2(
     <DischargeConfirmationPopupV2 isModalOpen isConfirmLoading apiToCall="initiateDischarge" onCancel={onCancel} onConfirm={jest.fn()} />,
-    { route: WORKSPACE, ipdUi: "v2" },
+    { route: WORKSPACE },
   );
   fireEvent.click(screen.getByRole("button", { name: GO_BACK_LABEL }));
   expect(onCancel).not.toHaveBeenCalled();
@@ -239,7 +239,7 @@ test("popup: the close cross cancels once, also while loading (legacy CommonModa
   const onCancel = jest.fn();
   renderV2(
     <DischargeConfirmationPopupV2 isModalOpen isConfirmLoading apiToCall="initiateDischarge" onCancel={onCancel} onConfirm={jest.fn()} />,
-    { route: WORKSPACE, ipdUi: "v2" },
+    { route: WORKSPACE },
   );
   fireEvent.click(screen.getByRole("button", { name: "Close" }));
   expect(onCancel).toHaveBeenCalledTimes(1);
@@ -258,11 +258,11 @@ test("popup copy per apiToCall is the legacy text", () => {
 
 test("switch: v2 popup in the patient workspace, legacy popup on the InPatients list", async () => {
   const props = { isModalOpen: true, apiToCall: "sendForDischargeApproval", onCancel: jest.fn(), onConfirm: jest.fn() };
-  const v2 = renderV2(<DischargeConfirmationPopup {...props} />, { route: WORKSPACE, ipdUi: "v2" });
+  const v2 = renderV2(<DischargeConfirmationPopup {...props} />, { route: WORKSPACE });
   await waitFor(() => expect(document.querySelector('[data-ipd-v2="discharge-confirmation-popup"]')).toBeTruthy());
   v2.unmount();
 
-  renderV2(<DischargeConfirmationPopup {...props} />, { route: "/ipd/inPatients", ipdUi: "v2" });
+  renderV2(<DischargeConfirmationPopup {...props} />, { route: "/ipd/inPatients" });
   await flush();
   expect(screen.getByText("Confirm Send Summary for Approval")).toBeInTheDocument();
   expect(document.querySelector('[data-ipd-v2="discharge-confirmation-popup"]')).toBeNull();
@@ -275,13 +275,13 @@ test("switch: v2 popup in the patient workspace, legacy popup on the InPatients 
 test("version viewer: legacy title, loading, pages at the legacy width, close calls onClose", async () => {
   const onClose = jest.fn();
   mockVersionController = { pdfUrl: null, numPages: 0, setNumPages: jest.fn() };
-  const first = renderV2(<DischargeVersionPdfModalV2 open onClose={onClose} loading />, { ipdUi: "v2" });
+  const first = renderV2(<DischargeVersionPdfModalV2 open onClose={onClose} loading />);
   expect(screen.getByRole("heading", { name: VERSION_TITLE })).toBeInTheDocument();
   expect(screen.getAllByText("Loading PDF...").length).toBeGreaterThan(0);
   first.unmount();
 
   mockVersionController = { pdfUrl: "blob:v", numPages: 2, setNumPages: jest.fn() };
-  renderV2(<DischargeVersionPdfModalV2 open onClose={onClose} />, { ipdUi: "v2" });
+  renderV2(<DischargeVersionPdfModalV2 open onClose={onClose} />);
   const pages = screen.getAllByTestId("pdf-page");
   expect(pages.map((p) => p.getAttribute("data-page"))).toEqual(["1", "2"]);
   expect(pages[0].getAttribute("data-width")).toBe("820");

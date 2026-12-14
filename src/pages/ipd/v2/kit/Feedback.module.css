@@ -14,6 +14,42 @@
   color: var(--v2-fg-meta) !important;
 }
 
+/* Empty states (owner, 14-Dec-2026): the description reads as one or two lines, not three. It
+   gets a wider measure, the legacy "such as" line break is dropped (the parts flow as one
+   sentence) and the lines are balanced; the icon sits in a soft violet disc with breathing room. */
+.empty p:nth-of-type(2) {
+  max-width: min(100%, 560px);
+  text-wrap: balance;
+}
+
+.empty p:nth-of-type(2) br {
+  display: none;
+}
+
+.empty p:nth-of-type(2) > span ~ span::before {
+  content: " ";
+}
+
+.empty [role="status"] > div[aria-hidden="true"]:first-child {
+  margin-bottom: var(--tesseract-space-1);
+  background: var(--tesseract-violet-50) !important;
+  color: var(--tesseract-violet-500) !important;
+}
+
+.empty [role="status"] > div[aria-hidden="true"]:first-child [data-tp-icon] {
+  color: var(--tesseract-violet-500) !important;
+}
+
+.empty [role="status"] > p:nth-of-type(1) {
+  margin-bottom: 0;
+}
+
+/* The DS Empty caps itself at 380px; widen it so the description fits on one or two lines. */
+.empty [role="status"] {
+  max-width: min(100%, 600px) !important;
+  width: auto !important;
+}
+
 .skeleton {
   display: flex;
   flex-direction: column;

@@ -41,6 +41,7 @@ import {
   vitalFacts,
 } from "./progressDisplay";
 import styles from "./ProgressNotesPreviewV2.module.css";
+import { HW_ICONS } from "../../handwritten/handwrittenIcons";
 
 const EXAMINATION_SECTION = IPD.DEFAULT_PROGRESS_NOTES_FORM_STRUCTURE[3];
 
@@ -97,6 +98,8 @@ function ExaminationSection({ examination }) {
   );
 }
 
+
+const PERIOD_ICONS = { Morning: HW_ICONS.morning, Afternoon: HW_ICONS.afternoon, Evening: HW_ICONS.evening, Night: HW_ICONS.night };
 export default function TypedProgressCard({ item, gate, onEdit, onPrint, onDownload }) {
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
@@ -157,7 +160,7 @@ export default function TypedProgressCard({ item, gate, onEdit, onPrint, onDownl
 
   return (
     <PreviewCard
-      icon={V2_ICONS.progress}
+      icon={PERIOD_ICONS[period] || V2_ICONS.progress}
       title={
         timestampSource ? (
           <span className={cardStyles.periodTitle}>

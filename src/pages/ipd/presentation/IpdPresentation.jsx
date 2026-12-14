@@ -14,7 +14,6 @@ import geometryStyles from "./IpdGeometry.module.scss";
 import contrastStyles from "./IpdContrast.module.scss";
 import railStyles from "./IpdResponsiveRails.module.scss";
 import installIpdScrollEdges from "./ipdScrollEdges";
-import { useIpdUiQueryParam } from "../v2/kit/useIpdUiV2";
 import readOnlyStyles from "./IpdReadOnly.module.scss";
 import filledByStyles from "./IpdFilledBy.module.scss";
 
@@ -23,10 +22,8 @@ import filledByStyles from "./IpdFilledBy.module.scss";
 // must retain their existing styles when the user leaves IPD.
 export default function IpdPresentation({ children }) {
   const hostRef = useRef(null);
-  const { pathname, search } = useLocation();
+  const { pathname } = useLocation();
   const isIpd = pathname === "/ipd" || pathname.startsWith("/ipd/");
-  // ?ipdUi=v2|legacy on any IPD route persists the IPD UI choice (docs/ipd-v2/SPEC.md).
-  useIpdUiQueryParam(isIpd ? search : "");
   useEffect(() => (isIpd ? installIpdScrollEdges(hostRef.current) : undefined), [isIpd]);
   if (!isIpd) return children;
   return (

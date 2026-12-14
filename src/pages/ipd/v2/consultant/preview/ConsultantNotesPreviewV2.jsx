@@ -226,6 +226,7 @@ function recordCards({ recordKey, items, controller }) {
       key={recordKey}
       title={title}
       icon={PERIOD_ICONS[period] || RECORD_ICON}
+      period={period || undefined}
       headerEnd={<RecordActions actions={actions} extra={<SourceTag />} />}
       metaInFooter
       meta={<AuthorFooter entry={entry} showFilledBy={noteHasContent(entry)} />}
@@ -279,13 +280,16 @@ export default function ConsultantNotesPreviewV2({ lockState, toolbar }) {
           </div>
         ) : (
           <div className={styles.days}>
-            {days.map(({ day, records }) => (
+            {days.map(({ day, records }, dayIndex) => (
               <DayGroup
                 key={day}
                 title={dayTitle(day)}
                 count={records.length}
                 noun={["note", "notes"]}
                 icon="calendar"
+                timeline
+                collapsible
+                defaultCollapsed={dayIndex > 0}
                 countIcon="note-2"
               >
                 <CardRail className={styles.cards} label={`${dayTitle(day)} consultant notes`}>

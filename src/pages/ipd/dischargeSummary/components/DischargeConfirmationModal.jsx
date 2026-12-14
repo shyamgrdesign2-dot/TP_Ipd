@@ -5,7 +5,6 @@ import { useLocation } from "react-router-dom";
 import DrawerWrapper from "../../components/DrawerWrapper/DrawerWrapper.jsx";
 import { defaultIcons } from "../../../../assets/images/icons/index.js";
 import "./DischargeConfirmationModal.scss";
-import { useIpdUiV2 } from "../../v2/kit";
 import { isDischargeV2Workspace } from "../../v2/discharge/preview/dischargeV2Scope";
 import useDischargeConfirmationController, {
   dateDisplayFormat,
@@ -265,15 +264,14 @@ const DischargeConfirmationModalLegacy = forwardRef(
 );
 
 /**
- * Legacy drawer by default. The v2 drawer only when the IPD UI v2 flag is on AND the drawer is
- * opened from the patient workspace (the InPatients list also renders this drawer and is out of
+ * The v2 drawer in the patient workspace (owner, 14-Dec-2026: v2 only there); the legacy drawer only
+ * where it is opened outside it (the InPatients list also renders this drawer and is out of
  * the v2 scope). Both views share useDischargeConfirmationController, so the ref
  * (clearFormData) and the submit payload are identical.
  */
 const DischargeConfirmationModal = forwardRef((props, ref) => {
-  const isIpdUiV2 = useIpdUiV2();
   const { pathname } = useLocation();
-  if (isIpdUiV2 && isDischargeV2Workspace(pathname)) {
+  if (isDischargeV2Workspace(pathname)) {
     return (
       <Suspense fallback={null}>
         <DischargeConfirmationDrawerV2 {...props} ref={ref} />

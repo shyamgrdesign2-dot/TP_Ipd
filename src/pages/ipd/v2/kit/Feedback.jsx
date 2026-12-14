@@ -13,14 +13,17 @@
  *     notices (record locked, read-only reason). Never repeats a status the header already shows.
  */
 import React from "react";
-import { Alert, Empty, Skeleton } from "@dhspl-tatvacare/tesseract-ui";
+import { Alert, Empty, Skeleton, TPLibraryIcon } from "@dhspl-tatvacare/tesseract-ui";
 import { V2_ICONS } from "./icons";
 import styles from "./Feedback.module.css";
 
 export function EmptyState({ title, description, icon = V2_ICONS.empty, action, size = "md", className }) {
+  // Owner, 14-Dec-2026: every empty state shows its icon the same way, as a bulk violet glyph in a
+  // soft violet disc (the section-icon style), not a small grey line icon.
+  const glyph = typeof icon === "string" ? <TPLibraryIcon name={icon} variant="bulk" size={size === "sm" ? 22 : 28} /> : icon;
   return (
     <div className={[styles.empty, className].filter(Boolean).join(" ")} data-kit="empty-state">
-      <Empty icon={icon} title={title} description={description} action={action} size={size} />
+      <Empty icon={glyph} iconSize={size === "sm" ? 22 : 28} title={title} description={description} action={action} size={size} />
     </div>
   );
 }

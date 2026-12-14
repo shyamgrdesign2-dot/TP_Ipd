@@ -13,7 +13,6 @@ import fs from "fs";
 import path from "path";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import ProgressNotesEditorV2, { BACK_DIALOG, autoFillTitleOf, patientLineOf } from "../ProgressNotesEditorV2";
-import ProgressNotes from "../../../../progressNotes/progressNotes";
 import { ALL_EDITOR_ICON_NAMES } from "../editorIcons";
 import { visibleSections } from "../editorSections";
 import { timeOnBase } from "../sections/FilledBySectionV2";
@@ -246,7 +245,7 @@ const routeState = (over = {}) => ({
 });
 
 const renderEditor = (ui = <ProgressNotesEditorV2 />, { state = routeState(), preloadedState = baseState() } = {}) =>
-  renderV2(ui, { route: "/ipd/patient-details/progress-notes", state, preloadedState, ipdUi: "v2" });
+  renderV2(ui, { route: "/ipd/patient-details/progress-notes", state, preloadedState });
 
 beforeEach(() => {
   installProgressSlice();
@@ -435,53 +434,6 @@ describe("save", () => {
   test("Save shows Saving... while the slice is updating", () => {
     renderEditor(undefined, { preloadedState: baseState({ isUpdating: true }) });
     expect(screen.getByRole("button", { name: "Saving..." })).toBeDisabled();
-  });
-
-  test("payload identity: v2 Save sends exactly what the legacy Save sends", async () => {
-    const legacy = renderEditor(<ProgressNotes />);
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "legacy Save" }));
-    });
-    await waitFor(() => expect(updateProgressNotes).toHaveBeenCalledTimes(1));
-    const legacyArgs = updateProgressNotes.mock.calls[0][0];
-    const legacyNav = mockNavigate.mock.calls[0];
-    legacy.unmount();
-    [updateProgressNotes, getProgressNotes, resetProgressNotes, mockNavigate, message.open].forEach((fn) => fn.mockClear());
-
-    renderEditor();
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    });
-    await waitFor(() => expect(updateProgressNotes).toHaveBeenCalledTimes(1));
-    const v2Args = updateProgressNotes.mock.calls[0][0];
-
-    expect(v2Args).toEqual(legacyArgs);
-    expect(v2Args).toEqual({
-      patientId: "PAT-1",
-      admissionId: "ADM-1",
-      _id: "PN-7",
-      data: {
-        vitals: { pulse: "80", bloodPressure: "120/80" },
-        chiefComplaint: richText("Headache"),
-        findings: richText("NAD"),
-        examination: { pallor: { title: "Pallor", notes: [], value: 2 } },
-        additionalRemarks: [],
-        date: new Date(editRaw.progressNotes.date),
-        time: new Date(editRaw.progressNotes.time),
-        customModules: [],
-      },
-    });
-    expect(getProgressNotes).toHaveBeenCalledWith({ patientId: "PAT-1", admissionId: "ADM-1" });
-    expect(resetProgressNotes).toHaveBeenCalled();
-    expect(mockNavigate.mock.calls[0]).toEqual(legacyNav);
-    expect(mockNavigate).toHaveBeenCalledWith("/ipd/patient-details", {
-      replace: true,
-      state: { patient_data, patientDetails, isEditable: false, fromTab: "inpatients", activeTab: "progress" },
-    });
-    const toast = message.open.mock.calls[0][0];
-    const { render: rtlRender } = require("@testing-library/react");
-    const shown = rtlRender(toast.content);
-    expect(shown.getByText("Progress Notes Saved Successfully!")).toBeInTheDocument();
   });
 
   test("the empty-form guard keeps the legacy toast text", async () => {

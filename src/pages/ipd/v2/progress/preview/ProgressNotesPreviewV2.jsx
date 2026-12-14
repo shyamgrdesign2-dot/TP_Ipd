@@ -241,7 +241,7 @@ export default function ProgressNotesPreviewV2({
   if (mappedData.length > 0) {
     body = (
       <div className={styles.days}>
-        {groups.map(({ groupKey, items }) => {
+        {groups.map(({ groupKey, items }, dayIndex) => {
           const day = groupDateOf(groupKey);
           return (
             <DayGroup
@@ -250,8 +250,10 @@ export default function ProgressNotesPreviewV2({
               count={items.length}
               noun={["note", "notes"]}
               icon="calendar"
+              timeline
+              collapsible
+              defaultCollapsed={dayIndex > 0}
               countIcon="note-2"
-              endInline
               headerEnd={dayActions(groupKey, items)}
             >
               <CardRail className={styles.cards} label={`${day ? formatDateShort(day) : groupKey || "Unknown"} progress notes`}>

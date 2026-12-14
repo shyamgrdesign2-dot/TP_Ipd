@@ -15,7 +15,6 @@ import path from "path";
 import dayjs from "dayjs";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import ConsultantNotesEditorV2, { EDITOR_TITLE, patientLineOf } from "../ConsultantNotesEditorV2";
-import ConsultantNotes from "../../../../consultantNotes/ConsultantNotes";
 import { ALL_EDITOR_ICON_NAMES, editorSectionIcon } from "../editorIcons";
 import { visibleSections } from "../editorSections";
 import { dateToLegacy, timeOnBase } from "../sections/FilledBySectionV2";
@@ -303,7 +302,7 @@ const baseState = (over = {}, extra = {}) => ({
 const routeState = (over = {}) => ({ patientDetails, patient_data, fromTab: "inpatients", ...over });
 
 const renderEditor = (ui = <ConsultantNotesEditorV2 />, { state = routeState(), preloadedState = baseState() } = {}) =>
-  renderV2(ui, { route: "/ipd/patient-details/consultant-notes", state, preloadedState, ipdUi: "v2" });
+  renderV2(ui, { route: "/ipd/patient-details/consultant-notes", state, preloadedState });
 
 beforeEach(() => {
   installConsultantSlice();
@@ -546,49 +545,6 @@ describe("save", () => {
   test("Save shows Saving... while the slice is updating", () => {
     renderEditor(undefined, { preloadedState: baseState({ isUpdating: true }) });
     expect(screen.getByRole("button", { name: "Saving..." })).toBeDisabled();
-  });
-
-  test("payload identity: v2 Save sends exactly what the legacy Save sends", async () => {
-    const legacy = await saveWith(<ConsultantNotes />, "legacy Save");
-    const v2 = await saveWith(<ConsultantNotesEditorV2 />, "Save");
-
-    expect(v2.update).toEqual(legacy.update);
-    expect(v2.update).toEqual({
-      patientId: "PAT-1",
-      admissionId: "ADM-1",
-      _id: "CN-7",
-      data: expect.objectContaining({
-        clinicalAssessmentPlan: richText("Stable"),
-        vitals: { pulse: "80", bloodPressure: "120/80" },
-        fluidBalance: { fluidInput: 1000, fluidOutput: 600, balance: 400 },
-        examination: { pallor: { title: "Pallor", notes: [], value: 2 } },
-        additionalRemarks: [],
-        date: "2026-12-04",
-        time: "08:30:15",
-        customModules: [],
-      }),
-    });
-    expect(v2.update.data.labInvestigation.map((l) => l.name)).toEqual(["LFT"]);
-    expect(v2.order).toEqual([]);
-    expect(v2.nav).toEqual(legacy.nav);
-    expect(v2.nav).toEqual([
-      "/ipd/patient-details",
-      { replace: true, state: { patient_data, patientDetails, isEditable: false, activeTab: "consultantNotes", fromTab: "inpatients" } },
-    ]);
-    const { render: rtlRender } = require("@testing-library/react");
-    expect(rtlRender(v2.toast.content).getByText("Consultant Notes Saved Successfully!")).toBeInTheDocument();
-    expect(v2.toast.duration).toBe(legacy.toast.duration);
-  });
-
-  test("GenX2 hospitals: the same order fields and the same background CPOE order in both views", async () => {
-    isGenxIntegratedIpdHospital.mockReturnValue(true);
-    const legacy = await saveWith(<ConsultantNotes />, "legacy Save");
-    const v2 = await saveWith(<ConsultantNotesEditorV2 />, "Save");
-    expect(v2.update).toEqual(legacy.update);
-    expect(v2.update.data.genx2OrderPayload).toBeDefined();
-    expect(v2.order).toEqual(legacy.order);
-    expect(v2.order).toHaveLength(1);
-    expect(v2.order[0]).toEqual(expect.objectContaining({ patientId: "PAT-1", admissionId: "ADM-1", consultationId: "CN-7", isCreated: false }));
   });
 
   test("the recurring lab guard keeps the legacy warning text and does not save", async () => {

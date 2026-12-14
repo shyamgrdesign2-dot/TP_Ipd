@@ -210,3 +210,19 @@ describe("form kit", () => {
     expect(nextField(first)).toBe(second);
   });
 });
+
+describe("DayGroup fold (owner, 14-Dec-2026)", () => {
+  const { fireEvent: fire, render: r, screen: sc } = require("@testing-library/react");
+  const DayGroupKit = require("../kit/DayGroup").default;
+  test("a collapsible day starts folded when asked and the chevron toggles it", () => {
+    r(
+      <DayGroupKit title="03 Dec'26" count={1} noun={["note", "notes"]} timeline collapsible defaultCollapsed>
+        <p>record body</p>
+      </DayGroupKit>
+    );
+    expect(sc.getByText("record body")).not.toBeVisible();
+    fire.click(sc.getByRole("button", { name: "Show this day's records" }));
+    expect(sc.getByText("record body")).toBeVisible();
+    expect(sc.getByRole("button", { name: "Hide this day's records" })).toHaveAttribute("aria-expanded", "true");
+  });
+});

@@ -23,7 +23,7 @@
  * <YesNoField value onChange(value) yesValue noValue yesLabel noLabel>
  *     A question answered on purpose: starts UNANSWERED when value is null / undefined.
  */
-import React, { useId, useMemo } from "react";
+import React, { useId, useMemo, useRef } from "react";
 import { Checkbox, DatePicker, Dropdown, InputBox, SegmentedControl } from "@dhspl-tatvacare/tesseract-ui";
 import { Field } from "./Field";
 import { toDate } from "../format";
@@ -280,14 +280,27 @@ export function TimeField({
   className,
   pickerProps,
 }) {
+  // DS DatePicker (1.0.6) listens to every document mousedown, even while closed, and in time mode
+  // commits its staged time on any outside click. Until the picker has been opened that staged
+  // time is its default 09:00, so the first click anywhere on a form reset the time to 09:00 AM
+  // (owner, 14-Dec-2026). Only a pick made after the user opened this picker is passed on.
+  const openedRef = useRef(false);
+  const markOpened = () => {
+    if (!disabled) openedRef.current = true;
+  };
   return (
     <Field kind="time-field" helper={helper} error={error} full={full} span={span} className={className}>
+      <div className={styles.timeGuard} onPointerDownCapture={markOpened} onKeyDownCapture={markOpened}>
       <DatePicker
         mode="time"
         label={label}
         required={required}
         value={toTimeValue(value)}
-        onChange={(payload) => onChange?.(payload?.time ?? null, payload)}
+        onChange={(payload) => {
+          if (!openedRef.current) return;
+          openedRef.current = false;
+          onChange?.(payload?.time ?? null, payload);
+        }}
         minuteStep={minuteStep}
         use12Hour={use12Hour}
         placeholder={placeholder}
@@ -296,6 +309,7 @@ export function TimeField({
         fullWidth
         {...pickerProps}
       />
+      </div>
     </Field>
   );
 }

@@ -25,8 +25,6 @@ import { legacyDateToDate, legacyTimeToHHmm, hhmmToDayjs, dateToDayjs } from "..
 import { followUpToDate } from "../ResponseSectionsV2";
 import { timeOnBase } from "../FilledBySectionV2";
 import { informedSentenceParts } from "../ReferralSummaryV2";
-import CrossReferral from "../../../../crossReferral/CrossReferral";
-import CrossReferralConsultantNotes from "../../../../crossReferral/CrossReferralConsultantNotes";
 import { getDoctorOptions, getRelativeOptions, normalizeFollowUpDate } from "../../../../crossReferral/crossReferralFormHelpers";
 import { renderV2 } from "../../../__tests__/testUtils";
 import {
@@ -269,9 +267,9 @@ const responseState = (over = {}) => ({
 });
 
 const renderRequest = (ui = <CrossReferralEditorV2 />, { state = requestState(), preloadedState = baseState() } = {}) =>
-  renderV2(ui, { route: "/ipd/patient-details/cross-referral", state, preloadedState, ipdUi: "v2" });
+  renderV2(ui, { route: "/ipd/patient-details/cross-referral", state, preloadedState });
 const renderResponse = (ui = <CrossReferralResponseEditorV2 />, { state = responseState(), preloadedState = baseState() } = {}) =>
-  renderV2(ui, { route: "/ipd/patient-details/cross-referral/consultant-notes", state, preloadedState, ipdUi: "v2" });
+  renderV2(ui, { route: "/ipd/patient-details/cross-referral/consultant-notes", state, preloadedState });
 
 /* EditorShell frame: the DS Header (title, back, CTAs), the section rail, the FilledByStrip. */
 const editorHeader = (container) => container.querySelector("header");
@@ -441,39 +439,6 @@ describe("CrossReferralEditorV2 (request) parity", () => {
 /* ---- Request form: actions, save ---------------------------------------------------------- */
 
 describe("CrossReferralEditorV2 (request) actions", () => {
-  test("payload identity: v2 Add Referral sends exactly what the legacy Add Referral sends", async () => {
-    const legacy = renderRequest(<CrossReferral />);
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "legacy Add Referral" }));
-    });
-    await waitFor(() => expect(updateCrossReferralData).toHaveBeenCalledTimes(1));
-    const legacyArgs = updateCrossReferralData.mock.calls[0][0];
-    const legacyNav = mockNavigate.mock.calls[0];
-    const legacyRefetch = getCrossReferralData.mock.calls.slice(-1)[0];
-    legacy.unmount();
-    [updateCrossReferralData, getCrossReferralData, mockNavigate, message.success].forEach((fn) => fn.mockClear());
-
-    renderRequest();
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Add Referral" }));
-    });
-    await waitFor(() => expect(updateCrossReferralData).toHaveBeenCalledTimes(1));
-    expect(updateCrossReferralData.mock.calls[0][0]).toEqual(legacyArgs);
-    expect(legacyArgs).toEqual({
-      data: { referralInformation, consultantNotes: baseState().crossReferral.crossReferralFormDetails.consultantNotesData, customModules: [] },
-      patientId: "PAT-1",
-      admissionId: "ADM-1",
-      _id: "CR-1",
-    });
-    expect(getCrossReferralData.mock.calls.slice(-1)[0]).toEqual(legacyRefetch);
-    expect(message.success).toHaveBeenCalledWith("Cross Referral Added Successfully");
-    expect(mockNavigate.mock.calls[0]).toEqual(legacyNav);
-    expect(mockNavigate).toHaveBeenCalledWith("/ipd/patient-details", {
-      state: { isEditable: false, patient_data, patientDetails, activeTab: "crossReferral", fromTab: "inpatients" },
-      replace: true,
-    });
-  });
-
   test("a rejected save keeps the legacy warning toasts and stays on the form", async () => {
     setSaveResult({ error: "Bad Request", message: "referringTo must be an object" });
     renderRequest();
@@ -622,28 +587,6 @@ describe("CrossReferralResponseEditorV2 parity", () => {
 });
 
 describe("CrossReferralResponseEditorV2 save", () => {
-  test("payload identity: v2 Add Referral sends exactly what the legacy response form sends", async () => {
-    const legacy = renderResponse(<CrossReferralConsultantNotes />);
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "legacy Add Referral" }));
-    });
-    await waitFor(() => expect(message.success).toHaveBeenCalled());
-    const legacyArgs = updateCrossReferralData.mock.calls[0][0];
-    const legacyNav = mockNavigate.mock.calls[0];
-    legacy.unmount();
-    [updateCrossReferralData, mockNavigate, message.success].forEach((fn) => fn.mockClear());
-
-    renderResponse();
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Add Referral" }));
-    });
-    await waitFor(() => expect(message.success).toHaveBeenCalledWith("Cross Referral Consultant Notes Added Successfully"));
-    expect(updateCrossReferralData.mock.calls[0][0]).toEqual(legacyArgs);
-    expect(legacyArgs._id).toBe("CR-1");
-    expect(legacyArgs.data.consultantNotes).toEqual(baseState().crossReferral.crossReferralFormDetails.consultantNotesData);
-    expect(mockNavigate.mock.calls[0]).toEqual(legacyNav);
-  });
-
   test("a rejected save keeps the legacy warning text", async () => {
     setSaveResult({ error: "Bad Request", message: "impression must be an array" });
     renderResponse();

@@ -6,7 +6,7 @@ import React, {
   useState,
   useRef,
 } from "react";
-import { LoadingOutlined, MoreOutlined } from "@ant-design/icons";
+import { MoreOutlined } from "@ant-design/icons";
 import { useFeatureIsOn } from "@growthbook/growthbook-react";
 import { IPD } from "../../../utils/locale";
 import {
@@ -25,12 +25,9 @@ import { ipdActionErrorMessage } from "../../../api/services/ipd/ipdApiClient";
 import { AnimatePresence } from "framer-motion";
 import "./styles.scss";
 import usePatientContext from "../doctorAgent/stores/patientContext";
-import AssessmentsForm from "../assessmentForm/AssessmentsForm";
-import AssessmentWriteView from "../assessmentForm/AssessmentWriteView";
 import {
   DISCHARGE_VIEWS,
   DischargeViewSwitch,
-  DischargeWrittenView,
 } from "../tabRx/components/DischargeSummaryActions";
 import { readView, writeView } from "../tabRx/utils/viewMemory";
 import ToolbarActions from "../components/ToolbarActions/ToolbarActions";
@@ -63,14 +60,10 @@ import {
 } from "../../../redux/prescriptionSlice";
 import { addObstetricDetails } from "../../../redux/obstetricSlice";
 import { getConsultantNotes } from "../../../redux/ipd/consultantNotesSlice";
-import ConsultantNotesTimeline from "../consultantNotes/ConsultantNotesTimeline";
 // import LabResultsV2 from "../labResults/LabResultsV2";
-import GenxLabResults from "../labResults/GenxLabResults";
-import ProgressNotesView from "../progressNotes/progressNotesView/progressNotesView";
 import { filterProgressNoteRowsByRange } from "../tabRx/utils/timeline";
 import { getProgressNotes } from "../../../redux/ipd/progressNotesSlice";
 import EntryModeButton from "../tabRx/components/EntryModeButton";
-import WriteNotesEmptyState from "../tabRx/components/WriteNotesEmptyState";
 import {
   ENTRY_MODES,
   TAB_RX_EDITOR_ROUTE,
@@ -82,11 +75,9 @@ import {
   resetOtNotesForm,
   resetOtNotesToInitialState,
 } from "../../../redux/ipd/otNotesSlice";
-import MedicalRecords from "../medicalRecords/IPDMedicalRecords";
 import {
   Button,
   Drawer,
-  Spin,
   message,
   Modal,
   Input,
@@ -96,10 +87,7 @@ import {
 } from "antd";
 import UploadDocument from "../../medicalRecords/UploadDocument";
 import { getAllPatientDocs } from "../medicalRecords/utils.js/helper";
-import VisitMedicalRecords from "../../medicalRecords/components/visitMedicalRecords/VisitMedicalRecords";
-import OtNotesTimeline from "../otNotes/OtNotesTimeline";
 import { useAssessmentSectionVisibility } from "../../../hooks/useAssessmentSectionVisibility";
-import CrossReferralTimeline from "../crossReferral/CrossReferralTimeline";
 import {
   getCrossReferralData,
   resetCrossReferralForm,
@@ -126,12 +114,9 @@ import {
   addDischargeDataToStore,
   pickActiveDischargeDocument,
 } from "../../../utils/dischargeDataMapper";
-import PreviewDischargeSummary from "../dischargeSummary/PreviewDischargeSummary";
-import DischargeSummaryReadonly from "../dischargeSummary/DischargeSummaryReadonly";
 import DischargeVersionPdfModal from "../dischargeSummary/components/DischargeVersionPdfModal";
 import DischargeConfirmationModal from "../dischargeSummary/components/DischargeConfirmationModal";
 import DischargeConfirmationPopup from "../dischargeSummary/components/DischargeConfirmationPopup";
-import DayWiseDiagnosisComparison from "../dischargeSummary/components/DayWiseDiagnosisComparison";
 import FullPageLoader from "../../vaccination/components/Loader";
 import useOnlyViewMode from "../../../hooks/useOnlyViewMode";
 import PatientDetails from "../../PatientDetails";
@@ -143,11 +128,9 @@ import {
 } from "../tabRx/utils/tabRxExport";
 import { isWrittenFormNote } from "../tabRx/services/writtenEntriesApi";
 import usePrintPreviewSetup from "../../../hooks/usePrintPreviewSetup";
-import { createRemoteComponent } from "../../../shared/remoteComponents";
 import AdmissionBilling from "../admissionBilling/AdmissionBilling";
 import BillingHeaderActions from "../admissionBilling/BillingHeaderActions";
 import { fetchActivityLogs } from "../../../redux/ipd/inPatientsSlice";
-import ActivityLogs from "./components/ActivityLogs";
 import { fetchAdvanceSetting } from "../../opdBilling/service";
 import { setAdvancedSettings } from "../../../redux/billingSlice";
 import abhaLogo from "../../../assets/images/icons/abha.svg";
@@ -159,8 +142,7 @@ import usePermission, {
 import { IPD_PRIVILEGES } from "../../../utils/genxPrivileges";
 import ApiDischargeSummary from "../../../api/services/ipd/ApiDischargeSummary";
 import { getGenxAccessToken } from "../../../utils/genxToken";
-import useIpdUiV2 from "../v2/kit/useIpdUiV2";
-import { lazyV2 } from "../v2/kit/IpdUiSwitch";
+import { lazyV2 } from "../v2/kit/lazyV2";
 import WorkspaceContentV2 from "../v2/shell/WorkspaceContentV2";
 import lazyInline from "../v2/shell/lazyInline";
 
@@ -183,7 +165,6 @@ const RecordLockedNoticeV2 = lazyInline(() => import("../v2/shell/RecordLockedNo
 const WriteNotesEmptyStateV2 = lazyInline(() => import("../v2/handwritten/WriteNotesEmptyStateV2"));
 const EntryModeButtonV2 = lazyInline(() => import("../v2/handwritten/EntryModeButtonV2"));
 
-const PatientDetailsLayout = createRemoteComponent("PatientDetailsLayout");
 
 const IPDPatientDetails = () => {
   const navigate = useNavigate();
@@ -263,7 +244,6 @@ const IPDPatientDetails = () => {
     !!patientDetails?.isCrossReferralPatient &&
     !isOnlyViewMode;
   const isWriteNotesEnabled = useFeatureIsOn(GB_IPD_ENABLE_WRITE_NOTES);
-  const isIpdUiV2 = useIpdUiV2();
   const omitWritten = (rows, formKey) => {
     if (isWriteNotesEnabled) return rows;
     if (Array.isArray(rows)) {
@@ -1981,31 +1961,6 @@ const IPDPatientDetails = () => {
    * modules so a doctor understands why add/edit/delete disappeared rather than reading it as a
    * bug. Wording mirrors the DS banner; `isOnlyViewMode` already carries both triggers.
    */
-  const renderRecordLockedBanner = (recordLabel) => {
-    if (!isOnlyViewMode) return null;
-    return (
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 8,
-          margin: "0 0 12px 0",
-          padding: "8px 12px",
-          borderRadius: 6,
-          background: "#f5f7fb",
-          color: "#344054",
-          fontSize: 13,
-        }}
-      >
-        <i className="icon-info fs-16" style={{ color: "#A2A2A8" }} />
-        <span>
-          {isDsDischarged
-            ? `Patient discharged — ${recordLabel} is view & print only`
-            : `Hospital billing is cleared — ${recordLabel} is locked (print only)`}
-        </span>
-      </div>
-    );
-  };
 
   const renderDischargeSummarySharedHeaderSlot = () => {
     const headerMeta = renderDischargeSummaryHeaderActions();
@@ -2334,303 +2289,12 @@ const IPDPatientDetails = () => {
     }
   };
 
+  // IPD v2 only (owner, 14-Dec-2026: the old IPD workspace UI is removed). v2 renders every
+  // clinical tab; OPD, IPD Billing and Certificate keep their existing screens.
   const renderContent = (activeItem) => {
-    if (isIpdUiV2) {
-      const v2Content = renderContentV2(activeItem);
-      if (v2Content !== undefined) return v2Content;
-    }
+    const v2Content = renderContentV2(activeItem);
+    if (v2Content !== undefined) return v2Content;
     switch (activeItem?.id) {
-      case "assessment":
-        return (
-          <>
-            <div className="ipd-adm-assess-container-readable ipd-assessment-scroll">
-              {renderRecordLockedBanner("the assessment form")}
-              {isWriteNotesEnabled ? (
-                <AssessmentWriteView
-                  patientDetails={patientDetails}
-                  patient_data={patient_data}
-                  fromTab={fromTab}
-                  isEditable={isEditable}
-                  isOnlyViewMode={isOnlyViewMode}
-                  onPrintPreview={handleAssessmentPrintPreview}
-                  onPrint={handleAssessmentPrint}
-                  onSettings={handleCustomizeClick}
-                  onDownload={handleAssessmentDownload}
-                  onEditTyped={handleEditAssessmentTyped}
-                />
-              ) : (
-                <AssessmentsForm isEditable={isEditable} />
-              )}
-            </div>
-            {!isWriteNotesEnabled && (
-              <div className="ipd-toolbar-edit-custom-print-download">
-                <ToolbarActions
-                  showEditForm={!isOnlyViewMode}
-                  onEdit={handleEditAssessmentTyped}
-                  onPrintPreview={handleAssessmentPrintPreview}
-                  onPrint={handleAssessmentPrint}
-                  onSettings={handleCustomizeClick}
-                  onDownload={handleAssessmentDownload}
-                  printChoices={
-                    isWriteNotesEnabled &&
-                    hasWrittenNotes(assessmentsData, "assessment")
-                      ? versionChoicesFor(assessmentsData, "assessment")
-                      : null
-                  }
-                />
-              </div>
-            )}
-          </>
-        );
-      case "progress":
-        return (
-          <div className="ipd-progress-notes-view-container">
-            {renderRecordLockedBanner("progress notes")}
-            <ProgressNotesView
-              progressNotes={progressNotes}
-              filteredProgressNotes={filteredProgressNotes}
-              patientDetails={patientDetails}
-              fromTab={fromTab}
-              patient_data={patient_data}
-            />
-            <div className="ipd-toolbar-edit-custom-print-download">
-              <ToolbarActions
-                showEditForm={false}
-                // onEdit={handleAddAssessmentClick}
-                onPrintPreview={handleProgressNotesPrintPreview}
-                onPrint={handleProgressNotesPrint}
-                onSettings={handleCustomizeClick}
-                onDownload={handleProgressNotesDownload}
-                printChoices={
-                  isWriteNotesEnabled &&
-                  hasWrittenNotes(getProgressNotesDataForOutput(), "progress")
-                    ? versionChoicesFor(
-                        getProgressNotesDataForOutput(),
-                        "progress"
-                      )
-                    : null
-                }
-              />
-            </div>
-          </div>
-        );
-      case "consultantNotes":
-        return (
-          <div className="ipd-adm-assess-container-readable">
-            {renderRecordLockedBanner("consultant notes")}
-            <ConsultantNotesTimeline />
-            <div className="ipd-toolbar-edit-custom-print-download">
-              <ToolbarActions
-                showEditForm={false}
-                onPrintPreview={handleConsultantNotesPrintPreview}
-                onPrint={handleConsultantNotesPrint}
-                onSettings={handleCustomizeClick}
-                onDownload={handleConsultantNotesDownload}
-                printChoices={
-                  isWriteNotesEnabled &&
-                  hasWrittenNotes(consultantNotes, "consultantNotes")
-                    ? versionChoicesFor(consultantNotes, "consultantNotes")
-                    : null
-                }
-              />
-            </div>
-          </div>
-        );
-      case "labResults":
-        return (
-          <div className="ipd-adm-assess-container-readable">
-            {/* <LabResultsV2 /> */}
-            <GenxLabResults />
-          </div>
-        );
-      case "records":
-        return (
-          <div className="ipd-adm-assess-container-readable">
-            <VisitMedicalRecords
-              isIPDFlow={true}
-              ipdRecords={medicalRecords}
-              filesData={medicalRecords}
-              setUploadDocDrawer={setUploadDocDrawer}
-              setFilesData={setFilesData}
-              handleUploadDocPopup={handleUploadDocPopup}
-              setIsEditDocument={setIsEditDocument}
-              handleDrawerUploadDoc={handleDrawerUploadDoc}
-              patientId={patientId}
-              admissionId={admissionId}
-            />
-          </div>
-        );
-      case "otNotes":
-        return (
-          <div className="ipd-adm-assess-container-readable">
-            {renderRecordLockedBanner("OT notes")}
-            <OtNotesTimeline />
-            <div className="ipd-toolbar-edit-custom-print-download no-edit">
-              <ToolbarActions
-                showEditForm={false}
-                onEdit={handleAddOtNotesClick}
-                onPrintPreview={handleOTNotesPrintPreview}
-                onPrint={handleOTNotesPrint}
-                onSettings={handleCustomizeClick}
-                onDownload={handleOTNotesDownload}
-                printChoices={
-                  isWriteNotesEnabled &&
-                  hasWrittenNotes(getOtNotesDataForOutput(), "otNotes")
-                    ? versionChoicesFor(getOtNotesDataForOutput(), "otNotes")
-                    : null
-                }
-              />
-            </div>
-          </div>
-        );
-      case "crossReferral":
-        return (
-          <div className="ipd-adm-assess-container-readable">
-            {renderRecordLockedBanner("cross referral")}
-            <CrossReferralTimeline />
-            <div className="ipd-toolbar-edit-custom-print-download no-edit">
-              <ToolbarActions
-                editBtnText="Add/Edit Details"
-                // Write Notes header / empty CTA owns add when the flag is on.
-                showEditForm={
-                  canEditReferredPatientDetails && !isWriteNotesEnabled
-                }
-                onEdit={handleAddCrossReferralClick}
-                onPrintPreview={handleCrossReferralPrintPreview}
-                onPrint={handleCrossReferralPrint}
-                onSettings={handleCustomizeClick}
-                onDownload={handleCrossReferralDownload}
-                printChoices={
-                  isWriteNotesEnabled &&
-                  hasWrittenNotes(crossReferralData, "crossReferral")
-                    ? versionChoicesFor(crossReferralData, "crossReferral")
-                    : null
-                }
-              />
-            </div>
-          </div>
-        );
-      case "dischargeSummary":
-        if (
-          isWriteNotesEnabled &&
-          dischargeView === DISCHARGE_VIEWS.WRITTEN
-        ) {
-          return (
-            <div className="ipd-adm-assess-container-readable ipd-discharge-summary-container-readable">
-              {isDsLocked && (
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 8,
-                    margin: "0 0 12px 0",
-                    padding: "8px 12px",
-                    borderRadius: 6,
-                    background: "#f5f7fb",
-                    color: "#344054",
-                    fontSize: 13,
-                  }}
-                >
-                  <i className="icon-info fs-16" style={{ color: "#A2A2A8" }} />
-                  <span>
-                    {isDsFrozen
-                      ? "Patient discharged — summary is view & print only"
-                      : "Hospital billing is cleared — the summary is locked (print only)"}
-                  </span>
-                </div>
-              )}
-              <DischargeWrittenView
-                patientDetails={patientDetails}
-                patient_data={patient_data}
-                fromTab={fromTab}
-                readOnly={isOnlyViewMode || isDsLocked}
-              />
-            </div>
-          );
-        }
-        // const showOnlyEditForm = !isAdmittingDoctor && !patientDetails?.isDischarged;
-        const showOnlyEditForm = false;
-        // Contract v0.6 — the DS overflow (⋮) actions and the primary CTA both live in the shared
-        // header slot; the bottom toolbar keeps only edit/print/preview/download.
-        // The in-progress edition cannot be "viewed" from history — it is the live document.
-        return (
-          <div className="ipd-adm-assess-container-readable ipd-discharge-summary-container-readable">
-            {isDsLocked && (
-              <div
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  margin: "0 0 12px 0",
-                  padding: "8px 12px",
-                  borderRadius: 6,
-                  background: "#f5f7fb",
-                  color: "#344054",
-                  fontSize: 13,
-                }}
-              >
-                <i className="icon-info fs-16" style={{ color: "#A2A2A8" }} />
-                <span>
-                  {isDsFrozen
-                    ? "Patient discharged — summary is view & print only"
-                    : "Hospital billing is cleared — the summary is locked (print only)"}
-                </span>
-              </div>
-            )}
-            <DayWiseDiagnosisComparison data={dsActiveDocument} />
-            <DischargeSummaryReadonly
-              ref={dischargeSummaryReadonlyRef}
-              data={hasActiveRevisionDraft ? dsActiveDocument : undefined}
-              forceDraftWatermark={hasActiveRevisionDraft}
-            />
-            {Object.keys(actualDischargeSummaryData)?.length && (
-              <div
-                className={`ipd-toolbar-edit-custom-print-download ${
-                  showOnlyEditForm
-                    ? "ipd-toolbar-edit-custom-print-download-discharge"
-                    : ""
-                }`}
-              >
-                <ToolbarActions
-                  editBtnText={"Edit Summary"}
-                  isEditDisabled={isLegalHold}
-                  editDisabledTooltip="This admission is under MRD legal hold"
-                  showOnlyEditForm={showOnlyEditForm}
-                  showEditForm={
-                    !isOnlyViewMode &&
-                    !isDsLocked &&
-                    isDsActiveEditionEditable
-                  }
-                  onEdit={handleDischargeSummaryClick}
-                  showPreview={dsCanPrint}
-                  showPrint={dsCanPrint}
-                  showSettings={dsCanPrint}
-                  showDownload={dsCanPrint}
-                  onPrintPreview={handleDischargeSummaryPrintPreview}
-                  onPrint={() => {
-                    dischargeSummaryReadonlyRef?.current?.handlePrintClick();
-                  }}
-                  onSettings={handleCustomizeClick}
-                  onDownload={async () => {
-                    try {
-                      const currentSettings = printSettings?.dischargeSummary;
-                      if (!currentSettings) return;
-                      await downloadModule(
-                        "dischargeSummary",
-                        printSettings,
-                        patientDetails,
-                        actualDischargeSummaryData
-                      );
-                    } catch (e) {
-                      console.error("Error downloading discharge summary:", e);
-                    }
-                  }}
-                  showMoreActions={false}
-                />
-              </div>
-            )}
-          </div>
-        );
       case "opd":
         return (
           // <div className="ipd-adm-assess-container-readable ipd-discharge-summary-container-readable">
@@ -2654,8 +2318,6 @@ const IPDPatientDetails = () => {
           <PatientDetails isIPD={true} />
           // <div>hello</div>
         );
-      case "activityLogs":
-        return <ActivityLogs logs={activityLogs?.data || []} />;
       case "billing":
         return (
           <AdmissionBilling
@@ -2685,13 +2347,6 @@ const IPDPatientDetails = () => {
     }
   };
 
-  const renderLoader = () => {
-    return (
-      <div className="patient-details-form-loader">
-        <Spin indicator={<LoadingOutlined style={{ fontSize: 22 }} spin />} />
-      </div>
-    );
-  };
 
   // WS-O (#82/#83) — a draft revision on an approved DS. A senior (admitting doctor with
   // DS_APPROVE) approves it directly; anyone else with DS_SEND sends a not-yet-sent draft
@@ -2826,19 +2481,6 @@ const IPDPatientDetails = () => {
         (activeMenuItem !== "certificate" ||
           (patientCertificateList?.length ?? 0) > 0);
 
-  const renderWriteNotesEmpty = () => {
-    const menuItem = IPD.PATIENT_DETAILS_MENU.find(
-      (item) => item.id === activeMenuItem
-    );
-    return (
-      <WriteNotesEmptyState
-        formKey={activeMenuItem}
-        formTitle={menuItem?.name || menuItem?.mainHeading}
-        emptyStateText={menuItem?.emptyStateText}
-        onSelect={(mode) => startEntry(activeMenuItem, mode)}
-      />
-    );
-  };
 
   const contentHeaderActions = () => {
     if (activeMenuItem === "dischargeSummary") {
@@ -2993,7 +2635,7 @@ const IPDPatientDetails = () => {
         }
       >
         <AnimatePresence mode="wait">
-          {open && !!patientData && isIpdUiV2 && (
+          {open && !!patientData && (
             <PatientWorkspaceLayoutV2
               key={`patient-details-${menuLayoutKey}`}
               items={patientDetailsMenu}
@@ -3022,41 +2664,6 @@ const IPDPatientDetails = () => {
               showAddCTA={canShowAddCTA}
               contentHeaderActions={contentHeaderActionsV2}
               contentHeaderTitleSide={contentHeaderTitleSideV2}
-            />
-          )}
-          {open && !!patientData && !isIpdUiV2 && (
-            <PatientDetailsLayout
-              key={`patient-details-${menuLayoutKey}`}
-              items={patientDetailsMenu}
-              onHandleSelect={onHandleSelect}
-              onRequestClose={onRequestClose}
-              fullName={patientData.fullName}
-              gender={patientData.gender}
-              age={patientData.age}
-              wardBedNumber={patientData.wardBedNumber}
-              consultant={patientData.consultant}
-              admittedOn={patientData.admittedOn}
-              showAbhaLogo={
-                !!String(
-                  patientDetails?.details?.abha_address || ""
-                ).trim() &&
-                !!String(
-                  patientDetails?.details?.abha_number || ""
-                ).trim()
-              }
-              abhaLogoUrl={abhaLogo}
-              renderContent={
-                isDataPresent
-                  ? renderContent
-                  : isLoading
-                    ? renderLoader
-                    : showWriteNotesEmptyCta
-                      ? renderWriteNotesEmpty
-                      : null
-              }
-              showAddCTA={canShowAddCTA}
-              contentHeaderActions={contentHeaderActions}
-              renderContentHeaderActions={contentHeaderActions}
             />
           )}
           {uploadDocDrawer && (

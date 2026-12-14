@@ -74,20 +74,10 @@ import AppointmentAgent from "./pages/appointmentAgent/AppointmentAgent";
 import AppointmentSuccess from "./pages/appointmentAgent/components/AppointmentSuccess/AppointmentSuccess";
 import OpdBill from "./pages/opdBilling/OpdBill";
 import IPDPatientDetails from "./pages/ipd/patientDetails/patientDetails";
-import AssessmentsForm from "./pages/ipd/assessmentForm/AssessmentsForm";
 import InPatients from "./pages/ipd/inPatients/InPatients";
-import OtNotes from "./pages/ipd/otNotes/OtNotes";
 import HomePageLayout from "./pages/ipd/HomePageLayout";
-import ConsultantNotes from "./pages/ipd/consultantNotes/ConsultantNotes";
-import LabResults from "./pages/ipd/labResults/LabResults";
-import ProgressNotes from "./pages/ipd/progressNotes/progressNotes";
 import IPDMedicalRecords from "./pages/ipd/medicalRecords/IPDMedicalRecords";
-import IpdTabRxEditor from "./pages/ipd/tabRx/IpdTabRxEditor";
 import WriteNotesGate from "./pages/ipd/tabRx/WriteNotesGate";
-import IpdTabRxReview from "./pages/ipd/tabRx/IpdTabRxReview";
-import CrossReferral from "./pages/ipd/crossReferral/CrossReferral";
-import CrossReferralConsultantNotes from "./pages/ipd/crossReferral/CrossReferralConsultantNotes";
-import DischargeSummary from "./pages/ipd/dischargeSummary/DischargeSummary";
 import DischargeLookupConfig from "./pages/ipd/dischargeSummary/DischargeLookupConfig";
 import PreviewDischargeSummary from "./pages/ipd/dischargeSummary/PreviewDischargeSummary";
 import TesseractDemo from "./pages/tesseractDemo/TesseractDemo";
@@ -119,7 +109,7 @@ import NeoCaptures from "./pages/ipd/neoCaptures/NeoCaptures";
 import NeoCaptureDetail from "./pages/ipd/neoCaptures/NeoCaptureDetail";
 import ResearchDashboard from "./pages/ipd/researchDashboard/ResearchDashboard";
 import IpdPresentation from "./pages/ipd/presentation/IpdPresentation";
-import { IpdUiSwitch, lazyV2 } from "./pages/ipd/v2/kit/IpdUiSwitch";
+import { lazyV2 } from "./pages/ipd/v2/kit/lazyV2";
 // IPD v2 (Tesseract) theme: fonts declared and preloaded at app start (owner, 07-Dec-2026).
 import "./pages/ipd/v2/theme";
 
@@ -631,33 +621,33 @@ function App() {
                 />
                 <Route
                   path="/ipd/patient-details/assessment-form"
-                  element={<IpdUiSwitch legacy={<AssessmentsForm />} v2={<AssessmentEditorV2 />} />}
+                  element={<AssessmentEditorV2 />}
                 />
                 <Route
                   path="/ipd/patient-details/ot-notes"
-                  element={<IpdUiSwitch legacy={<OtNotes />} v2={<OtNotesEditorV2 />} />}
+                  element={<OtNotesEditorV2 />}
                 />
                 <Route
                   path="/ipd/patient-details/cross-referral"
-                  element={<IpdUiSwitch legacy={<CrossReferral />} v2={<CrossReferralEditorV2 />} />}
+                  element={<CrossReferralEditorV2 />}
                 />
                 <Route
                   path="/ipd/patient-details/cross-referral/consultant-notes"
-                  element={<IpdUiSwitch legacy={<CrossReferralConsultantNotes />} v2={<CrossReferralResponseEditorV2 />} />}
+                  element={<CrossReferralResponseEditorV2 />}
                 />
                 <Route
                   path="/ipd/patient-details/discharge-summary"
-                  element={<IpdUiSwitch legacy={<DischargeSummary />} v2={<DischargeSummaryEditorV2 />} />}
+                  element={<DischargeSummaryEditorV2 />}
                 />
                 <Route
                   path="/ipd/patient-details/progress-notes"
-                  element={<IpdUiSwitch legacy={<ProgressNotes />} v2={<ProgressNotesEditorV2 />} />}
+                  element={<ProgressNotesEditorV2 />}
                 />
                 <Route
                   path="/ipd/patient-details/tab-rx"
                   element={
                     <WriteNotesGate>
-                      <IpdUiSwitch legacy={<IpdTabRxEditor />} v2={<TabRxEditorV2 />} />
+                      <TabRxEditorV2 />
                     </WriteNotesGate>
                   }
                 />
@@ -665,17 +655,17 @@ function App() {
                   path="/ipd/patient-details/tab-rx/review"
                   element={
                     <WriteNotesGate>
-                      <IpdUiSwitch legacy={<IpdTabRxReview />} v2={<TabRxReviewV2 />} />
+                      <TabRxReviewV2 />
                     </WriteNotesGate>
                   }
                 />
                 <Route
                   path="/ipd/patient-details/consultant-notes"
-                  element={<IpdUiSwitch legacy={<ConsultantNotes />} v2={<ConsultantNotesEditorV2 />} />}
+                  element={<ConsultantNotesEditorV2 />}
                 />
                 <Route
                   path="/ipd/patient-details/lab-results"
-                  element={<IpdUiSwitch legacy={<LabResults />} v2={<LabResultsPageV2 />} />}
+                  element={<LabResultsPageV2 />}
                 />
                 {/* <Route
                   path="/ipd/patient-details/medical-records"

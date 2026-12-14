@@ -8,11 +8,9 @@
 import "../__testSupport__/textEncoderPolyfill";
 import React from "react";
 import { screen } from "@testing-library/react";
-import SurgeryTeam from "../../../../otNotes/SurgeryTeam";
 import OperativeNotes from "../../../../otNotes/OperativeNotes";
 import IntraOperativeNotes from "../../../../otNotes/IntraOperativeNotes";
 import PostOperativeNotes from "../../../../otNotes/PostOperativeNotes";
-import SurgeryDetails from "../../../../otNotes/SurgeryDetails";
 import { renderV2 } from "../../../__tests__/testUtils";
 import {
   searchSurgeryProcedures,
@@ -261,22 +259,6 @@ beforeEach(() => {
 });
 
 describe("legacy OT sections after the controller extraction", () => {
-  test("SurgeryDetails (editable) renders the legacy labels and fetches the procedure list", () => {
-    renderLegacy(<SurgeryDetails sectionData={section("surgeryDetails")} patientDetails={patientDetails} />);
-    expect(screen.getByText("Surgery/Procedure Name*")).toBeInTheDocument();
-    expect(screen.getByText("Surgery Date*")).toBeInTheDocument();
-    expect(searchSurgeryProcedures).toHaveBeenCalledWith("");
-  });
-
-  test("SurgeryTeam (editable) renders every role and the anaesthesiologist input", () => {
-    renderLegacy(<SurgeryTeam sectionData={section("surgeryTeam")} />);
-    expect(screen.getByText("Primary Surgeon*")).toBeInTheDocument();
-    expect(fetchFilters).toHaveBeenCalledWith({ field: "doctor" });
-    const anaesthesia = document.querySelector('[data-remote="UnitInput"]');
-    expect(anaesthesia).not.toBeNull();
-    expect(setSurgeryTeam).not.toHaveBeenCalled();
-  });
-
   test("read-only Operative Notes (timeline mode) shows only recorded fields", () => {
     const { container } = renderLegacy(
       <OperativeNotes isEditable={false} sectionData={section("operativeNotes")} operativeNotes={{ operativeFindings: richText("Inflamed appendix") }} />,

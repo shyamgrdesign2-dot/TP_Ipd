@@ -439,6 +439,8 @@ describe("ConsultantNotesPreviewV2: Write Notes (handwritten) entries", () => {
 
   test("written rows are ONE card (no outer record card); the record Print keeps Written | Digital", async () => {
     renderPreview({ notes: [typedNote(), writtenNote], features: FEATURES });
+    // Older days start folded (owner, 14-Dec-2026): open the written note's day first.
+    screen.getAllByRole("button", { name: "Show this day's records" }).forEach((toggle) => fireEvent.click(toggle));
     // eslint-disable-next-line testing-library/no-node-access
     const card = document.querySelector('[data-record-kind="written"]');
     // eslint-disable-next-line testing-library/no-node-access

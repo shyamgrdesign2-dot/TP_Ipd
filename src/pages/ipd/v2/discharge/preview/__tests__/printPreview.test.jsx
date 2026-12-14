@@ -58,7 +58,7 @@ const renderPage = (over = {}) => {
     handleBackToSummary: jest.fn(),
     ...over,
   };
-  return renderV2(<PreviewDischargeSummaryV2 />, { ipdUi: "v2", route: "/ipd/discharge-summary/preview" });
+  return renderV2(<PreviewDischargeSummaryV2 />, { route: "/ipd/discharge-summary/preview" });
 };
 
 beforeEach(() => {

@@ -10,7 +10,6 @@ import React from "react";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { renderV2 } from "../../__tests__/testUtils";
 import ActivityLogsV2, { displayLogDate, displayLogTime } from "../ActivityLogsV2";
-import ActivityLogs from "../../../patientDetails/components/ActivityLogs";
 
 const LOGS = [
   { _id: "a1", status: "Admitted", datetime: "04-12-2026 08:35 AM", info: ["Bed 12 allotted", "Ward: General"], doctor: { name: "Dr. Asha Rao" } },
@@ -61,17 +60,6 @@ describe("ActivityLogsV2", () => {
     expect(bodyRows()).toHaveLength(1);
     fireEvent.change(input, { target: { value: "nothing matches" } });
     expect(screen.getByText("No activity logs available.")).toBeInTheDocument();
-  });
-
-  test("legacy view filters to the same rows through the shared controller", () => {
-    const { container, unmount } = renderV2(<ActivityLogs logs={LOGS} />);
-    const input = container.querySelector(".activity-logs-card__search input");
-    fireEvent.change(input, { target: { value: "vikram" } });
-    const legacyRows = container.querySelectorAll(".activity-logs-table__row:not(.activity-logs-table__head)");
-    expect(legacyRows).toHaveLength(1);
-    expect(legacyRows[0].textContent).toContain("05-12-2026");
-    expect(legacyRows[0].textContent).toContain("06:40 PM");
-    unmount();
   });
 
   test("empty list shows the legacy copy; non-array logs are tolerated", () => {

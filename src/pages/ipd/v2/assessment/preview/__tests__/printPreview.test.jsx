@@ -46,7 +46,7 @@ const renderPage = (over = {}) => {
     ...handlers(),
     ...over,
   };
-  return renderV2(<PreviewAdmissionAssessmentV2 />, { ipdUi: "v2" });
+  return renderV2(<PreviewAdmissionAssessmentV2 />);
 };
 
 beforeEach(() => {

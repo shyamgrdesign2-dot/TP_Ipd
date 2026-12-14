@@ -16,20 +16,30 @@
  *             parent's left gutter; it adds no padding
  *   endInline boolean the day actions sit right after the date and the count tag moves to the
  *             far right of the header (owner, 07-Dec-2026)
+ *   collapsible boolean a chevron at the far right folds the day's cards away (owner, 14-Dec-2026)
+ *   defaultCollapsed boolean start folded (older days); the newest day starts open
  *   children  the day's PreviewCards
  *   as        "section" (default) | "li"
  */
-import React, { useId } from "react";
+import React, { useId, useState } from "react";
 import { TPLibraryIcon } from "@dhspl-tatvacare/tesseract-ui";
 import ActionGroup from "./ActionGroup";
 import styles from "./DayGroup.module.css";
 
-export default function DayGroup({ title, count, noun, icon, countIcon, endInline = false, timeline = false, actions, headerEnd, children, as: Tag = "section", className }) {
+export default function DayGroup({ title, count, noun, icon, countIcon, endInline = false, timeline = false, collapsible = false, defaultCollapsed = false, actions, headerEnd, children, as: Tag = "section", className }) {
   const headingId = useId();
+  const bodyId = useId();
+  const [collapsed, setCollapsed] = useState(collapsible && defaultCollapsed);
   const countText =
     count == null ? null : noun ? `${count} ${count === 1 ? noun[0] : noun[1]}` : String(count);
   return (
-    <Tag className={[styles.group, className].filter(Boolean).join(" ")} aria-labelledby={headingId} data-kit="day-group" data-timeline={timeline || undefined}>
+    <Tag
+      className={[styles.group, className].filter(Boolean).join(" ")}
+      aria-labelledby={headingId}
+      data-kit="day-group"
+      data-timeline={timeline || undefined}
+      data-collapsed={collapsed || undefined}
+    >
       <div className={styles.head}>
         <div className={styles.headRow}>
           {icon ? (
@@ -48,9 +58,23 @@ export default function DayGroup({ title, count, noun, icon, countIcon, endInlin
             </span>
           ) : null}
           {!endInline ? <span className={styles.end} data-inline={endInline || undefined}>{headerEnd ?? (actions?.length ? <ActionGroup actions={actions} /> : null)}</span> : null}
+          {collapsible ? (
+            <button
+              type="button"
+              className={styles.toggle}
+              aria-expanded={!collapsed}
+              aria-controls={bodyId}
+              aria-label={collapsed ? "Show this day's records" : "Hide this day's records"}
+              onClick={() => setCollapsed((value) => !value)}
+            >
+              <TPLibraryIcon name="chevron-down" variant="linear" size={18} />
+            </button>
+          ) : null}
         </div>
       </div>
-      <div className={styles.body}>{children}</div>
+      <div className={styles.body} id={bodyId} hidden={collapsed || undefined}>
+        {children}
+      </div>
     </Tag>
   );
 }

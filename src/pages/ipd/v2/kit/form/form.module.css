@@ -159,3 +159,8 @@
     opacity: 1;
   }
 }
+
+/* TimeField guard wrapper (see TimeField): layout-neutral. */
+.timeGuard {
+  display: contents;
+}

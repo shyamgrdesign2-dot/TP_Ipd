@@ -8,8 +8,6 @@
  */
 import React from "react";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
-import IpdTabRxEditor from "../../../tabRx/IpdTabRxEditor";
-import IpdTabRxReview from "../../../tabRx/IpdTabRxReview";
 import TabRxEditorV2, { EDITOR_COPY, patientLineOf } from "../TabRxEditorV2";
 import { keepOnScreen } from "../useEditorOrientation";
 import TabRxReviewV2, { REVIEW_COPY } from "../TabRxReviewV2";
@@ -160,43 +158,6 @@ const saveOnce = async (ui, state) => {
 };
 
 describe("TabRxEditorV2", () => {
-  test("Save written sends the same saveTabRxEntry payload as legacy", async () => {
-    // Both editors start at "now": pin the clock so a minute boundary between the two renders
-    // cannot change entryDate or the derived time period (was flaky under a loaded runner).
-    const RealDate = global.Date;
-    const FIXED = new RealDate("2026-12-04T05:00:15.000Z").getTime();
-    global.Date = class extends RealDate {
-      constructor(...args) {
-        super(...(args.length ? args : [FIXED]));
-      }
-
-      static now() {
-        return FIXED;
-      }
-    };
-    let legacy;
-    let v2;
-    try {
-      legacy = await saveOnce(<IpdTabRxEditor />, editorState());
-      v2 = await saveOnce(<TabRxEditorV2 />, editorState());
-    } finally {
-      global.Date = RealDate;
-    }
-    const { entryDate: legacyDate, ...legacyRest } = legacy;
-    const { entryDate: v2Date, ...v2Rest } = v2;
-    expect(v2Rest).toEqual(legacyRest);
-    expect(v2Date).toBe(legacyDate);
-    expect(v2Rest).toMatchObject({
-      formKey: "progress",
-      patientId: 11,
-      admissionId: 22,
-      createdBy: { id: 7, name: "Dr. Meera Iyer", role: "Doctor" },
-      pageImages: ["page-1-blob"],
-      contentVersion: 1,
-    });
-    expect(toast.success).toHaveBeenCalledWith("Progress Note saved");
-  });
-
   test("renders the legacy chrome: title, patient line, filled by, letterhead, both CTAs", async () => {
     renderV2(<TabRxEditorV2 />, { route: "/ipd/patient-details/tab-rx", state: editorState(), preloadedState: STORE });
     await screen.findByTestId("tabrx-canvas");
@@ -362,15 +323,6 @@ describe("TabRxReviewV2", () => {
     );
     saveReviewedProgressNote.mockImplementation(() => Promise.resolve({}));
     loadPrescoFormJson.mockImplementation(() => Promise.resolve({ formJson: null }));
-  });
-
-  test("Save sends the same reviewed values as legacy (Progress fallback form)", async () => {
-    const legacy = await reviewSave(<IpdTabRxReview />);
-    const v2 = await reviewSave(<TabRxReviewV2 />);
-    expect(v2).toEqual(legacy);
-    expect(v2.reviewedValues.root.chiefComplaint).toBe("Fever since 3 days");
-    expect(v2.reviewedValues.vitals.bloodPressure).toBe("120/80");
-    expect(toast.success).toHaveBeenCalledWith("Digital Progress Note saved");
   });
 
   test("shows the written pages, the author and the digitize request of legacy", async () => {

@@ -18,7 +18,6 @@ import fs from "fs";
 import path from "path";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import DischargeSummaryEditorV2 from "../DischargeSummaryEditorV2";
-import DischargeSummary from "../../../../dischargeSummary/DischargeSummary";
 import { ALL_EDITOR_ICON_NAMES } from "../editorIcons";
 import {
   BACK_DIALOG,
@@ -345,7 +344,7 @@ const routeState = (over = {}) => ({ patient_data, patientDetails, fromTab: "dis
 const ROUTE = "/ipd/patient-details/discharge-summary";
 
 const renderWith = (ui, opts = {}) =>
-  renderV2(ui, { route: ROUTE, state: routeState(opts.state), preloadedState: baseState(opts), ipdUi: "v2" });
+  renderV2(ui, { route: ROUTE, state: routeState(opts.state), preloadedState: baseState(opts) });
 const renderEditor = (opts) => renderWith(<DischargeSummaryEditorV2 />, opts);
 
 beforeAll(() => {
@@ -497,21 +496,6 @@ describe("save payload identity", () => {
     await waitFor(() => expect(callsOf("updateDischargeSummaryData").length).toBe(1));
     return callsOf("updateDischargeSummaryData")[0];
   };
-
-  test("v2 Save sends exactly what the legacy Save sends, then navigates the same way", async () => {
-    const legacyArgs = await save(<DischargeSummary />, "legacy Save");
-    const legacyNav = mockNavigate.mock.calls.slice();
-    document.body.innerHTML = "";
-    globalThis.__dsCalls = {};
-    mockNavigate.mockReset();
-    const v2Args = await save(<DischargeSummaryEditorV2 />, "Save");
-    // reqData stamps `date: new Date()` when it is built; everything else is identical.
-    expect(v2Args.data.date).toBeInstanceOf(Date);
-    const withoutStamp = (args) => ({ ...args, data: { ...args.data, date: "stamp" } });
-    expect(withoutStamp(v2Args)).toEqual(withoutStamp(legacyArgs));
-    await waitFor(() => expect(mockNavigate).toHaveBeenCalled());
-    expect(mockNavigate.mock.calls).toEqual(legacyNav);
-  });
 
   test("the request fixture: data = reqData, ids from patientDetails, _id from the loaded summary", async () => {
     const args = await save(<DischargeSummaryEditorV2 />, "Save");
@@ -731,28 +715,6 @@ describe("gates and states", () => {
 /* ---- Legacy view after the controller extraction ------------------------------------------- */
 
 describe("legacy view (flag off) still renders every section on the shared controllers", () => {
-  test("legal-hold read view renders the legacy sections, and the legacy follow-up input emits the same action as v2", async () => {
-    globalThis.__dsMahe = true;
-    globalThis.__dsGenxToken = "token";
-    globalThis.__dsLegalHold = true;
-    renderWith(<DischargeSummary />);
-    await waitFor(() => expect(screen.getAllByText("Follow Up Doctor Name").length).toBeGreaterThan(0));
-    expect(document.querySelector('[data-remote="LayoutWithMenu"]')).toBeNull();
-    expect(screen.getByTestId("picker-finalDiagnosis")).toBeInTheDocument();
-    expect(screen.getByText("Appendectomy (2 Dec 2026)")).toBeInTheDocument();
-    ["bridge-presentingComplaints", "bridge-physicalExamination", "bridge-functionalAssessment", "bridge-treatmentsGiven", "bridge-otNotesTimeline", "bridge-dischargeVitals", "bridge-diet"].forEach((id) =>
-      expect(screen.getAllByTestId(id).length).toBeGreaterThan(0),
-    );
-    const legacyInput = screen.getAllByPlaceholderText("e.g. 3 Days")[0];
-    fireEvent.change(legacyInput, { target: { value: "3" } });
-    const legacyCall = callsOf("updateFollowUp")[0];
-    document.body.innerHTML = "";
-    globalThis.__dsCalls = {};
-    globalThis.__dsLegalHold = false;
-    renderEditor();
-    fireEvent.change(within(screen.getByTestId("follow-up-row-1")).getByPlaceholderText(LABELS.followUpPlaceholder), { target: { value: "3" } });
-    expect(callsOf("updateFollowUp")[0]).toEqual(legacyCall);
-  });
 });
 
 /* ---- Accessibility, keyboard, icons, copy -------------------------------------------------- */

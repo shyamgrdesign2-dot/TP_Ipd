@@ -25,3 +25,16 @@
 .view :global(.rich-text-editor-container) {
   margin-inline: 0 !important;
 }
+
+/* Read-only text is plain text, never an input box (owner, 14-Dec-2026). The flat look used to
+   come from a global rule in the removed consultantNotes/styles.scss
+   (.ipd-assessments-readable-container .rich-text-editor-container { border: none }); v2 owns it now. */
+.view :global(.rich-text-editor-container-readonly) {
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}

@@ -3,7 +3,6 @@ import { Button } from "antd";
 import { useLocation } from "react-router-dom";
 import CommonModal from "../../../../common/CommonModal";
 import { defaultIcons } from "../../../../assets/images/icons/index.js";
-import { useIpdUiV2 } from "../../v2/kit";
 import { isDischargeV2Workspace } from "../../v2/discharge/preview/dischargeV2Scope";
 import { getDischargeConfirmationCopy } from "./dischargeConfirmationPopupHelpers";
 
@@ -87,14 +86,13 @@ const DischargeConfirmationPopupLegacy = ({
 };
 
 /**
- * Legacy popup by default. The v2 dialog only when the IPD UI v2 flag is on AND the popup is
- * opened from the patient workspace (the InPatients list also renders it and is out of the v2
+ * The v2 dialog in the patient workspace (owner, 14-Dec-2026: v2 only there); the legacy popup only
+ * where it is opened outside it (the InPatients list also renders it and is out of the v2
  * scope). Same props, same copy helper.
  */
 const DischargeConfirmationPopup = (props) => {
-  const isIpdUiV2 = useIpdUiV2();
   const { pathname } = useLocation();
-  if (isIpdUiV2 && isDischargeV2Workspace(pathname)) {
+  if (isDischargeV2Workspace(pathname)) {
     return (
       <Suspense fallback={null}>
         <DischargeConfirmationPopupV2 {...props} />

@@ -5,11 +5,9 @@
  * Full contract and rules: docs/ipd-v2/SPEC.md.
  */
 
-/* Flag + switch */
-/** useIpdUiV2(): true when the v2 workspace should render (?ipdUi, localStorage "ipd-ui", GrowthBook). */
-export { default as useIpdUiV2, setIpdUiMode, resolveIpdUiV2, readIpdUiQuery, readIpdUiStorage, persistIpdUiQuery, useIpdUiQueryParam, IPD_UI_STORAGE_KEY, IPD_UI_QUERY_PARAM, IPD_UI_MODES } from "./useIpdUiV2";
-/** IpdUiSwitch({legacy, v2}) and lazyV2(loader): render the right UI; lazy v2 with Suspense built in. */
-export { IpdUiSwitch, lazyV2 } from "./IpdUiSwitch";
+/* Loading */
+/** lazyV2(loader): a lazy v2 screen with its Suspense boundary and page skeleton built in. */
+export { lazyV2 } from "./lazyV2";
 
 /* Root, icons, copy */
 /** ScopeRoot: required root of every v2 surface (fonts, type scale, legacy-rule guard). */

@@ -477,7 +477,7 @@ describe("AssessmentEditorV2 field glue (same actions as the legacy controls)", 
 
 describe("save payload identity (legacy view vs v2 view)", () => {
   const saveArgs = async (ui, buttonName) => {
-    const view = renderV2(ui, { route: ROUTE, state: routeState(), preloadedState: baseState(), reducers: actionLog, ipdUi: "v2" });
+    const view = renderV2(ui, { route: ROUTE, state: routeState(), preloadedState: baseState(), reducers: actionLog });
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: buttonName }));
     });
